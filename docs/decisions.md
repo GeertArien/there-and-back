@@ -364,3 +364,32 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     panel says in one sentence that the assistant is not set up.
 36. **Chats are kept in the browser tab only** (session storage) and in
     server memory; nothing about a conversation is stored in the database.
+37. **Browser tests: Playwright, Chromium only, one phone.** `e2e/` is its own
+    workspace package with `@playwright/test` pinned to 1.63.0. One project:
+    390×844 with touch. The tests run against the built server
+    (`apps/server/dist`) on a fresh temporary SQLite file, with
+    `AI_PROVIDER=scripted` and the fixture routing, geocoding and search; map
+    tiles are answered with a blank PNG and any other outside request fails.
+    `pnpm e2e` is separate from `pnpm test` and needs `pnpm build` first; CI
+    runs it in its own job. Touch dragging is driven through the DevTools
+    protocol, since Playwright has no touch-move of its own.
+38. **The web app loads in parts.** Compare (with Leaflet), Mix (with
+    dnd-kit), the stop pages and the assistant panel load on first use; the
+    trips list and the Brief do not wait for them. The one Suspense boundary
+    is in the trip page around its content, with an empty fallback: section
+    changes are transitions, so the old page stays until the new one is
+    ready, and only a reload straight onto a later page shows the (empty)
+    fallback under the header. The assistant panel starts loading when a
+    finger or focus reaches its button.
+39. **Toasts keep clear of the bottom.** At most three; the same notice right
+    after itself is one toast (its timer restarts). Bottom sheets and the
+    assistant's message box report how much of the bottom of the screen they
+    take, and toasts sit above that while they are open.
+40. **The scripted assistant takes up its own offer.** After the brief
+    interview it offers to generate options; a "yes" (or "generate options")
+    as the very next message runs that flow. Anything later is not read as an
+    answer to the offer.
+41. **"Place not found" speaks to people first.** The `invalid_input` message
+    for an unknown place is one sentence for people (the web app shows the
+    same sentence next to the field) followed by the hint for models to call
+    `find_place`; `details.place` names the place.

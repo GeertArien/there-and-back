@@ -5,21 +5,21 @@ overnight stops ("2 nights here, 3 nights there") that starts and ends at
 home. There are no day schedules: a plan is the stops, the nights at each and
 the drives between them.
 
-Plans are mostly made and changed by an AI assistant through tools: connect
-any MCP client (Claude Desktop, Claude Code, …) and ask it to interview you
-for a brief and draw up a few options. Every change is logged and can be
-undone. Distances and driving times always come from a routing service, never
-from the model. It runs as one Docker container on a private network.
-
-Stage 1 is the API and the MCP server. Stage 2 adds the in-app assistant
-(server side: chat and live updates are in place) and the web app.
+Plans are mostly made and changed by an AI assistant through tools: the
+assistant in the web app, or any MCP client (Claude Desktop, Claude Code, …).
+Ask it to interview you for a brief and draw up a few options, then mix and
+choose them in the web app. Every change is logged and can be undone.
+Distances and driving times always come from a routing service, never from
+the model. It runs as one Docker container on a private network.
 
 ## Architecture
 
 ```
-apps/server    Fastify: REST API and /api/mcp from the tool registry, live events and chat (SSE)
+apps/server    Fastify: REST API and /api/mcp from the tool registry, live events and chat (SSE); serves the web app
+apps/web       The web app: React + Vite + Tailwind + shadcn/ui, made for phones first
 packages/core  Prisma schema, repositories, services, geo, the tool registry, the flows, AI, search
 packages/mcp   Thin MCP adapter over core's registry; also a stdio program
+e2e            Browser tests (Playwright) against the built app
 ```
 
 All business logic lives in `packages/core`. Every capability is one entry in
@@ -66,9 +66,9 @@ docker compose up -d
 curl http://localhost:3000/api/health
 ```
 
-The database lives in the `there-and-back-data` volume; migrations run on
-every start. Add any other variable from the table below to `environment:` in
-the same way.
+Open <http://localhost:3000> for the web app. The database lives in the
+`there-and-back-data` volume; migrations run on every start. Add any other
+variable from the table below to `environment:` in the same way.
 
 ### Building it yourself
 
@@ -89,6 +89,38 @@ Antwerp only):
 ROUTING_PROVIDER=fixture GEOCODING_PROVIDER=fixture docker compose up -d --build
 ```
 
+## The web app
+
+The server serves the web app at `/`, made for a phone first. On first use it
+asks for your name (it goes with every change you make) and, when the server
+has one, the access token; both stay on that device.
+
+A trip has one view for now, **Route**, with three sections and a page per
+stop:
+
+- **Brief**: what you want from the trip (origin, nights, longest drive per
+  leg, pace, interests), to read or edit.
+- **Compare**: the itineraries one above the other, each with its stops and
+  dates, total distance and driving time, the longest leg, a small map and
+  what is wrong with it in plain sentences. Copy, rename, delete, or choose
+  the one you will travel.
+- **Mix**: the itineraries side by side. Drag a stop by its handle within an
+  itinerary or into another one (its menu has the same moves), change nights
+  with − and +, add, edit or remove stops; legs and totals follow each change.
+- **A stop's page**: why it is there, a map, its ideas with links, and what in
+  the itinerary has to be booked ahead.
+
+The **Assistant** button in the header opens the chat. It starts the brief
+interview or generates options, and answers anything else about the trip
+with the same tools as an MCP client. Every change it makes is listed with an
+Undo button. Without an AI provider it says so; everything else still works.
+
+**Live updates**: what one of you changes (or the assistant, or an MCP
+client) shows on the other's screen within a second or two, with a short
+notice. This uses a server-sent events stream, `/api/events`; behind a
+reverse proxy it must not be buffered (see
+[Behind a reverse proxy](#behind-a-reverse-proxy)).
+
 ## Configuration
 
 Everything is configured with environment variables; `.env.example` has the
@@ -99,7 +131,7 @@ same list with comments.
 | `DATABASE_URL` | image: `file:/data/there-and-back.db` | Prisma connection string. SQLite; a relative path is resolved from `packages/core/prisma`. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Where the server listens. |
 | `NODE_ENV` | image: `production` | `production` logs warnings and errors only; otherwise every request too. |
-| `WEB_DIST_PATH` | `apps/web/dist` | Where the built web app is (stage 2). |
+| `WEB_DIST_PATH` | `apps/web/dist` | Where the built web app is. |
 | `API_AUTH_TOKEN` | empty | The shared bearer token for the API and `/api/mcp`. Empty: everything is open, only for your own machine. |
 | `ROUTING_PROVIDER` | `openrouteservice` if `ORS_API_KEY` is set, else `none` | `openrouteservice`, `osrm`, `fixture` or `none`. |
 | `GEOCODING_PROVIDER` | same rule | `openrouteservice`, `nominatim`, `fixture` or `none`. |
@@ -332,6 +364,7 @@ cp .env.example .env              # then edit; .env is never committed
 set -a; . ./.env; set +a          # load it into this shell
 pnpm db:migrate                   # create the SQLite database and apply migrations
 pnpm dev                          # the API on http://localhost:3000, docs at /docs
+pnpm --filter @there-and-back/web dev   # the web app with hot reload, on http://localhost:5173
 ```
 
 | Command | What it does |
@@ -339,12 +372,34 @@ pnpm dev                          # the API on http://localhost:3000, docs at /d
 | `pnpm typecheck` | Type-checks every package. |
 | `pnpm lint` | ESLint over the repository. |
 | `pnpm test` | All tests (Vitest). They never touch the network. |
-| `pnpm build` | Builds core, the server and the MCP program. |
+| `pnpm build` | Builds core, the server, the MCP program and the web app. |
+| `pnpm e2e` | The browser tests, against the build (see below). |
 | `pnpm db:generate` | Generates the Prisma client. |
 | `pnpm db:migrate` | Creates and applies migrations (development). |
 
 `scripts/smoke-mcp.sh` checks a running instance over `/api/mcp` or stdio
 with the fixture providers; CI runs it against the built image.
+
+### Browser tests
+
+`e2e/` drives the built app in Chromium at phone size with Playwright: the
+whole flow from the first run through the brief interview, the options, a
+mix, choosing and the assistant's ideas, plus dragging, live updates between
+two people and the notices. They run against the build, so build first:
+
+```bash
+pnpm build && pnpm e2e
+```
+
+The server starts on port 4317 (`E2E_PORT` to change it) with a fresh
+database, the scripted assistant and the fixture providers, so the tests
+never touch the network. They are not part of `pnpm test`. The first time,
+install the browser with
+`pnpm --filter @there-and-back/e2e exec playwright install chromium`.
+Playwright options go after `--`, for example
+`pnpm e2e -- --repeat-each 3` or `pnpm e2e -- drag` for one file. CI runs
+them in the `browser-tests` job and keeps the report and traces of a failed
+run as an artifact.
 
 ## Behind a reverse proxy
 
