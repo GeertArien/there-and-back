@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ItineraryCard } from "@/components/ItineraryCard";
@@ -7,6 +7,7 @@ import { LoadState } from "@/components/LoadState";
 import { PromptDialog } from "@/components/PromptDialog";
 import { chooseMutation, copyMutation, deleteMutation, itinerariesQuery, renameMutation } from "@/lib/queries/itineraries";
 import { tripQuery } from "@/lib/queries/trips";
+import { bookAheadPath, stopPath, type FromState } from "@/lib/stop-paths";
 import type { ItineraryView } from "@/lib/types";
 
 type Dialog = { kind: "copy" | "rename" | "delete"; itinerary: ItineraryView } | null;
@@ -18,6 +19,7 @@ type Dialog = { kind: "copy" | "rename" | "delete"; itinerary: ItineraryView } |
  */
 export function CompareSection() {
   const { tripId = "" } = useParams();
+  const location = useLocation();
   const trip = useQuery(tripQuery(tripId));
   const itineraries = useQuery(itinerariesQuery(tripId));
   // The dialog's content stays while it animates closed; `open` says whether it shows.
@@ -68,6 +70,11 @@ export function CompareSection() {
               origin={trip.data.origin}
               transportMode={trip.data.transportMode}
               busy={busy.has(it.id) || choosing}
+              links={{
+                stop: (stopId) => stopPath(tripId, stopId),
+                bookAhead: bookAheadPath(tripId, it.id),
+                state: { from: location.pathname } satisfies FromState,
+              }}
               actions={{
                 onChoose: (chosen) => choose.mutate({ tripId, itineraryId: it.id, chosen }),
                 onCopy: () => show("copy", it),

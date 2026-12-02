@@ -13,6 +13,7 @@ import {
 import { toast } from "@/lib/stores/toast";
 import type { ItineraryView } from "@/lib/types";
 import { invalidateTrip, queryKeys } from "./keys";
+import { offerUndo } from "./undo";
 
 /**
  * A trip's itineraries in full (stops with dates, summary with legs,
@@ -53,11 +54,14 @@ export const chooseMutation = mutationOptions({
   onSuccess: (_r, vars, _ctx, { client }) => refresh(client, vars),
 });
 
-/** copy_itinerary, under the given name. */
+/** copy_itinerary, under the given name; the notice offers Undo. Used by Compare and Mix. */
 export const copyMutation = mutationOptions({
   mutationKey: ["copy_itinerary"],
   mutationFn: ({ itineraryId, name }: Target & { name: string }) => copyItinerary(itineraryId, name),
-  onSuccess: (_r, vars, _ctx, { client }) => refresh(client, vars),
+  onSuccess: async (result, vars, _ctx, { client }) => {
+    await refresh(client, vars);
+    offerUndo(client, vars.tripId, `Copied as "${vars.name}".`, result.changeId);
+  },
 });
 
 /** update_itinerary: a new name. */
