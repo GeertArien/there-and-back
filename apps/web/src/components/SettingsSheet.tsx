@@ -1,5 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
+import { ChevronRight } from "lucide-react";
+import { AI_SETTINGS_PATH } from "@/lib/views";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -59,8 +62,32 @@ export function SettingsSheet() {
             showThemeNote={mode === "settings"}
           />
         ) : null}
+        {mode === "settings" ? <AiSettingsLink /> : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Settings → AI lives on its own page (it is longer than this sheet); this is the way there. */
+function AiSettingsLink() {
+  const navigate = useNavigate();
+  return (
+    <div className="flex flex-col gap-1 border-t pt-4">
+      <button
+        type="button"
+        className="-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => {
+          settingsStore.closeSheet();
+          navigate(AI_SETTINGS_PATH);
+        }}
+      >
+        <span className="flex flex-1 flex-col">
+          <span className="font-medium">AI</span>
+          <span className="text-sm text-muted-foreground">The assistant&rsquo;s provider, model and key. For everyone using this server.</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+    </div>
   );
 }
 

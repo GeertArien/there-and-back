@@ -28,5 +28,8 @@ export const VIEWS: TripViewDef[] = [
   },
 ];
 
+/** Settings → AI: a page of its own, outside any trip (the AI is the server's, not a trip's). */
+export const AI_SETTINGS_PATH = "/settings/ai";
+
 export const tripPath = (tripId: string, view = VIEWS[0]!.path, section?: string) =>
   `/trips/${encodeURIComponent(tripId)}/${view}${section ? `/${section}` : ""}`;
