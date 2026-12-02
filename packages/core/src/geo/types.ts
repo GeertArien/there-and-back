@@ -1,0 +1,29 @@
+// The geo contracts from docs/decisions.md ("Geo contracts"). Providers
+// (openrouteservice, OSRM, Nominatim, fixture) implement these; the rest of
+// core only sees the interfaces, so tests never need the network.
+
+export interface LatLon { lat: number; lon: number }
+export type RouteProfile = "driving" | "cycling";
+export interface Place { name: string; label: string; lat: number; lon: number; country?: string }
+export interface Geocoder {
+  readonly id: string;
+  /** Best matches first; an empty array when nothing matches. */
+  search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
+}
+export interface RouteResult {
+  distanceMeters: number;
+  durationSeconds: number;
+  /** Encoded polyline, precision 5; null when the provider gives none. */
+  geometry: string | null;
+}
+export interface RoutingProvider {
+  readonly id: string;
+  /** null = the provider answered that no route exists. Throws on failure. */
+  route(from: LatLon, to: LatLon, profile: RouteProfile): Promise<RouteResult | null>;
+}
+/** Legs between consecutive points, from the cache or the provider. */
+export interface LegService {
+  legs(points: LatLon[], profile: RouteProfile): Promise<(RouteResult | null)[]>;
+}
+/** No provider configured, or the provider cannot be reached. */
+export class GeoUnavailableError extends Error {}

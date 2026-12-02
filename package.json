@@ -1,0 +1,35 @@
+{
+  "name": "there-and-back",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "A small self-hosted holiday planner for two people.",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "pnpm --filter @there-and-back/core build && pnpm --filter @there-and-back/server build && pnpm --filter @there-and-back/mcp build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r test",
+    "dev": "pnpm --filter @there-and-back/server dev",
+    "db:generate": "pnpm --filter @there-and-back/core db:generate",
+    "db:migrate": "pnpm --filter @there-and-back/core db:migrate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "eslint": "^9.39.4",
+    "globals": "^15.15.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.60.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
+    ]
+  }
+}

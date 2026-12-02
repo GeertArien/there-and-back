@@ -1,0 +1,154 @@
+// There & Back data model. The contracts behind it are in docs/decisions.md.
+//
+// SQLite for now. Only the repositories in packages/core touch this client,
+// so moving to Postgres is a provider and DATABASE_URL change.
+//
+// Things that are derived are deliberately absent: legs, distances, durations,
+// dates per stop, totals and violations are computed on read, so they can never
+// drift from the stops they come from.
+//
+// SQLite has no enums, so the few fixed value sets are plain strings; the
+// allowed values are listed next to each field and checked by core's input
+// schemas.
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Trip {
+  id                  String    @id @default(cuid())
+  title               String
+  brief               String    @default("")
+  // A plain date, stored as UTC midnight. Stop dates are derived from it.
+  startDate           DateTime?
+  // The origin is implicit: every route starts and ends here (decision 3).
+  originName          String?
+  originLat           Float?
+  originLon           Float?
+  // "car" | "bicycle"
+  transportMode       String    @default("car")
+  totalNights         Int?
+  maxDriveHoursPerLeg Float?
+  paceRules           String    @default("")
+  // string[]. No @default: Prisma writes a Json default on SQLite as
+  // `DEFAULT []`, which SQLite reads as an (empty) identifier, not as JSON,
+  // so the service sets both lists on create instead.
+  interests           Json
+  // string[]
+  constraints         Json
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  itineraries Itinerary[]
+  changes     Change[]
+}
+
+model Itinerary {
+  id           String   @id @default(cuid())
+  tripId       String
+  name         String
+  theme        String   @default("")
+  // At most one itinerary per trip is chosen; the service keeps it that way.
+  chosen       Boolean  @default(false)
+  // Where a copy came from. No foreign key on purpose: the source may be
+  // deleted later and the copy must not care.
+  copiedFromId String?
+  // "person" | "ai"
+  createdBy    String
+  position     Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trip  Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stops Stop[]
+
+  @@index([tripId, position])
+}
+
+// An overnight stop. Moving it (also to another itinerary) changes
+// itineraryId/position on this same row, so its id never changes.
+model Stop {
+  id          String   @id @default(cuid())
+  itineraryId String
+  placeName   String
+  // Rounded to 5 decimals on write.
+  lat         Float
+  lon         Float
+  // At least 1 (decision 4); checked in core.
+  nights      Int
+  position    Int
+  reason      String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  ideas     Idea[]
+
+  @@index([itineraryId, position])
+}
+
+model Idea {
+  id        String   @id @default(cuid())
+  stopId    String
+  title     String
+  note      String   @default("")
+  link      String?
+  bookAhead Boolean  @default(false)
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stop Stop @relation(fields: [stopId], references: [id], onDelete: Cascade)
+
+  @@index([stopId, position])
+}
+
+// Routing answers, cached by coordinate pair so the same leg is never asked
+// twice. The coordinates are stored already rounded to 5 decimals, which makes
+// the unique index an exact-match lookup.
+model LegCache {
+  id              String   @id @default(cuid())
+  // "driving" | "cycling"
+  profile         String
+  fromLat         Float
+  fromLon         Float
+  toLat           Float
+  toLon           Float
+  distanceMeters  Float
+  durationSeconds Float
+  // Encoded polyline, precision 5.
+  geometry        String?
+  provider        String
+  fetchedAt       DateTime @default(now())
+
+  @@unique([profile, fromLat, fromLon, toLat, toLon])
+}
+
+// The change log behind undo and live updates. `seq` is a real autoincrement
+// so the order of changes comes from the database, not from the app; another
+// process (the stdio MCP program) can write changes too.
+model Change {
+  seq        Int       @id @default(autoincrement())
+  id         String    @unique @default(cuid())
+  tripId     String
+  // "person" | "ai"
+  actorKind  String
+  actorLabel String
+  action     String
+  // One sentence, shown in the change list.
+  summary    String
+  // Snapshots of the touched scope before and after the change.
+  before     Json
+  after      Json
+  undoneAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, seq])
+}

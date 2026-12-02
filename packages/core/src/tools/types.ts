@@ -1,0 +1,99 @@
+// The tool contracts from docs/decisions.md ("Tool contracts"). One registry
+// of ToolDefs is the whole API surface: REST, MCP and the in-app assistant
+// all read it, and all run a tool through `runTool` so they report errors
+// the same way.
+import type { z } from "zod";
+import { GeoUnavailableError } from "../geo/types.js";
+import type { Services } from "../services/types.js";
+
+export interface Actor { kind: "person" | "ai"; label: string }
+export interface ToolContext { services: Services; actor: Actor }
+export interface ToolDef {
+  name: string;                 // snake_case, the MCP tool name
+  title: string;
+  description: string;          // written for an LLM
+  input: z.ZodObject<z.ZodRawShape>;
+  mutates: boolean;
+  /** REST binding. `:params` in the path are input keys. */
+  rest: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
+  run(ctx: ToolContext, input: unknown): Promise<unknown>;
+}
+export type ToolErrorCode = "invalid_input" | "not_found" | "conflict" | "unavailable" | "internal";
+export type ToolOutcome =
+  | { ok: true; result: unknown }
+  | { ok: false; error: { code: ToolErrorCode; message: string; details?: unknown } };
+
+/**
+ * Thrown by a tool (or the services under it) for an error the caller should
+ * see as is: its code and message reach the client unchanged.
+ */
+export class ToolError extends Error {
+  override name = "ToolError";
+  constructor(
+    readonly code: ToolErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Runs one tool by name: validates the input against the tool's schema, runs
+ * it, and turns every failure into a structured outcome. It never throws, so
+ * each adapter only has to map an outcome to its own wire format.
+ */
+export async function runTool(
+  tools: ToolDef[],
+  name: string,
+  rawInput: unknown,
+  ctx: ToolContext,
+): Promise<ToolOutcome> {
+  const tool = tools.find((t) => t.name === name);
+  if (!tool) {
+    return { ok: false, error: { code: "not_found", message: `Unknown tool: ${name}.` } };
+  }
+
+  const parsed = tool.input.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "invalid_input",
+        message: `The input for ${name} is not valid.`,
+        details: parsed.error.issues,
+      },
+    };
+  }
+
+  try {
+    return { ok: true, result: await tool.run(ctx, parsed.data) };
+  } catch (err) {
+    if (err instanceof ToolError) {
+      return {
+        ok: false,
+        error: {
+          code: err.code,
+          message: err.message,
+          ...(err.details === undefined ? {} : { details: err.details }),
+        },
+      };
+    }
+    if (err instanceof GeoUnavailableError) {
+      return {
+        ok: false,
+        error: {
+          code: "unavailable",
+          message: err.message || "The routing or geocoding service is not available.",
+        },
+      };
+    }
+    // Anything else is a bug or an outage we did not anticipate. The caller
+    // (often an LLM) gets a generic message, so no stack trace or internals
+    // leak out. Nothing is logged here yet: core has no logger of its own.
+    return {
+      ok: false,
+      error: { code: "internal", message: `Something went wrong while running ${name}.` },
+    };
+  }
+}
