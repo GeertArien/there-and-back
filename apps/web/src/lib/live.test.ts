@@ -1,0 +1,197 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { LiveConnection, backoffDelay, liveHandler, myActorLabel, reactTo, toLiveEvent, type LiveEvent } from "./live";
+import { queryKeys } from "./queries/keys";
+import { settingsStore } from "./stores/settings";
+import { toast } from "./stores/toast";
+import type { Actor } from "./types";
+
+const change = (actor: Actor, tripId = "t1"): LiveEvent => ({
+  type: "change",
+  tripId,
+  seq: 5,
+  changeId: "c5",
+  action: "choose_itinerary",
+  summary: 'Chose "Slow North"',
+  actor,
+});
+
+describe("live events", () => {
+  it("reads hello and change messages, and ignores anything else", () => {
+    expect(toLiveEvent({ event: "hello", data: '{"tripId":"t1","seq":3}' })).toEqual({ type: "hello", tripId: "t1", seq: 3 });
+    expect(
+      toLiveEvent({
+        event: "change",
+        data: '{"tripId":"t1","seq":4,"changeId":"c4","action":"undo","summary":"Undid: x","actor":{"kind":"ai","label":"Assistant"}}',
+      }),
+    ).toEqual({ type: "change", tripId: "t1", seq: 4, changeId: "c4", action: "undo", summary: "Undid: x", actor: { kind: "ai", label: "Assistant" } });
+    expect(toLiveEvent({ event: "message", data: "{}" })).toBeNull();
+    expect(toLiveEvent({ event: "change", data: "not json" })).toBeNull();
+    expect(toLiveEvent({ event: "hello", data: '{"seq":1}' })).toBeNull();
+  });
+
+  it("refetches on every change; tells me only about other people's and the AI's", () => {
+    const ctx = { tripId: "t1", myName: "Ann", reconnected: false };
+    expect(reactTo(change({ kind: "person", label: "Ann" }), ctx)).toEqual({ invalidate: true, notice: null });
+    expect(reactTo(change({ kind: "person", label: "Ben" }), ctx)).toEqual({ invalidate: true, notice: 'Chose "Slow North"' });
+    expect(reactTo(change({ kind: "ai", label: "Ann" }), ctx)).toEqual({ invalidate: true, notice: 'Chose "Slow North"' });
+    expect(reactTo(change({ kind: "person", label: "Ben" }, "t2"), ctx)).toEqual({ invalidate: false, notice: null });
+  });
+
+  it("compares with my name as the server logs it", () => {
+    expect(myActorLabel(" Čapek ")).toBe("Capek");
+    expect(myActorLabel("")).toBe("Someone");
+    const ctx = { tripId: "t1", myName: "Čapek", reconnected: false };
+    expect(reactTo(change({ kind: "person", label: "Capek" }), ctx).notice).toBeNull();
+  });
+
+  it("refetches on hello only after a reconnect", () => {
+    const hello: LiveEvent = { type: "hello", tripId: "t1", seq: 9 };
+    expect(reactTo(hello, { tripId: "t1", myName: "Ann", reconnected: false }).invalidate).toBe(false);
+    expect(reactTo(hello, { tripId: "t1", myName: "Ann", reconnected: true }).invalidate).toBe(true);
+  });
+
+  it("backs off 1 s, 2 s, 4 s, 8 s, then 10 s", () => {
+    expect([0, 1, 2, 3, 4, 9].map((n) => backoffDelay(n))).toEqual([1000, 2000, 4000, 8000, 10_000, 10_000]);
+  });
+});
+
+describe("liveHandler: invalidation through the query client", () => {
+  beforeEach(() => settingsStore.save({ name: "Ann", token: "" }));
+  afterEach(() => vi.restoreAllMocks());
+
+  it("refetches the trip's shown queries and the trip list; leaves other trips alone", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    const fetched: string[] = [];
+    const watch = (key: readonly unknown[]) => {
+      const observer = new QueryObserver(client, {
+        queryKey: key,
+        queryFn: async () => {
+          fetched.push(key.join("/"));
+          return 1;
+        },
+      });
+      return observer.subscribe(() => {});
+    };
+    const stops = [watch(queryKeys.itineraries("t1")), watch(queryKeys.tripDetail("t1")), watch(queryKeys.trips), watch(queryKeys.tripDetail("t2"))];
+    const idle = () => vi.waitFor(() => expect(client.isFetching()).toBe(0));
+    await idle();
+    fetched.length = 0;
+
+    const info = vi.spyOn(toast, "info");
+    liveHandler(client, "t1")(change({ kind: "person", label: "Ben" }), false);
+    await idle();
+    expect(fetched.sort()).toEqual(["trip/t1/detail", "trip/t1/itineraries", "trips"]);
+    expect(info).toHaveBeenCalledWith('Chose "Slow North"');
+
+    fetched.length = 0;
+    info.mockClear();
+    liveHandler(client, "t1")(change({ kind: "person", label: "Ann" }), false);
+    await idle();
+    expect(fetched).toHaveLength(3);
+    expect(info).not.toHaveBeenCalled();
+
+    // A first hello changes nothing; a hello after a reconnect refetches.
+    fetched.length = 0;
+    liveHandler(client, "t1")({ type: "hello", tripId: "t1", seq: 3 }, false);
+    await idle();
+    expect(fetched).toEqual([]);
+    liveHandler(client, "t1")({ type: "hello", tripId: "t1", seq: 3 }, true);
+    await idle();
+    expect(fetched).toHaveLength(3);
+    stops.forEach((s) => s());
+  });
+});
+
+/** A response whose body the test writes to, chunk by chunk. */
+function streamResponse() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start: (c) => void (controller = c) });
+  const encoder = new TextEncoder();
+  return {
+    response: new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    write: (text: string) => controller.enqueue(encoder.encode(text)),
+    close: () => controller.close(),
+  };
+}
+
+describe("LiveConnection", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("retries quietly with backoff while the endpoint answers 404, and stops when told", async () => {
+    const open = vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 }));
+    const onEvent = vi.fn();
+    const connection = new LiveConnection({ open, onEvent });
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(open).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(open).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(open).toHaveBeenCalledTimes(2); // after 1 s
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(open).toHaveBeenCalledTimes(3); // after 2 s more
+    await vi.advanceTimersByTimeAsync(4000 + 8000 + 10_000);
+    expect(open).toHaveBeenCalledTimes(6);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(open).toHaveBeenCalledTimes(7); // capped at 10 s
+    connection.stop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(open).toHaveBeenCalledTimes(7);
+    expect(onEvent).not.toHaveBeenCalled();
+  });
+
+  it("wake() retries at once with the backoff reset", async () => {
+    const open = vi.fn(async () => new Response(null, { status: 404 }));
+    const connection = new LiveConnection({ open, onEvent: () => {} });
+    connection.start();
+    await vi.advanceTimersByTimeAsync(1000 + 2000 + 4000);
+    expect(open).toHaveBeenCalledTimes(4); // now waiting 8 s
+    connection.wake();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(open).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(open).toHaveBeenCalledTimes(6); // back to 1 s
+    connection.stop();
+  });
+
+  it("hands over events as they stream in; after a dropped stream it reconnects and marks the events as a reconnect", async () => {
+    const first = streamResponse();
+    const second = streamResponse();
+    const open = vi.fn().mockResolvedValueOnce(first.response).mockResolvedValueOnce(second.response);
+    const events: [LiveEvent, boolean][] = [];
+    const connection = new LiveConnection({ open, onEvent: (e, re) => events.push([e, re]) });
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    first.write('event: hello\ndata: {"tripId":"t1","seq":1}\n\n: ping\n\nevent: change\ndata: {"tripId":"t1","seq":2,');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events).toEqual([[{ type: "hello", tripId: "t1", seq: 1 }, false]]);
+    first.write('"changeId":"c2","action":"add_stop","summary":"Added York","actor":{"kind":"ai","label":"Assistant"}}\n\n');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events[1]![0]).toMatchObject({ type: "change", summary: "Added York" });
+
+    first.close();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(open).toHaveBeenCalledTimes(2);
+    second.write('event: hello\ndata: {"tripId":"t1","seq":2}\n\n');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events[2]).toEqual([{ type: "hello", tripId: "t1", seq: 2 }, true]);
+    connection.stop();
+  });
+
+  it("gives up on a stream that has gone silent for a minute, and reconnects", async () => {
+    const first = streamResponse();
+    const open = vi.fn().mockResolvedValueOnce(first.response).mockResolvedValue(new Response(null, { status: 404 }));
+    const connection = new LiveConnection({ open, onEvent: () => {} });
+    connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+    first.write(": ping\n\n");
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(open).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1000 + 1000);
+    expect(open).toHaveBeenCalledTimes(2);
+    connection.stop();
+  });
+});

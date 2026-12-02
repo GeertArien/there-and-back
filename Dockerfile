@@ -35,7 +35,8 @@ ENV NODE_ENV=production \
 COPY --from=proddeps /app /app
 # The compiled output (the proddeps stage never built it).
 COPY --from=build /app/apps/server/dist ./apps/server/dist
-# STAGE 2: add `COPY --from=build /app/apps/web/dist ./apps/web/dist` here once apps/web exists.
+# The built web app; the server serves it from ../web/dist next to its own dist.
+COPY --from=build /app/apps/web/dist ./apps/web/dist
 # The MCP program, started by an MCP client with
 #   docker exec -i <container> node packages/mcp/dist/index.js
 COPY --from=build /app/packages/mcp/dist ./packages/mcp/dist
