@@ -36,6 +36,22 @@ services:
       OSRM_BASE_URL: "${OSRM_BASE_URL:-}"
       # For GEOCODING_PROVIDER=nominatim; empty means the public server.
       NOMINATIM_BASE_URL: "${NOMINATIM_BASE_URL:-}"
+      # The in-app assistant. Empty AI_PROVIDER: no assistant, the rest works.
+      # anthropic | openai-compatible | scripted | none
+      AI_PROVIDER: "${AI_PROVIDER:-}"
+      # Anthropic or OpenAI key; local runtimes (Ollama) need none.
+      AI_API_KEY: "${AI_API_KEY:-}"
+      # Empty: claude-opus-5-5 for anthropic; openai-compatible needs one.
+      AI_MODEL: "${AI_MODEL:-}"
+      # openai-compatible endpoint, e.g. http://ollama:11434/v1; empty: OpenAI.
+      AI_BASE_URL: "${AI_BASE_URL:-}"
+      # Most tokens per model turn; empty: the provider's default.
+      AI_MAX_TOKENS: "${AI_MAX_TOKENS:-}"
+      # Web search for the assistant: searxng | fixture | none. Empty:
+      # searxng when SEARXNG_URL is set, otherwise none.
+      SEARCH_PROVIDER: "${SEARCH_PROVIDER:-}"
+      # Your SearXNG, e.g. http://searxng:8080 (JSON format enabled; see README).
+      SEARXNG_URL: "${SEARXNG_URL:-}"
     volumes:
       - there-and-back-data:/data
     restart: unless-stopped

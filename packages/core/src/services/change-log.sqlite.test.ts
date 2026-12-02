@@ -324,3 +324,36 @@ describe("events", () => {
     }
   });
 });
+
+describe("activity (what the server's poller reads)", () => {
+  it("reports the highest seq and newest undo, and what moved since a point", async () => {
+    const { tripId, a } = await setup();
+    const start = await t.services.changes.activity(tripId);
+    expect(start.changes).toEqual([]);
+    expect(start.undoneAt).toBeNull();
+    const newest = (await t.services.changes.list(tripId, 1))[0]!;
+    expect(start.seq).toBe(newest.seq);
+
+    // Nothing moved: nothing listed.
+    expect((await t.services.changes.activity(tripId, { seq: start.seq, undoneAt: null })).changes).toEqual([]);
+
+    const update = await t.services.stops.update(me, a.stops[0]!.id, { nights: 1 });
+    const moved = await t.services.changes.activity(tripId, { seq: start.seq, undoneAt: null });
+    expect(moved.seq).toBeGreaterThan(start.seq);
+    expect(moved.changes).toEqual([
+      { id: update.changeId, seq: moved.seq, actor: me, summary: 'Changed York to 1 night in "Slow North"', undoneAt: null },
+    ]);
+
+    // An undo moves undoneAt, not seq; the undone change is listed again.
+    await t.services.changes.undo(tripId, ai);
+    const undone = await t.services.changes.activity(tripId, { seq: moved.seq, undoneAt: null });
+    expect(undone.seq).toBe(moved.seq);
+    expect(undone.undoneAt).toBeInstanceOf(Date);
+    expect(undone.changes).toEqual([expect.objectContaining({ id: update.changeId, undoneAt: undone.undoneAt })]);
+    expect((await t.services.changes.activity(tripId, { seq: undone.seq, undoneAt: undone.undoneAt })).changes).toEqual([]);
+  });
+
+  it("answers not_found for an unknown trip", async () => {
+    await expect(t.services.changes.activity("nope")).rejects.toMatchObject({ code: "not_found" });
+  });
+});

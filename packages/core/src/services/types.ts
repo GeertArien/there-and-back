@@ -1,3 +1,4 @@
+import type { SearchProvider } from "../search/types.js";
 import type { ChangeLog } from "./change-log.js";
 import type { TripEvents } from "./events.js";
 import type { ItineraryService } from "./itinerary-service.js";
@@ -20,4 +21,6 @@ export interface Services {
   places: PlaceService;
   /** Emits one event per change and per undo; the SSE route subscribes. */
   events: TripEvents;
+  /** Web search for the web_search tool; null when none is configured. */
+  search: SearchProvider | null;
 }

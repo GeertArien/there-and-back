@@ -167,6 +167,26 @@ export interface ItineraryRepository {
   restore(entries: Array<{ id: string; itinerary: ItineraryRecord | null }>): Promise<void>;
 }
 
+/** The few fields of a change the live feed needs, without the snapshots. */
+export interface ChangeMark {
+  id: string;
+  seq: number;
+  actorKind: CreatedBy;
+  actorLabel: string;
+  summary: string;
+  undoneAt: Date | null;
+}
+
+/** Where a trip's change log stands, and what moved since a given point. */
+export interface ChangeActivityRecord {
+  /** The highest seq of the trip's changes; 0 with none. */
+  maxSeq: number;
+  /** The newest undoneAt of the trip's changes; null when nothing was undone. */
+  lastUndoneAt: Date | null;
+  /** Changes newer than `since.seq` or undone after `since.undoneAt`, by seq; empty without `since`. */
+  changes: ChangeMark[];
+}
+
 export interface ChangeRepository {
   create(data: NewChange): Promise<ChangeRecord>;
   findById(id: string): Promise<ChangeRecord | null>;
@@ -177,6 +197,12 @@ export interface ChangeRepository {
   /** The newest change of the trip that is not undone. */
   newestLive(tripId: string): Promise<ChangeRecord | null>;
   markUndone(id: string, at: Date): Promise<void>;
+  /**
+   * Cheap enough to poll: how far the trip's log has got, and with `since`
+   * the changes made or undone after that point. The server uses it to
+   * notice writes by another process (decision 12).
+   */
+  activity(tripId: string, since?: { seq: number; undoneAt: Date | null }): Promise<ChangeActivityRecord>;
 }
 
 export interface Repositories {

@@ -1,0 +1,398 @@
+import { TRIP_ID_LABEL } from "../assistant/prompt.js";
+import type { AgentMessage, AssistantTurnRequest, ToolResultMessage } from "./provider.js";
+import type { ScriptedTurn } from "./scripted-provider.js";
+
+// A deterministic stand-in for a model, for browser tests in CI and demos
+// (AI_PROVIDER=scripted). It runs with the fixture routing, geocoding and
+// search, so it only uses places recorded in src/geo/fixtures/uk.json and
+// every leg of its itineraries is a recorded route under 4.5 hours.
+//
+// It is a small state machine over the conversation: the latest "mode"
+// message (a flow, or "ideas for <place>") says what it is doing, and the
+// tool results since the last user message say how far it got.
+//
+//   brief_interview flow → get_trip → three questions, one per answer →
+//                          update_brief → confirmation
+//   generate_options flow → get_trip → create_itinerary ×4 → get_itinerary ×4
+//                          → comparison
+//   "ideas for Bath"     → get_trip → get_itinerary → web_search → add_idea ×2
+//                          → confirmation
+//   anything else        → a short reply
+
+// --- The demo data -------------------------------------------------------------
+
+interface DemoStop {
+  placeName: string;
+  lat: number;
+  lon: number;
+  nights: number;
+  reason: string;
+}
+
+/** Coordinates as recorded in the geo fixture, so the recorded routes apply. */
+const P = {
+  Canterbury: [51.28003, 1.08025],
+  Rye: [50.95119, 0.73277],
+  Brighton: [50.82146, -0.14006],
+  Bath: [51.38139, -2.3597],
+  "Chipping Campden": [52.04967, -1.78139],
+  Oxford: [51.75201, -1.25785],
+  Cambridge: [52.19758, 0.13915],
+  Norwich: [52.62856, 1.2924],
+  York: [53.96566, -1.07431],
+  Durham: [54.77701, -1.57562],
+  Edinburgh: [55.95335, -3.18837],
+  Pitlochry: [56.70362, -3.73551],
+  Keswick: [54.60098, -3.13758],
+  Conwy: [53.28118, -3.8287],
+  "Betws-y-Coed": [53.09424, -3.82513],
+  "St Davids": [51.88106, -5.26585],
+  Tenby: [51.67261, -4.70504],
+  "St Ives": [50.21491, -5.47951],
+  Dartmouth: [50.35148, -3.58384],
+  "Lyme Regis": [50.72529, -2.93456],
+  "Stratford-upon-Avon": [52.19278, -1.70634],
+  Ludlow: [52.36799, -2.71931],
+  Bakewell: [53.21484, -1.67586],
+} as const satisfies Record<string, readonly [number, number]>;
+
+function stop(placeName: keyof typeof P, nights: number, reason: string): DemoStop {
+  const [lat, lon] = P[placeName];
+  return { placeName, lat, lon, nights, reason };
+}
+
+export interface DemoItinerary {
+  name: string;
+  theme: string;
+  stops: DemoStop[];
+}
+
+/** Four clearly different 21-night loops from Antwerp (via the Channel). */
+export const UK_DEMO_ITINERARIES: DemoItinerary[] = [
+  {
+    name: "Southern Coasts",
+    theme: "Chalk cliffs, Georgian Bath and the Devon and Cornish coast, home through Oxford.",
+    stops: [
+      stop("Canterbury", 2, "An easy first drive from the tunnel, with the cathedral and the old walled centre."),
+      stop("Brighton", 2, "Seaside town with the pier and the Lanes, and walks along the chalk cliffs."),
+      stop("Bath", 2, "Roman Baths and Georgian crescents; a city to walk through slowly."),
+      stop("Dartmouth", 3, "Harbour town on the river Dart, with coast paths and ferries."),
+      stop("St Ives", 4, "The longest stay: beaches, the galleries and the coast path in the far west."),
+      stop("Lyme Regis", 3, "Jurassic Coast fossils and the Cobb, on the way back east."),
+      stop("Oxford", 3, "Colleges, libraries and the river before the last stretch."),
+      stop("Rye", 2, "A quiet medieval hill town close to the tunnel for the drive home."),
+    ],
+  },
+  {
+    name: "Grand North",
+    theme: "A fast loop to the Highlands and back through the Lakes and north Wales, mostly one or two nights per stop.",
+    stops: [
+      stop("Canterbury", 1, "A short first day after the crossing."),
+      stop("Cambridge", 2, "Colleges and punting on the Cam."),
+      stop("Stratford-upon-Avon", 1, "Shakespeare's town, a stepping stone north."),
+      stop("Bakewell", 2, "The Peak District: walks, Chatsworth and the famous pudding."),
+      stop("York", 2, "The Minster, the walls and the Shambles."),
+      stop("Durham", 1, "Cathedral and castle on the river bend."),
+      stop("Edinburgh", 2, "The castle, the Old Town and Arthur's Seat."),
+      stop("Pitlochry", 2, "The edge of the Highlands: lochs, forest walks and the salmon ladder."),
+      stop("Keswick", 3, "Three nights in the Lake District for the fells and Derwentwater."),
+      stop("Conwy", 2, "A walled castle town on the north Wales coast."),
+      stop("Ludlow", 1, "A food town in the Welsh Marches."),
+      stop("Oxford", 1, "One night of colleges on the way back."),
+      stop("Rye", 1, "Close to the tunnel for the last morning."),
+    ],
+  },
+  {
+    name: "Wales and the Marches",
+    theme: "West to the Pembrokeshire coast and up through Snowdonia, back across the middle of England.",
+    stops: [
+      stop("Canterbury", 2, "Cathedral town for an easy start."),
+      stop("Oxford", 2, "Colleges and the Thames on the way west."),
+      stop("Ludlow", 2, "Market town in the Marches, known for its food."),
+      stop("Tenby", 3, "Beaches and a walled harbour town in Pembrokeshire."),
+      stop("St Davids", 2, "Britain's smallest city, with the coast path all around it."),
+      stop("Betws-y-Coed", 2, "Waterfalls and forest walks in Snowdonia."),
+      stop("Conwy", 2, "Castle and town walls by the sea."),
+      stop("Bakewell", 2, "The Peak District on the way back east."),
+      stop("Stratford-upon-Avon", 1, "One night for Shakespeare's town."),
+      stop("Cambridge", 2, "Colleges and the Backs before heading home."),
+      stop("Rye", 1, "A last night close to the tunnel."),
+    ],
+  },
+  {
+    name: "Slow Heart of England",
+    theme: "Few stops and long stays: Cotswold villages, the university towns and Norfolk, with short drives.",
+    stops: [
+      stop("Rye", 3, "Settle in slowly in a medieval hill town."),
+      stop("Oxford", 3, "Time for the colleges, the museums and the river."),
+      stop("Chipping Campden", 4, "A base in the Cotswolds for village walks."),
+      stop("Stratford-upon-Avon", 2, "Theatre and Shakespeare's houses."),
+      stop("Cambridge", 3, "Colleges, gardens and punting."),
+      stop("Norwich", 4, "A relaxed city with the Broads close by."),
+      stop("Canterbury", 2, "The cathedral, and a short drive to the tunnel."),
+    ],
+  },
+];
+
+const QUESTIONS = [
+  "How do you like to travel: how many nights per stop, and do you want longer stays in some places? For example: two or three nights, more in cities.",
+  "What is the longest drive you want between two stops? For example: about four hours.",
+  "Is there anything you do not want to miss? For example: Bath, the Highlands, castles.",
+];
+
+// --- Reading the conversation ----------------------------------------------------
+
+type Mode =
+  | { kind: "interview"; tripId: string | null; answers: string[] }
+  | { kind: "generate"; tripId: string | null }
+  | { kind: "ideas"; place: string }
+  | { kind: "other" };
+
+const isInterview = (text: string) => text.includes("complete the brief of trip");
+const isGenerate = (text: string) => text.includes("create itinerary options for trip");
+const ideasPlace = (text: string) => /ideas for ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim())?.[1]?.trim() ?? null;
+const flowTripId = (text: string) => /tripId "([^"]+)"/.exec(text)?.[1] ?? null;
+
+function modeOf(messages: AgentMessage[]): Mode {
+  const users = messages.filter((m) => m.role === "user");
+  for (let i = users.length - 1; i >= 0; i--) {
+    const text = users[i]!.content;
+    const isLast = i === users.length - 1;
+    if (isInterview(text)) {
+      const answers = users.slice(i + 1).map((m) => m.content);
+      // Three answers, then it is done: later messages are something else.
+      return answers.length <= QUESTIONS.length ? { kind: "interview", tripId: flowTripId(text), answers } : { kind: "other" };
+    }
+    if (isGenerate(text)) return isLast ? { kind: "generate", tripId: flowTripId(text) } : { kind: "other" };
+    const place = ideasPlace(text);
+    if (place) return isLast ? { kind: "ideas", place } : { kind: "other" };
+  }
+  return { kind: "other" };
+}
+
+/** Tool results since the last user message, oldest first. */
+function resultsThisTurn(messages: AgentMessage[]): ToolResultMessage[] {
+  let i = messages.length - 1;
+  while (i >= 0 && messages[i]!.role !== "user") i--;
+  return messages.slice(i + 1).filter((m): m is ToolResultMessage => m.role === "tool");
+}
+
+function parsed<T>(result: ToolResultMessage | undefined): T | null {
+  if (!result || result.isError) return null;
+  try {
+    return JSON.parse(result.content) as T;
+  } catch {
+    return null;
+  }
+}
+
+function tripIdFrom(request: AssistantTurnRequest, fromFlow: string | null): string | null {
+  if (fromFlow) return fromFlow;
+  const line = request.systemTail?.split("\n").find((l) => l.startsWith(TRIP_ID_LABEL));
+  return line ? line.slice(TRIP_ID_LABEL.length).trim() || null : null;
+}
+
+// Just the parts of the tool results the script reads.
+interface TripResult {
+  origin: { name: string } | null;
+  totalNights: number | null;
+  maxDriveHoursPerLeg: number | null;
+  paceRules: string;
+  itineraries: Array<{ id: string; name: string; chosen: boolean; stops: Array<{ placeName: string }> }>;
+}
+interface ItineraryResult {
+  id: string;
+  name: string;
+  theme: string;
+  stops: Array<{ id: string; placeName: string; nights: number }>;
+  summary: {
+    totalNights: number;
+    totalDistanceKm: number | null;
+    totalDurationMinutes: number | null;
+    longestLeg: { index: number; durationMinutes: number } | null;
+    legs: Array<{ index: number; fromName: string; toName: string }>;
+  };
+  violations: Array<{ severity: string; message: string }>;
+}
+
+const call = (name: string, args: unknown) => ({ name, args });
+const NO_TRIP = "I do not know which trip you mean. Open a trip first, then ask again.";
+
+/** An answer on one line without its closing full stop, to be put in a sentence. */
+const sentence = (text: string) => text.replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "");
+
+function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+}
+
+// --- The script ------------------------------------------------------------------
+
+export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
+  const mode = modeOf(request.messages);
+  const results = resultsThisTurn(request.messages);
+  const last = (name: string) => results.filter((r) => r.name === name).at(-1);
+  const all = (name: string) => results.filter((r) => r.name === name);
+
+  switch (mode.kind) {
+    case "interview": {
+      const tripId = tripIdFrom(request, mode.tripId);
+      if (!tripId) return { text: NO_TRIP };
+      const n = mode.answers.length;
+      if (n === 0) {
+        if (!last("get_trip")) return { toolCalls: [call("get_trip", { tripId })] };
+        return { text: `Let's fill in the brief, one question at a time. ${QUESTIONS[0]}` };
+      }
+      if (n < QUESTIONS.length) return { text: QUESTIONS[n] };
+      const saved = last("update_brief");
+      if (!saved) {
+        const [pace, drive, mustSee] = mode.answers.map(sentence);
+        return {
+          toolCalls: [
+            call("update_brief", {
+              tripId,
+              brief: `A three-week road trip around Britain from home in Antwerp. Pace: ${pace}. Driving: ${drive}. Must-sees: ${mustSee}.`,
+              origin: { name: "Antwerp", country: "BE" },
+              transportMode: "car",
+              totalNights: 21,
+              maxDriveHoursPerLeg: 4.5,
+              paceRules: pace ? `${pace}.` : "Two or three nights per stop, more in cities.",
+              interests: ["coast walks", "castles", "old towns", "countryside"],
+            }),
+          ],
+        };
+      }
+      const trip = parsed<{ trip: TripResult }>(saved)?.trip;
+      if (!trip) return { text: "I could not save the brief. Please try again." };
+      return {
+        text:
+          `Saved. You start and end in ${trip.origin?.name ?? "an unknown place"}, ${trip.totalNights} nights away, ` +
+          `at most ${trip.maxDriveHoursPerLeg} hours of driving between stops, and the pace: ${sentence(trip.paceRules)}. ` +
+          `Shall I generate a few itinerary options?`,
+      };
+    }
+
+    case "generate": {
+      const tripId = tripIdFrom(request, mode.tripId);
+      if (!tripId) return { text: NO_TRIP };
+      const tripResult = last("get_trip");
+      if (!tripResult) return { toolCalls: [call("get_trip", { tripId })] };
+      const created = all("create_itinerary");
+      if (created.length === 0) {
+        const trip = parsed<TripResult>(tripResult);
+        if (!trip) return { text: "I could not read the trip. Please try again." };
+        if (!trip.origin || !trip.totalNights) {
+          return { text: "The brief has no origin or total nights yet. Shall we do the brief interview first?" };
+        }
+        return {
+          text: "I'll make four different loops.",
+          toolCalls: UK_DEMO_ITINERARIES.map((it) => call("create_itinerary", { tripId, ...it })),
+        };
+      }
+      const checked = all("get_itinerary");
+      if (checked.length === 0) {
+        const ids = created.flatMap((r) => {
+          const id = parsed<{ itinerary: { id: string } }>(r)?.itinerary.id;
+          return id ? [id] : [];
+        });
+        if (ids.length === 0) return { text: "Creating the itineraries did not work. Please try again." };
+        return { toolCalls: ids.map((itineraryId) => call("get_itinerary", { itineraryId })) };
+      }
+      const options = checked.flatMap((r) => {
+        const it = parsed<ItineraryResult>(r);
+        return it ? [it] : [];
+      });
+      const blocks = options.map((it) => {
+        const s = it.summary;
+        const stops = it.stops.map((st) => `${st.placeName} ${st.nights}`).join(", ");
+        const driving =
+          s.totalDistanceKm !== null && s.totalDurationMinutes !== null
+            ? `${Math.round(s.totalDistanceKm)} km, ${duration(s.totalDurationMinutes)} of driving in total`
+            : "driving times unknown";
+        const leg = s.longestLeg ? s.legs.find((l) => l.index === s.longestLeg?.index) : undefined;
+        const longest =
+          s.longestLeg && leg ? `; longest leg ${leg.fromName} to ${leg.toName}, ${duration(s.longestLeg.durationMinutes)}` : "";
+        const errors = it.violations.filter((v) => v.severity === "error");
+        const problems = errors.length ? ` Still to fix: ${errors.map((v) => v.message).join(" ")}` : "";
+        return `**${it.name}**: ${it.theme}\n${stops} (${s.totalNights} nights). ${driving}${longest}.${problems}`;
+      });
+      return {
+        text:
+          `Here are ${options.length} options, all from Antwerp and back:\n\n${blocks.join("\n\n")}\n\n` +
+          "Southern Coasts and the Slow Heart of England are the calm ones; Grand North covers the most ground. Which one would you like to look at more closely, or choose?",
+      };
+    }
+
+    case "ideas": {
+      const tripId = tripIdFrom(request, null);
+      if (!tripId) return { text: NO_TRIP };
+      const place = mode.place;
+      const matches = (name: string) => {
+        const a = name.toLowerCase();
+        const b = place.toLowerCase();
+        return a === b || a.includes(b) || b.includes(a);
+      };
+
+      const tripResult = last("get_trip");
+      if (!tripResult) return { toolCalls: [call("get_trip", { tripId })] };
+      const itineraryResult = last("get_itinerary");
+      if (!itineraryResult) {
+        const its = parsed<TripResult>(tripResult)?.itineraries ?? [];
+        const pick =
+          its.find((it) => it.chosen) ?? its.find((it) => it.stops.some((s) => matches(s.placeName))) ?? its[0];
+        if (!pick) return { text: "There are no itineraries yet. Shall I generate some options first?" };
+        return { toolCalls: [call("get_itinerary", { itineraryId: pick.id })] };
+      }
+      const itinerary = parsed<ItineraryResult>(itineraryResult);
+      const target = itinerary?.stops.find((s) => matches(s.placeName));
+      if (!itinerary || !target) {
+        return { text: `${itinerary ? `"${itinerary.name}"` : "This itinerary"} has no stop at ${place}.` };
+      }
+      const searchResult = last("web_search");
+      if (!searchResult) return { toolCalls: [call("web_search", { query: `${target.placeName} things to do`, limit: 5 })] };
+      const added = all("add_idea");
+      const found = parsed<{ results: Array<{ title: string; url: string; snippet: string }> }>(searchResult)?.results ?? [];
+      if (added.length === 0) {
+        const picks = found.slice(0, 2);
+        if (picks.length === 0) return { text: `I found nothing useful for ${target.placeName}.` };
+        const bookIndex = Math.max(0, picks.findIndex((r) => /\bbook/i.test(r.snippet)));
+        return {
+          toolCalls: picks.map((r, i) =>
+            call("add_idea", {
+              stopId: target.id,
+              title: r.title.split(/\s+[–|-]\s+/)[0]!.trim(),
+              note: r.snippet,
+              link: r.url,
+              bookAhead: i === bookIndex,
+            }),
+          ),
+        };
+      }
+      const titles = added.flatMap((r) => {
+        const args = assistantArgs(request.messages, r.toolCallId) as { title?: string; bookAhead?: boolean } | null;
+        if (r.isError || !args?.title) return [];
+        return [`${args.title}${args.bookAhead ? " (book ahead)" : ""}`];
+      });
+      if (titles.length === 0) return { text: "Adding the ideas did not work. Please try again." };
+      return {
+        text: `I added ${titles.length === 2 ? "two ideas" : "an idea"} to ${target.placeName} in "${itinerary.name}": ${titles.join(" and ")}. Each links to its source.`,
+      };
+    }
+
+    case "other":
+      return {
+        text: 'This is the scripted demo assistant. Try the brief interview, generating options, or "ideas for Bath".',
+      };
+  }
+}
+
+/** The arguments the assistant gave for a tool call. */
+function assistantArgs(messages: AgentMessage[], toolCallId: string): unknown {
+  for (const m of messages) {
+    if (m.role !== "assistant") continue;
+    const found = m.toolCalls.find((c) => c.id === toolCallId);
+    if (found) return found.args;
+  }
+  return null;
+}

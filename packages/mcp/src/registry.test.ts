@@ -34,9 +34,11 @@ describe("the real registry over MCP", () => {
   const json = (res: Awaited<ReturnType<Client["callTool"]>>) =>
     JSON.parse((res.content as { text: string }[])[0]!.text) as Record<string, unknown>;
 
-  it("lists all 21 tools with usable input schemas", async () => {
+  it("lists all 22 tools with usable input schemas", async () => {
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(21);
+    // 21 from stage 1, plus web_search (stage 2).
+    expect(tools).toHaveLength(22);
+    expect(tools.map((t) => t.name)).toContain("web_search");
     expect(tools.map((t) => t.name).sort()).toEqual(TOOLS.map((t) => t.name).sort());
     for (const tool of tools) {
       expect(tool.description, tool.name).toBeTruthy();

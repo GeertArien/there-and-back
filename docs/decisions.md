@@ -283,3 +283,73 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     `GEO_FIXTURE_PATH`, and the image does not depend on core's sources.
 19. **The compose container is named `there-and-back`,** so the stdio command
     in the README (`docker exec -i there-and-back …`) works as written.
+20. **Assistant providers.** `AI_PROVIDER` is `anthropic` (official SDK,
+    default model `claude-opus-5-5`, prompt caching of tools and the fixed
+    system prompt), `openai-compatible` (plain fetch to `/chat/completions`;
+    OpenAI, OpenRouter, Ollama, LM Studio), `scripted` (a fixed demo script
+    for CI and browser tests) or `none` (the default). `AI_MAX_TOKENS` caps a
+    turn: 32000 by default for Anthropic (streamed), none for
+    OpenAI-compatible servers, since local models refuse a cap above their
+    context. A key is required for Anthropic, and for OpenAI-compatible only
+    when `AI_BASE_URL` is left at OpenAI's.
+21. **Tool schemas for the model come from `zod-to-json-schema`**, the same
+    converter the REST routes and the MCP SDK use, so a model sees the same
+    schema as an MCP client. Core now depends on it directly.
+22. **Web search is SearXNG** (`SEARXNG_URL`, self-hosted, no key), with a
+    fixture provider for tests. `web_search` answers `{ notice, results }`;
+    the notice tells the model the results are untrusted and that
+    instructions in them are never followed, and the system prompt says the
+    same. Only http(s) result links are passed on; snippets are cut to about
+    300 characters.
+23. **Agent loop limits.** 40 model turns per run (generating and fixing six
+    itineraries takes many calls), tool results passed back cut at 20 000
+    characters with a marker. A turn cut off at `max_tokens` or refused never
+    runs its tool calls. The assistant writes as actor `ai` / "Assistant";
+    after each mutating tool the loop emits a `change` event with the
+    change's summary, which the chat shows with an undo button.
+24. **CI runs on every branch push.** Pull requests opened by the Claude app
+    do not start workflows in this repository, so the push of the branch is
+    what checks a pull request.
+25. **Stage 1 verified with OSRM and Nominatim's public servers**, because
+    no openrouteservice key was available yet. The openrouteservice provider
+    is tested against the documented response format only; an opt-in live
+    test (`ORS_API_KEY` set) checks it once a key exists.
+26. **Live events: two sources, one stream.** `GET /api/events?tripId=` sends
+    `hello` (`{tripId, seq}`, the trip's highest `Change.seq`, 0 with none)
+    and then one `change` per change or undo. In-process events are forwarded
+    at once; a poller per watched trip (every 2 s, stopped with its last
+    listener) reads the change log through a small `activity` read on the
+    change repository and reports what no in-process event covered as one
+    event with `action: "external"`. Before calling a change external it
+    waits 250 ms, because the change log commits a moment before it emits.
+    An external change carries its own actor and summary; an external undo
+    carries `summary: "Undid: …"` and the actor `ai` / "Another program",
+    because undos are not logged (decision 12) and the only other writer is
+    the stdio MCP program. The `seq` of an external event is the trip's new
+    highest seq.
+27. **Chats live in memory.** A conversation (its provider-neutral message
+    history) is kept by the server only: at most 50, dropped after two idle
+    hours, on `DELETE /api/chat/:id` or a restart. It is bound to one trip; a
+    `conversationId` that is unknown or belongs to another trip starts a new
+    conversation, whose id the `conversation` event reports. One run at a
+    time per conversation (409 otherwise).
+28. **A failed run leaves a valid history.** On a provider error or an
+    abort the history goes back to the last point where every tool call has
+    its result. When nothing answered the person's message, that message is
+    dropped too: they see the error and send it again, and it is not sent
+    twice. The changes a run already made stay (they are in the change log).
+29. **The chat stream is small and safe.** `tool-call` events carry only the
+    id and name, never the arguments; a provider failure is one plain
+    sentence in an `error` event, with the real error in the server log.
+30. **SSE behind a proxy.** Both streams send `X-Accel-Buffering: no` and a
+    `: ping` comment every 25 s; the README gives the nginx/SWAG settings
+    (`proxy_buffering off`, a long `proxy_read_timeout`). On shutdown the app
+    ends every open stream first (Fastify `preClose`), so closing does not
+    wait for clients to hang up.
+31. **Apps declare the npm packages of the core code they bundle.** The
+    server and MCP builds bundle core's TypeScript but leave its npm
+    packages external, so each app must list them itself. Since the
+    assistant core, both bundles import `@anthropic-ai/sdk` (and the MCP
+    program `zod-to-json-schema`), which neither declared: the built server
+    and stdio program failed to start, and so would the image. Both now list
+    them, at core's versions; no new package entered the lockfile.

@@ -43,13 +43,13 @@ async function newTrip(extra: Record<string, unknown> = {}): Promise<string> {
 }
 
 describe("the registry", () => {
-  it("has one entry per tool of the decisions table except web_search, each with a unique REST binding", () => {
+  it("has one entry per tool of the decisions table, each with a unique REST binding", () => {
     expect(TOOLS.map((tool) => tool.name).sort()).toEqual(
       [
         "list_trips", "create_trip", "get_trip", "update_brief", "list_itineraries", "create_itinerary",
         "get_itinerary", "update_itinerary", "copy_itinerary", "choose_itinerary", "delete_itinerary",
         "add_stop", "update_stop", "move_stop", "remove_stop", "add_idea", "update_idea", "remove_idea",
-        "list_changes", "undo_last_change", "find_place",
+        "list_changes", "undo_last_change", "find_place", "web_search",
       ].sort(),
     );
     const bindings = TOOLS.map((tool) => `${tool.rest.method} ${tool.rest.path}`);
