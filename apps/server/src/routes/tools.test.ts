@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { FastifyInstance } from "fastify";
+import { Writable } from "node:stream";
+import Fastify, { type FastifyInstance } from "fastify";
+import { authPlugin } from "../plugins/auth.js";
 import { buildApp } from "../app.js";
 import { loadConfig } from "../config.js";
-import { fakeTools } from "../test-tools.js";
-import { actorFromHeader } from "./tools.js";
+import { NO_SERVICES, fakeTools } from "../test-tools.js";
+import { actorFromHeader, registerToolRoutes } from "./tools.js";
 
 const TOKEN = "test-token";
 const auth = { authorization: `Bearer ${TOKEN}` };
@@ -16,7 +18,7 @@ describe("tool routes", () => {
     app = await buildApp({
       config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
       tools,
-      services: {},
+      services: NO_SERVICES,
     });
     await app.ready();
   });
@@ -199,11 +201,34 @@ describe("actorFromHeader", () => {
   });
 });
 
-describe("buildApp without tools", () => {
-  it("serves only health", async () => {
-    const app = await buildApp({ config: { ...loadConfig({}), isProduction: true } });
+describe("buildApp with an empty registry", () => {
+  it("serves only health and an MCP endpoint with no tools", async () => {
+    const app = await buildApp({ config: { ...loadConfig({}), isProduction: true }, tools: [], services: NO_SERVICES });
     expect((await app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
-    expect((await app.inject({ method: "POST", url: "/api/mcp" })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/trips" })).statusCode).toBe(404);
+    await app.close();
+  });
+});
+
+describe("an unexpected tool error", () => {
+  it("is logged with the tool name and the error, while the client gets the generic answer", async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _enc, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    const app = Fastify({ logger: { level: "error", stream } });
+    await app.register(authPlugin, { token: TOKEN });
+    await app.register((api) => registerToolRoutes(api, { tools: fakeTools().tools, services: NO_SERVICES }), { prefix: "/api" });
+    const res = await app.inject({ method: "GET", url: "/api/fail?code=crash", headers: auth });
+    expect(res.statusCode).toBe(500);
+    expect(res.body).not.toContain("database exploded");
+    const logged = lines.map((l) => JSON.parse(l) as { tool?: string; msg: string; err?: { message: string; stack: string } });
+    expect(logged).toContainEqual(
+      expect.objectContaining({ tool: "fail", msg: "tool failed", err: expect.objectContaining({ message: "database exploded" }) }),
+    );
     await app.close();
   });
 });

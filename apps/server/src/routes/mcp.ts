@@ -111,6 +111,7 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
       services: options.services,
       prompts: options.prompts ?? [],
       ...(actorLabel ? { actorLabel } : {}),
+      onError: (tool, err) => fastify.log.error({ tool, err }, "MCP tool failed"),
     });
     const session: Session = {
       server,

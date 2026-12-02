@@ -7,7 +7,17 @@ import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
 import { loadConfig, type ServerConfig } from "./config.js";
 import { authPlugin } from "./plugins/auth.js";
-import type { Services, ToolDef } from "@there-and-back/core";
+import {
+  FLOWS,
+  TOOLS,
+  TripEvents,
+  createGeo,
+  createServices,
+  prisma,
+  type Geo,
+  type Services,
+  type ToolDef,
+} from "@there-and-back/core";
 import type { PromptDef } from "@there-and-back/mcp";
 import { healthRoutes } from "./routes/health.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -18,14 +28,32 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export interface BuildAppOptions {
   config?: ServerConfig;
   /**
-   * The tool registry. Given, it is served as REST routes under /api and as
-   * MCP tools at /api/mcp; it needs `services`.
+   * The tool registry, served as REST routes under /api and as MCP tools at
+   * /api/mcp. Default: core's `TOOLS`.
    */
   tools?: ToolDef[];
-  /** Handed to every tool run as `ctx.services`. */
+  /** Handed to every tool run as `ctx.services`. Default: `createAppServices()`. */
   services?: Services;
-  /** The flows, served as MCP prompts at /api/mcp. */
+  /** The flows, served as MCP prompts at /api/mcp. Default: core's `FLOWS`. */
   prompts?: PromptDef[];
+}
+
+export interface AppServices {
+  geo: Geo;
+  /** The one emitter every change goes through; the SSE route (stage 2) subscribes. */
+  events: TripEvents;
+  services: Services;
+}
+
+/**
+ * The production wiring: geo providers from env (a misconfiguration throws
+ * here, at start-up), the shared database client and one event emitter.
+ */
+export function createAppServices(env: NodeJS.ProcessEnv = process.env): AppServices {
+  const geo = createGeo(env, { prisma });
+  const events = new TripEvents();
+  const services = createServices({ prisma, legs: geo.legs, geocoder: geo.geocoder, events });
+  return { geo, events, services };
 }
 
 /**
@@ -69,19 +97,16 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(authPlugin, { token: config.authToken });
 
-  // TODO(lead): default to core's registry when nothing is injected
-  // (`TOOLS`, core's default services, `FLOWS`). Until then the app starts
-  // with only health, and tests inject their own tools.
-  const { tools, services, prompts } = options;
-  if (tools && !services) throw new Error("buildApp: tools need services.");
+  // Core's registry and services unless a test injects its own.
+  const tools = options.tools ?? TOOLS;
+  const services = options.services ?? createAppServices().services;
+  const prompts = options.prompts ?? FLOWS;
 
   await app.register(
     async (api) => {
       await healthRoutes(api);
-      if (tools && services) {
-        await registerToolRoutes(api, { tools, services });
-        await mcpRoutes(api, { tools, services, prompts: prompts ?? [] });
-      }
+      await registerToolRoutes(api, { tools, services });
+      await mcpRoutes(api, { tools, services, prompts });
     },
     { prefix: "/api" },
   );

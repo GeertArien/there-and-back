@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ToolError, type Actor, type ToolDef } from "@there-and-back/core";
+import { ToolError, type Actor, type Services, type ToolDef } from "@there-and-back/core";
+
+/**
+ * The fake tools never reach a service, so the adapter tests hand them an
+ * empty stand-in (as core's own runTool tests do).
+ */
+export const NO_SERVICES = {} as Services;
 
 /**
  * Stand-in tools for the adapter tests. The adapters know no tool by name,

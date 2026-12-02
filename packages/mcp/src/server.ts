@@ -28,6 +28,12 @@ export interface McpServerOptions {
    * it is known, as over /api/mcp, where it comes from `initialize`.
    */
   actorLabel?: string;
+  /**
+   * Told about unexpected errors in a tool (see core's `ToolContext`), which
+   * the client only sees as a generic `internal` error. The stdio program
+   * must log to stderr here: stdout carries the protocol.
+   */
+  onError?: (tool: string, error: unknown) => void;
 }
 
 /** A tool answer as one text item with the JSON, which every client can read. */
@@ -70,6 +76,7 @@ export function buildMcpServer(options: McpServerOptions): McpServer {
         const outcome = await runTool(options.tools, tool.name, args, {
           services: options.services,
           actor,
+          ...(options.onError ? { onError: options.onError } : {}),
         });
         return outcome.ok ? text(outcome.result) : text({ error: outcome.error }, true);
       },

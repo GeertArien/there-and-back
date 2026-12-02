@@ -2,11 +2,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ToolError, type Actor, type ToolDef } from "@there-and-back/core";
+import { ToolError, type Actor, type Services, type ToolDef } from "@there-and-back/core";
 import { buildMcpServer, type McpServerOptions, type PromptDef } from "./server.js";
 
 // Fake tools: the adapter knows no tool by name, so a handful of stand-ins
-// covers it until core's registry exists.
+// covers its mechanics (registry.test.ts runs the real registry). They never
+// reach a service, hence the empty stand-in.
 const seen: Actor[] = [];
 
 const TOOLS: ToolDef[] = [
@@ -20,6 +21,17 @@ const TOOLS: ToolDef[] = [
     run: async (ctx, input) => {
       seen.push(ctx.actor);
       return { trip: input };
+    },
+  },
+  {
+    name: "crash",
+    title: "Crash",
+    description: "Fails unexpectedly.",
+    input: z.object({}),
+    mutates: false,
+    rest: { method: "GET", path: "/crash" },
+    run: async () => {
+      throw new Error("database exploded");
     },
   },
   {
@@ -49,7 +61,7 @@ const PROMPTS: PromptDef[] = [
 ];
 
 async function connect(options: Partial<McpServerOptions> = {}) {
-  const server = buildMcpServer({ tools: TOOLS, services: {}, prompts: PROMPTS, ...options });
+  const server = buildMcpServer({ tools: TOOLS, services: {} as Services, prompts: PROMPTS, ...options });
   const client = new Client({ name: "test", version: "0.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
@@ -76,7 +88,7 @@ describe("buildMcpServer", () => {
   it("lists every tool with its title, description, input schema and read-only hint", async () => {
     const { client, close } = await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["get_trip", "remove_stop"]);
+    expect(tools.map((t) => t.name)).toEqual(["get_trip", "crash", "remove_stop"]);
     const getTrip = tools.find((t) => t.name === "get_trip")!;
     expect(getTrip).toMatchObject({
       title: "Get a trip",
@@ -150,6 +162,19 @@ describe("buildMcpServer", () => {
     expect(res.messages).toEqual([{ role: "user", content: { type: "text", text: "Interview for t1." } }]);
     const toned = await client.getPrompt({ name: "brief_interview", arguments: { tripId: "t1", tone: "brief" } });
     expect(toned.messages[0]!.content).toEqual({ type: "text", text: "Interview for t1 (brief)." });
+    await close();
+  });
+
+  it("hands an unexpected error to onError and answers a generic internal error", async () => {
+    const errors: Array<[string, unknown]> = [];
+    const { client, close } = await connect({ onError: (tool, err) => void errors.push([tool, err]) });
+    const res = await client.callTool({ name: "crash", arguments: {} });
+    expect(res.isError).toBe(true);
+    const text = (res.content as { text: string }[])[0]!.text;
+    expect(JSON.parse(text)).toEqual({ error: { code: "internal", message: "Something went wrong while running crash." } });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]![0]).toBe("crash");
+    expect((errors[0]![1] as Error).message).toBe("database exploded");
     await close();
   });
 });
