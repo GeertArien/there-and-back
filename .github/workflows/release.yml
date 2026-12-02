@@ -23,7 +23,14 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Log in to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        run: |
+          # The registry sometimes drops a connection; a few patient attempts
+          # save a manual re-run.
+          for attempt in 1 2 3 4 5; do
+            if echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin; then exit 0; fi
+            echo "login attempt ${attempt} failed; waiting"; sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Build and push image
         run: |
@@ -52,4 +59,8 @@ jobs:
             --build-arg GIT_TAG="${git_tag}" \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             .
-          docker push --all-tags "${image}"
+          for attempt in 1 2 3 4 5; do
+            if docker push --all-tags "${image}"; then exit 0; fi
+            echo "push attempt ${attempt} failed; waiting"; sleep $((attempt * 20))
+          done
+          exit 1
