@@ -266,3 +266,27 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     rather than our `invalid_input` JSON. Domain errors are ours in both.
 16. **One bearer token, no generated API keys.** MCP clients use the same
     `API_AUTH_TOKEN` as the web app.
+17. **Assistant providers.** `AI_PROVIDER` is `anthropic` (official SDK,
+    default model `claude-opus-5-5`, prompt caching of tools and the fixed
+    system prompt), `openai-compatible` (plain fetch to `/chat/completions`;
+    OpenAI, OpenRouter, Ollama, LM Studio), `scripted` (a fixed demo script
+    for CI and browser tests) or `none` (the default). `AI_MAX_TOKENS` caps a
+    turn: 32000 by default for Anthropic (streamed), none for
+    OpenAI-compatible servers, since local models refuse a cap above their
+    context. A key is required for Anthropic, and for OpenAI-compatible only
+    when `AI_BASE_URL` is left at OpenAI's.
+18. **Tool schemas for the model come from `zod-to-json-schema`**, the same
+    converter the REST routes and the MCP SDK use, so a model sees the same
+    schema as an MCP client. Core now depends on it directly.
+19. **Web search is SearXNG** (`SEARXNG_URL`, self-hosted, no key), with a
+    fixture provider for tests. `web_search` answers `{ notice, results }`;
+    the notice tells the model the results are untrusted and that
+    instructions in them are never followed, and the system prompt says the
+    same. Only http(s) result links are passed on; snippets are cut to about
+    300 characters.
+20. **Agent loop limits.** 40 model turns per run (generating and fixing six
+    itineraries takes many calls), tool results passed back cut at 20 000
+    characters with a marker. A turn cut off at `max_tokens` or refused never
+    runs its tool calls. The assistant writes as actor `ai` / "Assistant";
+    after each mutating tool the loop emits a `change` event with the
+    change's summary, which the chat shows with an undo button.

@@ -1,0 +1,101 @@
+{
+  "description": "Hand-written web search results for UK places, for tests, CI and demos (SEARCH_PROVIDER=fixture). A result matches when one of its keywords is a word of the query. Snippets are short summaries, not quotes.",
+  "results": [
+    {
+      "keywords": ["bath"],
+      "title": "The Roman Baths, Bath – official site",
+      "url": "https://www.romanbaths.co.uk/",
+      "snippet": "Walk around the Roman temple and bathing complex at the heart of Bath. Entry is by timed ticket and the busiest days sell out, so booking ahead online is recommended."
+    },
+    {
+      "keywords": ["bath"],
+      "title": "Thermae Bath Spa",
+      "url": "https://www.thermaebathspa.com/",
+      "snippet": "Bathe in the natural thermal waters of Bath, with a rooftop pool that looks out over the city's rooftops and the hills around it."
+    },
+    {
+      "keywords": ["bath"],
+      "title": "Bath Abbey",
+      "url": "https://www.bathabbey.org/",
+      "snippet": "The abbey church in the centre of Bath, next to the Roman Baths, with tower tours up to the bells and the clock face."
+    },
+    {
+      "keywords": ["york"],
+      "title": "York Minster – official site",
+      "url": "https://yorkminster.org/",
+      "snippet": "One of the largest Gothic cathedrals in northern Europe, with medieval stained glass and a tower climb; tower tours have limited places and are best booked in advance."
+    },
+    {
+      "keywords": ["york", "jorvik"],
+      "title": "JORVIK Viking Centre",
+      "url": "https://www.jorvikvikingcentre.co.uk/",
+      "snippet": "A ride through a reconstruction of Viking-age York, built on the site where the remains of the old town were dug up."
+    },
+    {
+      "keywords": ["edinburgh"],
+      "title": "Edinburgh Castle – Historic Environment Scotland",
+      "url": "https://www.edinburghcastle.scot/",
+      "snippet": "The castle on the rock above the Old Town, home to the Honours of Scotland. Tickets are sold in time slots; book online before you go, especially in summer."
+    },
+    {
+      "keywords": ["edinburgh", "holyrood"],
+      "title": "Holyrood Park and Arthur's Seat",
+      "url": "https://www.historicenvironment.scot/visit-a-place/places/holyrood-park/",
+      "snippet": "A large park in the middle of the city with walking paths up Arthur's Seat, an old volcano with wide views over Edinburgh and the Firth of Forth."
+    },
+    {
+      "keywords": ["whitby"],
+      "title": "Whitby Abbey – English Heritage",
+      "url": "https://www.english-heritage.org.uk/visit/places/whitby-abbey/",
+      "snippet": "The ruined abbey on the headland above Whitby, reached by the 199 steps from the old town; booking ahead is advised in the summer holidays."
+    },
+    {
+      "keywords": ["alnwick"],
+      "title": "Alnwick Castle",
+      "url": "https://www.alnwickcastle.com/",
+      "snippet": "A lived-in castle with state rooms and grounds, known from film sets. Tickets are cheaper and guaranteed when booked online ahead of the visit."
+    },
+    {
+      "keywords": ["canterbury"],
+      "title": "Canterbury Cathedral",
+      "url": "https://www.canterbury-cathedral.org/",
+      "snippet": "The mother church of the Church of England, with a crypt, cloisters and medieval glass, in the walled centre of Canterbury."
+    },
+    {
+      "keywords": ["oxford"],
+      "title": "Bodleian Libraries – visit",
+      "url": "https://visit.bodleian.ox.ac.uk/",
+      "snippet": "Guided tours of the Divinity School and Duke Humfrey's Library in Oxford; tours are small and often full, so book in advance."
+    },
+    {
+      "keywords": ["cambridge"],
+      "title": "King's College Chapel, Cambridge",
+      "url": "https://www.kings.cam.ac.uk/chapel",
+      "snippet": "The late Gothic chapel of King's College with its fan-vaulted ceiling; Evensong is open to everyone and free."
+    },
+    {
+      "keywords": ["st ives", "ives"],
+      "title": "Tate St Ives",
+      "url": "https://www.tate.org.uk/visit/tate-st-ives",
+      "snippet": "A gallery of modern art above Porthmeor Beach in St Ives, about the artists who worked in the town. Timed tickets; booking ahead is recommended."
+    },
+    {
+      "keywords": ["conwy"],
+      "title": "Conwy Castle – Cadw",
+      "url": "https://cadw.gov.wales/visit/places-to-visit/conwy-castle",
+      "snippet": "A medieval castle and complete town walls on the north Wales coast; you can walk a long stretch of the walls."
+    },
+    {
+      "keywords": ["stratford", "stratford-upon-avon"],
+      "title": "Shakespeare's Birthplace",
+      "url": "https://www.shakespeare.org.uk/visit/shakespeares-birthplace/",
+      "snippet": "The house in Stratford-upon-Avon where Shakespeare was born and grew up, with a garden and live performances of short scenes."
+    },
+    {
+      "keywords": ["keswick", "lake district", "derwentwater"],
+      "title": "Keswick Launch on Derwentwater",
+      "url": "https://www.keswick-launch.co.uk/",
+      "snippet": "Boats around Derwentwater from Keswick, stopping at landing stages where walks up the fells start."
+    }
+  ]
+}

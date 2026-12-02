@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../db/client.js";
 import type { Geocoder, LegService } from "../geo/types.js";
+import type { SearchProvider } from "../search/types.js";
 import { createPrismaStore } from "../repositories/store.js";
 import { ChangeLog } from "./change-log.js";
 import { TripEvents } from "./events.js";
@@ -21,6 +22,8 @@ export interface CreateServicesOptions {
   events?: TripEvents;
   /** The itinerary validators; `VALIDATORS` by default. */
   validators?: readonly ItineraryValidator[];
+  /** Web search for the web_search tool; none (null) by default. */
+  search?: SearchProvider | null;
 }
 
 /** Wires the repositories, the change log and the services together. */
@@ -39,5 +42,6 @@ export function createServices(options: CreateServicesOptions): Services {
     changes,
     places,
     events,
+    search: options.search ?? null,
   };
 }

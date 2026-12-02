@@ -1,4 +1,5 @@
-import type { Geocoder } from "../geo/types.js";
+import type { Geocoder, LegService } from "../geo/types.js";
+import type { SearchProvider } from "../search/types.js";
 import { createServices } from "../services/create-services.js";
 import { TripEvents, type TripEvent } from "../services/events.js";
 import type { Services } from "../services/types.js";
@@ -11,6 +12,7 @@ import { createTestDb, type TestDb } from "./test-db.js";
 export interface TestServices {
   db: TestDb;
   services: Services;
+  /** The fake leg service; the services do not use it when `options.legs` is given. */
   legs: FakeLegService;
   geocoder: FakeGeocoder;
   events: TripEvents;
@@ -23,10 +25,16 @@ export interface TestServices {
 
 /**
  * The real services on a fresh test database, with the fake geo services.
- * Pass `geocoder: null` to run without a geocoder.
+ * Pass `geocoder: null` to run without a geocoder, `legs` to use other legs
+ * (e.g. recorded fixture routes) and `search` to give web_search a provider.
  */
 export async function createTestServices(
-  options: { geocoder?: Geocoder | null; validators?: readonly ItineraryValidator[] } = {},
+  options: {
+    geocoder?: Geocoder | null;
+    legs?: LegService;
+    search?: SearchProvider | null;
+    validators?: readonly ItineraryValidator[];
+  } = {},
 ): Promise<TestServices> {
   const db = await createTestDb();
   const legs = new FakeLegService();
@@ -36,9 +44,10 @@ export async function createTestServices(
   events.subscribe((e) => emitted.push(e));
   const services = createServices({
     prisma: db.prisma,
-    legs,
+    legs: options.legs ?? legs,
     geocoder: options.geocoder === undefined ? geocoder : options.geocoder,
     events,
+    search: options.search ?? null,
     ...(options.validators ? { validators: options.validators } : {}),
   });
   return {
