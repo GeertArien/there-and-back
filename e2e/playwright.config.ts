@@ -1,0 +1,59 @@
+import { defineConfig } from "@playwright/test";
+import { BASE_URL, PORT, TOKEN } from "./env";
+
+// Browser tests against the built app, as it runs in the container: the
+// server from apps/server/dist serving apps/web/dist, with the scripted
+// assistant and the fixture routing, geocoding and search, so nothing here
+// touches the network. `pnpm build` first; `pnpm e2e` from the root.
+
+const CI = Boolean(process.env.CI);
+
+export default defineConfig({
+  testDir: "./tests",
+  // Tests share one server and database; each makes its own trip.
+  fullyParallel: true,
+  workers: CI ? 2 : 4,
+  forbidOnly: CI,
+  retries: 0,
+  timeout: 60_000,
+  expect: { timeout: 5_000 },
+  reporter: CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  use: {
+    baseURL: BASE_URL,
+    trace: CI ? "retain-on-failure" : "off",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "phone",
+      use: {
+        browserName: "chromium",
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+  ],
+  webServer: {
+    command: "node scripts/start-server.ts",
+    url: `${BASE_URL}/api/health`,
+    // A fresh database per run, so never an already running server.
+    reuseExistingServer: false,
+    // Stopped with SIGTERM, so the start script can remove its temporary database.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
+    timeout: 60_000,
+    stdout: "ignore",
+    stderr: "pipe",
+    env: {
+      PORT: String(PORT),
+      HOST: "127.0.0.1",
+      NODE_ENV: "production",
+      API_AUTH_TOKEN: TOKEN,
+      AI_PROVIDER: "scripted",
+      ROUTING_PROVIDER: "fixture",
+      GEOCODING_PROVIDER: "fixture",
+      SEARCH_PROVIDER: "fixture",
+    },
+  },
+});

@@ -1,0 +1,196 @@
+// Shared pieces of the browser tests: a REST client for setting up and
+// checking data, a person (a browser context with a name and the token
+// already saved), and the network guard that keeps map tiles offline.
+import { expect, request, test as base, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { BASE_URL, TOKEN } from "../env";
+
+/** The settings keys of the web app (apps/web/src/lib/stores/settings.ts). */
+const NAME_KEY = "there-and-back.name";
+const TOKEN_KEY = "there-and-back.token";
+
+/** A 1×1 transparent PNG, the answer to every map tile request. */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+/** Requests to anywhere else in this worker's current test; the test fails if there are any. */
+const outside: string[] = [];
+
+/**
+ * Map tiles come from tile.openstreetmap.org; the tests answer them locally,
+ * so they never touch the network and maps still lay out. Any other request
+ * that would leave the test server is refused and fails the test, so a new
+ * outside call cannot slip in unnoticed.
+ */
+export async function guardNetwork(context: BrowserContext): Promise<void> {
+  // Playwright tries routes newest first: the tiles' route comes last so it wins.
+  await context.route(
+    (url) => url.origin !== BASE_URL && url.protocol !== "data:" && url.protocol !== "blob:",
+    (route) => {
+      outside.push(route.request().url());
+      return route.abort("blockedbyclient");
+    },
+  );
+  await context.route("https://tile.openstreetmap.org/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: PNG }),
+  );
+}
+
+/** Saves a name (and the token) in the page's storage before the app starts: no first-run sheet. */
+export async function signIn(context: BrowserContext, name: string): Promise<void> {
+  await context.addInitScript(
+    ([nameKey, tokenKey, n, t]) => {
+      if (!window.localStorage.getItem(nameKey)) {
+        window.localStorage.setItem(nameKey, n);
+        window.localStorage.setItem(tokenKey, t);
+      }
+    },
+    [NAME_KEY, TOKEN_KEY, name, TOKEN] as const,
+  );
+}
+
+/** A second (or first) person: their own browser context at phone size, signed in under their name. */
+export async function newPerson(browser: Browser, name: string): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({
+    baseURL: BASE_URL,
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+  await guardNetwork(context);
+  await signIn(context, name);
+  return { context, page: await context.newPage() };
+}
+
+// --- The REST API ---------------------------------------------------------------
+
+export interface Stop {
+  id: string;
+  itineraryId: string;
+  placeName: string;
+  nights: number;
+  position: number;
+  ideas: Array<{ id: string; title: string; link: string | null; bookAhead: boolean }>;
+}
+export interface Itinerary {
+  id: string;
+  name: string;
+  chosen: boolean;
+  stops: Stop[];
+  summary: { totalNights: number; legs: Array<{ fromName: string; toName: string; durationMinutes: number | null }> };
+  violations: Array<{ code: string; severity: "error" | "warning" }>;
+}
+
+/** The REST API as `actor` (the X-Actor header: who the change log names). */
+export class Api {
+  private constructor(private readonly ctx: APIRequestContext) {}
+
+  static async as(actor: string): Promise<Api> {
+    const ctx = await request.newContext({
+      baseURL: `${BASE_URL}/api/`,
+      extraHTTPHeaders: { Authorization: `Bearer ${TOKEN}`, "X-Actor": actor },
+    });
+    return new Api(ctx);
+  }
+
+  async dispose(): Promise<void> {
+    await this.ctx.dispose();
+  }
+
+  private async call<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, data?: unknown): Promise<T> {
+    const response = await this.ctx.fetch(path, { method, ...(data !== undefined ? { data } : {}) });
+    const text = await response.text();
+    expect(response.ok(), `${method} ${path}: ${response.status()} ${text}`).toBe(true);
+    return (text ? JSON.parse(text) : null) as T;
+  }
+
+  async createTrip(title: string): Promise<string> {
+    const result = await this.call<{ trip: { id: string } }>("POST", "trips", { title });
+    return result.trip.id;
+  }
+
+  /** The brief the scripted interview saves: from Antwerp, 21 nights, 4.5 h per leg. */
+  async setUkBrief(tripId: string): Promise<void> {
+    await this.call("PATCH", `trips/${tripId}`, {
+      origin: { name: "Antwerp", country: "BE" },
+      transportMode: "car",
+      totalNights: 21,
+      maxDriveHoursPerLeg: 4.5,
+      paceRules: "Two or three nights per stop.",
+    });
+  }
+
+  /**
+   * A trip with the UK brief and the scripted assistant's four itineraries,
+   * made through the chat route as the assistant would (the fixture routes
+   * cover exactly those).
+   */
+  async ukTrip(title: string): Promise<string> {
+    const tripId = await this.createTrip(title);
+    await this.setUkBrief(tripId);
+    const response = await this.ctx.post(`trips/${tripId}/chat`, { data: { flow: "generate_options" } });
+    const stream = await response.text();
+    expect(response.ok(), stream).toBe(true);
+    expect(stream).toContain("event: done");
+    expect((await this.itineraries(tripId)).length).toBe(4);
+    return tripId;
+  }
+
+  async itineraries(tripId: string): Promise<Itinerary[]> {
+    return (await this.call<{ itineraries: Itinerary[] }>("GET", `trips/${tripId}/itineraries?detail=full`)).itineraries;
+  }
+
+  async itinerary(tripId: string, name: string): Promise<Itinerary> {
+    const found = (await this.itineraries(tripId)).find((it) => it.name === name);
+    expect(found, `itinerary "${name}"`).toBeTruthy();
+    return found!;
+  }
+
+  async copy(itineraryId: string, name: string): Promise<string> {
+    const result = await this.call<{ itinerary: { id: string } }>("POST", `itineraries/${itineraryId}/copy`, { name });
+    return result.itinerary.id;
+  }
+
+  async setNights(stopId: string, nights: number): Promise<void> {
+    await this.call("PATCH", `stops/${stopId}`, { nights });
+  }
+
+  async choose(itineraryId: string): Promise<void> {
+    await this.call("POST", `itineraries/${itineraryId}/choose`, {});
+  }
+}
+
+/** Where a stop is now, across the trip. */
+export async function findStop(api: Api, tripId: string, stopId: string): Promise<{ itinerary: string; position: number; stop: Stop } | null> {
+  for (const it of await api.itineraries(tripId)) {
+    const index = it.stops.findIndex((s) => s.id === stopId);
+    if (index >= 0) return { itinerary: it.name, position: index, stop: it.stops[index]! };
+  }
+  return null;
+}
+
+/** The ordered place names of one itinerary. */
+export async function placesOf(api: Api, tripId: string, name: string): Promise<string[]> {
+  return (await api.itinerary(tripId, name)).stops.map((s) => s.placeName);
+}
+
+/** Playwright's test, with the network guard on every page's context. */
+export const test = base.extend<{ noOutsideRequests: void }>({
+  context: async ({ context }, use) => {
+    await guardNetwork(context);
+    await use(context);
+  },
+  // Every test, also those with their own contexts (newPerson): nothing left the test server.
+  noOutsideRequests: [
+    // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a function asks for from its pattern.
+    async ({}, use) => {
+      outside.length = 0;
+      await use();
+      expect(outside, "requests that would have left the test server").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+export { expect };
