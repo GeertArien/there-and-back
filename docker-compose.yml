@@ -1,0 +1,30 @@
+services:
+  app:
+    build:
+      context: .
+      # Which build this is, when set in the shell; empty values show as null
+      # in /api/health and "dev" in the log.
+      args:
+        GIT_COMMIT: "${GIT_COMMIT:-}"
+        BUILD_DATE: "${BUILD_DATE:-}"
+        GIT_TAG: "${GIT_TAG:-}"
+    image: there-and-back:latest
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      # The SQLite database lives on the named volume, so it survives restarts.
+      DATABASE_URL: "file:/data/there-and-back.db"
+      # Set this (in your shell or a .env file next to this one) to require a
+      # bearer token. Left empty, the API is open: only do that on your own machine.
+      API_AUTH_TOKEN: "${API_AUTH_TOKEN:-}"
+    volumes:
+      - there-and-back-data:/data
+    restart: unless-stopped
+
+  # Postgres later: add a `db` service here and point DATABASE_URL at it.
+
+volumes:
+  there-and-back-data:
