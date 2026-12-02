@@ -6,12 +6,20 @@ own, with the same trip open.
 ## Before you start
 
 1. Update the container to the newest image and set, next to what stage 1
-   needed: `AI_PROVIDER`, `AI_API_KEY` (and `AI_MODEL` if you want a cheaper
-   model) and `SEARXNG_URL`. See "The assistant" and "Web search" in the
-   README. SearXNG must have the JSON format switched on.
+   needed: `SECRETS_KEY` (from `openssl rand -base64 32`; keep a copy apart
+   from your database backups) and `SEARXNG_URL`. See "Stored keys" and "Web
+   search" in the README. SearXNG must have the JSON format switched on. If
+   your `.env` still has `AI_PROVIDER`, `AI_API_KEY` or `AI_MODEL`, remove
+   them: they are no longer read.
 2. Open `https://<your-host>/` on your phone. The first time it asks for your
    name and the access token. Use your own first name: it is shown next to
    the changes you make.
+3. Add the assistant's provider in the app: open a trip, tap the gear
+   (Settings), then **AI**. **Add a provider** (Anthropic with your API key),
+   tap **Test** (expect "The provider answered with claude-opus-5-5."), save,
+   and under **Assistant** choose it and tap **Use this for the assistant**.
+   Expect: "The assistant uses: Anthropic / claude-opus-5-5", the provider
+   listed with "Key saved", and the key never shown again.
 
 ## Things to try
 

@@ -43,6 +43,7 @@ services:
       - "3000:3000"
     environment:
       API_AUTH_TOKEN: "${API_AUTH_TOKEN:-}"
+      SECRETS_KEY: "${SECRETS_KEY:-}"
       ORS_API_KEY: "${ORS_API_KEY:-}"
     volumes:
       - there-and-back-data:/data
@@ -56,8 +57,14 @@ and a `.env` next to it:
 
 ```bash
 API_AUTH_TOKEN=<a long random value, e.g. from: openssl rand -hex 32>
+SECRETS_KEY=<from: openssl rand -base64 32>
 ORS_API_KEY=<your openrouteservice key>
 ```
+
+`SECRETS_KEY` is the secret the AI provider keys you save in the app are
+encrypted with. **Keep a copy apart from your database backups** (a password
+manager): a backup together with its secret protects nothing. If you lose it,
+nothing else breaks: type the keys again in Settings → AI.
 
 Then:
 
@@ -66,7 +73,9 @@ docker compose up -d
 curl http://localhost:3000/api/health
 ```
 
-Open <http://localhost:3000> for the web app. The database lives in the
+Open <http://localhost:3000> for the web app, and add the assistant's AI
+provider under Settings (the gear in a trip's header) → AI; see
+[The assistant](#the-assistant). The database lives in the
 `there-and-back-data` volume; migrations run on every start. Add any other
 variable from the table below to `environment:` in the same way.
 
@@ -75,7 +84,7 @@ variable from the table below to `environment:` in the same way.
 ```bash
 git clone https://github.com/GeertArien/there-and-back.git
 cd there-and-back
-cp .env.example .env          # then set API_AUTH_TOKEN and the geo settings
+cp .env.example .env          # then set API_AUTH_TOKEN, SECRETS_KEY and the geo settings
 docker compose up -d --build
 ```
 
@@ -123,8 +132,9 @@ reverse proxy it must not be buffered (see
 
 ## Configuration
 
-Everything is configured with environment variables; `.env.example` has the
-same list with comments.
+The server is configured with environment variables; `.env.example` has the
+same list with comments. The assistant's AI provider is not: it is set in the
+app, under Settings → AI (see [The assistant](#the-assistant)).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -143,11 +153,8 @@ same list with comments.
 | `GEO_FIXTURE_PATH` | the shipped UK fixture | Recorded answers for the `fixture` providers. |
 | `GEO_TIMEOUT_MS` | `15000` | Timeout per routing or geocoding request. |
 | `GEO_CONCURRENCY` | `2` | How many legs are fetched at once. |
-| `AI_PROVIDER` | `none` | The assistant's AI: `anthropic`, `openai-compatible`, `scripted` (a fixed demo, for tests) or `none`. |
-| `AI_API_KEY` | empty | The provider's key; not needed for a local runtime. |
-| `AI_MODEL` | `claude-opus-5-5` for `anthropic` | The model; required for `openai-compatible`. |
-| `AI_BASE_URL` | OpenAI's | The `openai-compatible` endpoint (OpenRouter, Ollama, LM Studio, …). |
-| `AI_MAX_TOKENS` | `32000` for `anthropic`, none otherwise | Most tokens per model turn. |
+| `SECRETS_KEY` | empty | The secret the AI provider keys saved in Settings → AI are encrypted with: 32 random bytes in base64 (`openssl rand -base64 32`). Without it no key can be saved and saved keys are not used; providers without a key still work. |
+| `AI_PROVIDER` | empty | Only `scripted`: the built-in demo script for tests and CI, which wins over Settings → AI. Any other value (and `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_MAX_TOKENS`) is no longer read; the server warns at start. |
 | `SEARCH_PROVIDER` | `searxng` if `SEARXNG_URL` is set, else `none` | `searxng`, `fixture` or `none`. |
 | `SEARXNG_URL` | empty | Your SearXNG instance, for the assistant's `web_search`. |
 | `SEARCH_TIMEOUT_MS` | `10000` | Timeout per search. |
@@ -182,28 +189,67 @@ Durations include ferry and shuttle time, as the routing services report it.
 ### The assistant
 
 The in-app assistant uses the same tools as an MCP client, through an AI
-provider set with env vars. The start-up log has one `ai:` line saying which
-provider and model are in use (never the key). Without a provider the app runs
-as before; only the chat answers "unavailable".
+provider you add in the app: **Settings** (the gear in a trip's header) **→
+AI**. A change there applies to the next message, without a restart. Without
+a provider the app runs as before; the assistant's panel says it is not set up
+and links to Settings → AI. The start-up log has one `ai:` line saying which
+provider and model are in use (never a key).
 
-- **Anthropic** (recommended): `AI_PROVIDER=anthropic` and `AI_API_KEY` (a key
-  from the Anthropic Console). The default model is `claude-opus-5-5`, the
-  most capable choice for planning a whole trip. To spend less, set `AI_MODEL`
-  to a smaller model: `claude-sonnet-5-5` costs about half as much and still
-  handles the flows well; `claude-haiku-5-5` is far cheaper but makes more
-  mistakes on long, multi-step work such as generating options.
-- **OpenAI-compatible**: `AI_PROVIDER=openai-compatible` with `AI_MODEL`, plus
-  `AI_API_KEY` for OpenAI itself or `AI_BASE_URL` for any other endpoint that
-  speaks `/chat/completions` (OpenRouter, LM Studio, Ollama). A local Ollama
-  needs no key:
+1. Set `SECRETS_KEY` on the server (see [Stored keys](#stored-keys-secrets_key)).
+2. In Settings → AI, **Add a provider**:
+   - **Anthropic** (recommended): a name and an API key from the Anthropic
+     Console. The default model is `claude-opus-5-5`, the most capable choice
+     for planning a whole trip. To spend less, pick `claude-sonnet-5-5` (about
+     half the cost, still handles the flows well) or `claude-haiku-5-5` (far
+     cheaper, more mistakes on long multi-step work such as generating
+     options). Any other model name can be typed.
+   - **OpenAI-compatible**: any endpoint that speaks `/chat/completions`, with
+     its address: `https://api.openai.com/v1` (OpenAI),
+     `https://openrouter.ai/api/v1` (OpenRouter), or a local Ollama
+     (`http://ollama:11434/v1`, or `http://host.docker.internal:11434/v1`) or
+     LM Studio, which need no key. **Fetch models** lists the endpoint's
+     models when it answers `/models`; otherwise type the name. Small local
+     models often struggle with the many tool calls a plan takes.
+3. **Test** makes one tiny request with what is in the form (a one-word
+   answer, or the model list) and says in one sentence whether it worked. No
+   trip data is sent.
+4. Under **Assistant**, choose the provider and model, and optionally a cap on
+   the tokens per answer (Anthropic: 32,000 by default; OpenAI-compatible: no
+   cap, since local models refuse one above their context).
 
-  ```bash
-  AI_PROVIDER=openai-compatible
-  AI_BASE_URL=http://ollama:11434/v1   # or http://host.docker.internal:11434/v1
-  AI_MODEL=qwen3:14b                    # any model you pulled that supports tool calls
-  ```
+Keys are write-only: the app shows only "Key saved" or "No key", never the
+key, and no answer from the server, log line or error message contains one.
+Typing a new key replaces the saved one; **Remove key** removes it. Removing
+the provider the assistant uses turns the assistant off. Calls to a provider
+never follow a redirect, so a key cannot be sent on to another host.
 
-  Small local models often struggle with the many tool calls a plan takes.
+These settings are deliberately not tools: neither an MCP client nor the
+assistant itself can change where your data is sent or read anything about
+the keys.
+
+#### Stored keys (`SECRETS_KEY`)
+
+Provider keys are stored encrypted (AES-256-GCM) with `SECRETS_KEY`, which
+lives outside the database, so a copy of the database file alone (a backup, a
+synced folder) does not reveal them. It does not protect against someone who
+has both the database and the server's configuration, and your trips are not
+encrypted.
+
+1. `openssl rand -base64 32`
+2. Put `SECRETS_KEY=<that value>` in the `.env` next to `docker-compose.yml`.
+   **Keep a copy apart from your database backups.**
+3. Restart: `docker compose up -d`.
+
+**Without it**, or when it is not 32 bytes in base64, the server starts and
+says so in its log and in Settings → AI: no key can be saved and saved keys
+are not used. Providers without a key (a local Ollama) keep working.
+**A wrong or changed secret** changes nothing stored: Settings → AI says the
+key was encrypted with another `SECRETS_KEY`; put the right one back, or type
+the keys again. **Lost it?** Set a new one and type the keys again.
+
+**Upgrading from a version that read `AI_PROVIDER`, `AI_API_KEY`, …:** those
+variables are no longer read (the log warns while they are set). Add the
+provider once in Settings → AI, then remove them from your `.env`.
 
 Chats are not stored: a conversation lives in the server's memory (at most 50,
 dropped after two idle hours or a restart). Everything the assistant changes
@@ -252,9 +298,14 @@ JSON routes for the assistant, all documented at `/docs`:
 - `POST /api/trips/:tripId/chat` with `{ "message": "…" }` or
   `{ "flow": "brief_interview" }` (and `conversationId` to carry on): the
   assistant's answer, streamed.
-- `GET /api/assistant`: whether the assistant and web search are configured,
-  and the flows it can start.
+- `GET /api/assistant`: whether the assistant has a provider (and of which
+  kind) and whether web search is configured, and the flows it can start.
 - `DELETE /api/chat/:conversationId`: forgets a conversation.
+
+Settings → AI has its own routes under `/api/ai-settings` (list, add, change
+and remove providers, choose the assistant's provider, test, list models),
+also behind the token and in `/docs`. They are not tools, so MCP clients and
+the assistant do not see them, and no answer ever contains a key.
 
 ## Connecting an MCP client
 
@@ -392,8 +443,10 @@ pnpm build && pnpm e2e
 ```
 
 The server starts on port 4317 (`E2E_PORT` to change it) with a fresh
-database, the scripted assistant and the fixture providers, so the tests
-never touch the network. They are not part of `pnpm test`. The first time,
+database, a fresh `SECRETS_KEY`, the scripted assistant and the fixture
+providers, so the tests never touch the network. The Settings → AI test talks
+to a small fake OpenAI-compatible endpoint the start script runs on the next
+port (4318). They are not part of `pnpm test`. The first time,
 install the browser with
 `pnpm --filter @there-and-back/e2e exec playwright install chromium`.
 Playwright options go after `--`, for example
