@@ -274,6 +274,12 @@ export class ChangeLog {
     return (await this.store.changes.listByTrip(tripId, limit)).map(changeView);
   }
 
+  /** One change by id, or null; the assistant reads its summary to show an undo button. */
+  async get(changeId: string): Promise<ChangeView | null> {
+    const change = await this.store.changes.findById(changeId);
+    return change ? changeView(change) : null;
+  }
+
   /**
    * Undoes one change. Without `changeId`: the newest change that is not
    * undone yet, so calling it again walks further back. With `changeId`: that

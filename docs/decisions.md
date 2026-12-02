@@ -283,3 +283,34 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     `GEO_FIXTURE_PATH`, and the image does not depend on core's sources.
 19. **The compose container is named `there-and-back`,** so the stdio command
     in the README (`docker exec -i there-and-back …`) works as written.
+20. **Assistant providers.** `AI_PROVIDER` is `anthropic` (official SDK,
+    default model `claude-opus-5-5`, prompt caching of tools and the fixed
+    system prompt), `openai-compatible` (plain fetch to `/chat/completions`;
+    OpenAI, OpenRouter, Ollama, LM Studio), `scripted` (a fixed demo script
+    for CI and browser tests) or `none` (the default). `AI_MAX_TOKENS` caps a
+    turn: 32000 by default for Anthropic (streamed), none for
+    OpenAI-compatible servers, since local models refuse a cap above their
+    context. A key is required for Anthropic, and for OpenAI-compatible only
+    when `AI_BASE_URL` is left at OpenAI's.
+21. **Tool schemas for the model come from `zod-to-json-schema`**, the same
+    converter the REST routes and the MCP SDK use, so a model sees the same
+    schema as an MCP client. Core now depends on it directly.
+22. **Web search is SearXNG** (`SEARXNG_URL`, self-hosted, no key), with a
+    fixture provider for tests. `web_search` answers `{ notice, results }`;
+    the notice tells the model the results are untrusted and that
+    instructions in them are never followed, and the system prompt says the
+    same. Only http(s) result links are passed on; snippets are cut to about
+    300 characters.
+23. **Agent loop limits.** 40 model turns per run (generating and fixing six
+    itineraries takes many calls), tool results passed back cut at 20 000
+    characters with a marker. A turn cut off at `max_tokens` or refused never
+    runs its tool calls. The assistant writes as actor `ai` / "Assistant";
+    after each mutating tool the loop emits a `change` event with the
+    change's summary, which the chat shows with an undo button.
+24. **CI runs on every branch push.** Pull requests opened by the Claude app
+    do not start workflows in this repository, so the push of the branch is
+    what checks a pull request.
+25. **Stage 1 verified with OSRM and Nominatim's public servers**, because
+    no openrouteservice key was available yet. The openrouteservice provider
+    is tested against the documented response format only; an opt-in live
+    test (`ORS_API_KEY` set) checks it once a key exists.
