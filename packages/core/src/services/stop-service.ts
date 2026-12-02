@@ -55,11 +55,12 @@ export class StopService {
     input: StopInput & { itineraryId: string; position?: number },
   ): Promise<ItineraryMutationResult> {
     await requireItinerary(this.store, input.itineraryId);
-    const [stop] = await this.itineraries.resolveStops([input]);
+    const prepared = await this.itineraries.prepareStops([input], () => "The stop");
     const { change } = await this.changeLog.record(actor, "add_stop", async ({ repos, scope }) => {
       const it = await requireItinerary(repos, input.itineraryId);
       const position = input.position ?? it.stops.length;
       checkPosition(position, it.stops.length, "(the number of stops appends it)");
+      const [stop] = await this.itineraries.completeStops(repos, it.tripId, prepared);
       await scope.itinerary(it.id);
       const created = await repos.itineraries.createStop(it.id, { ...stop!, position });
       const order = it.stops.map((s) => s.id);

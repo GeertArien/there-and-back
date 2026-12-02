@@ -1,22 +1,24 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { SHAPE, country, httpLink, id, lat, lon, nights } from "./schemas.js";
+import { SHAPE, copyFromStopId, country, httpLink, id, lat, lon, newPlaceName, nights, stopNights } from "./schemas.js";
 
 export const stopTools = [
   defineTool({
     name: "add_stop",
     title: "Add a stop",
     description:
-      "Adds an overnight stop to an itinerary, at the end or at a 0-based position. Without lat and lon the place is looked up by name; add country to help, or use find_place first when the name is ambiguous. " +
+      "Adds an overnight stop to an itinerary, at the end or at a 0-based position. Give either placeName (a new place) or copyFromStopId (a copy of a stop from another itinerary of the same trip, with its ideas; that stop stays where it is). " +
+      "Without lat and lon a new place is looked up by name; add country to help, or use find_place first when the name is ambiguous. " +
       `Returns the changeId and ${SHAPE}.`,
     input: z.object({
       itineraryId: id("itinerary"),
-      placeName: z.string().trim().min(1).describe("The town or area you sleep in, e.g. York."),
+      placeName: newPlaceName(),
+      copyFromStopId: copyFromStopId(),
       lat: lat().optional(),
       lon: lon().optional(),
       country: country().optional(),
-      nights: nights(),
-      reason: z.string().optional().describe("One paragraph: why this stop."),
+      nights: stopNights(),
+      reason: z.string().optional().describe("One paragraph: why this stop. With copyFromStopId it replaces the copied stop's reason."),
       position: z.number().int().min(0).optional().describe("0-based place in the route; default: at the end."),
     }),
     mutates: true,
@@ -48,7 +50,7 @@ export const stopTools = [
     name: "move_stop",
     title: "Move a stop",
     description:
-      "Moves a stop to another 0-based position in its itinerary, or into another itinerary of the same trip (toItineraryId), e.g. to mix two options. The stop keeps its id and its ideas. " +
+      "Moves a stop to another 0-based position in its itinerary, or into another itinerary of the same trip (toItineraryId), where it leaves the itinerary it was in. The stop keeps its id and its ideas. To reuse a stop in a new itinerary and keep the old one as it is, use copyFromStopId with create_itinerary or add_stop instead. " +
       `Returns the changeId and the target as ${SHAPE}; when it moved between itineraries, also fromItinerary in the same shape.`,
     input: z.object({
       stopId: id("stop"),
