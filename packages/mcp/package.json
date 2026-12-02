@@ -21,7 +21,10 @@
     "start": "tsx src/index.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0"
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@prisma/client": "^6.2.0",
+    "@there-and-back/core": "workspace:*",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@types/node": "^22.19.20",
