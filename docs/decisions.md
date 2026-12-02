@@ -249,3 +249,20 @@ MCP exposes them as prompts; the in-app chat as starting actions.
    `AI_BASE_URL`.
 10. **Git flow.** `main` starts with this document; every piece of work is a
     branch and a pull request, merged by the lead after review and green CI.
+11. **Creating a trip is the floor of its change log.** It is logged but
+    cannot be undone (undoing it would delete the trip and the log with it);
+    with nothing else left, `undo_last_change` answers `conflict`.
+12. **Undo is an event, not a change row.** The event has `action: "undo"`.
+    To notice an undo made by another process, the SSE route polls the newest
+    `undoneAt` next to the highest `seq`.
+13. **Severities.** Errors: `nights_total_mismatch`, `leg_too_long`,
+    `leg_unroutable`, `no_stops`. Warnings: `origin_missing`,
+    `total_nights_missing`, `routing_unavailable`. "Valid" means no errors.
+14. **Mutations return the affected itinerary** in the `get_itinerary` shape
+    (`{ changeId, itinerary }`), so a caller sees new legs and violations
+    without a second call. An out-of-range position is refused, not clamped.
+15. **MCP input checking.** The MCP SDK checks arguments against the tool's
+    schema before our code runs, so a malformed call gets the SDK's error text
+    rather than our `invalid_input` JSON. Domain errors are ours in both.
+16. **One bearer token, no generated API keys.** MCP clients use the same
+    `API_AUTH_TOKEN` as the web app.
