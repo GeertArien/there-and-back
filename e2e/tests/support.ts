@@ -1,7 +1,16 @@
 // Shared pieces of the browser tests: a REST client for setting up and
 // checking data, a person (a browser context with a name and the token
 // already saved), and the network guard that keeps map tiles offline.
-import { expect, request, test as base, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import {
+  expect,
+  request,
+  test as base,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { BASE_URL, TOKEN } from "../env";
 
 /** The settings keys of the web app (apps/web/src/lib/stores/settings.ts). */
@@ -188,6 +197,33 @@ export async function findStop(api: Api, tripId: string, stopId: string): Promis
 /** The ordered place names of one itinerary. */
 export async function placesOf(api: Api, tripId: string, name: string): Promise<string[]> {
   return (await api.itinerary(tripId, name)).stops.map((s) => s.placeName);
+}
+
+// --- The assistant's panel --------------------------------------------------------
+
+/** The assistant's panel, opened from the trip header. */
+export async function openAssistant(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Assistant" });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+export async function closeAssistant(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Close the assistant" }).click();
+  await expect(page.getByRole("dialog", { name: "Assistant" })).toBeHidden();
+}
+
+/** Types a message and sends it (on a phone Enter is a new line, so with Send). */
+export async function send(panel: Locator, text: string): Promise<void> {
+  await panel.getByRole("textbox", { name: "Message" }).fill(text);
+  await panel.getByRole("button", { name: "Send" }).click();
+}
+
+/** Waits until the assistant's reply containing `text` is there and its run is over. */
+export async function reply(panel: Locator, text: string | RegExp): Promise<void> {
+  await expect(panel.getByRole("log", { name: "Conversation" })).toContainText(text, { timeout: 15_000 });
+  await expect(panel.getByRole("log", { name: "Conversation" })).toHaveAttribute("aria-busy", "false");
 }
 
 /** Playwright's test, with the network guard on every page's context. */

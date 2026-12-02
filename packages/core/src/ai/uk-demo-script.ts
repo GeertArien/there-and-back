@@ -475,7 +475,7 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       return {
         text:
           `I made **${made.name}** as a new option; ${list([...UK_DEMO_MIX.sources])} are unchanged.\n\n` +
-          UK_DEMO_MIX.sources.map((source) => `From ${source}: ${from(source)}.`).join("\n") +
+          UK_DEMO_MIX.sources.map((source) => `From ${source}: ${from(source)}.`).join("\n\n") +
           `\n\n${made.summary.totalNights} nights. ${driving(made)}.` +
           (errors.length ? ` Still to fix: ${errors.map((v) => v.message).join(" ")}` : "") +
           "\n\nShall I choose it?",
