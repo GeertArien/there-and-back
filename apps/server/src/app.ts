@@ -7,12 +7,25 @@ import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
 import { loadConfig, type ServerConfig } from "./config.js";
 import { authPlugin } from "./plugins/auth.js";
+import type { Services, ToolDef } from "@there-and-back/core";
+import type { PromptDef } from "@there-and-back/mcp";
 import { healthRoutes } from "./routes/health.js";
+import { mcpRoutes } from "./routes/mcp.js";
+import { registerToolRoutes } from "./routes/tools.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export interface BuildAppOptions {
   config?: ServerConfig;
+  /**
+   * The tool registry. Given, it is served as REST routes under /api and as
+   * MCP tools at /api/mcp; it needs `services`.
+   */
+  tools?: ToolDef[];
+  /** Handed to every tool run as `ctx.services`. */
+  services?: Services;
+  /** The flows, served as MCP prompts at /api/mcp. */
+  prompts?: PromptDef[];
 }
 
 /**
@@ -56,9 +69,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(authPlugin, { token: config.authToken });
 
+  // TODO(lead): default to core's registry when nothing is injected
+  // (`TOOLS`, core's default services, `FLOWS`). Until then the app starts
+  // with only health, and tests inject their own tools.
+  const { tools, services, prompts } = options;
+  if (tools && !services) throw new Error("buildApp: tools need services.");
+
   await app.register(
     async (api) => {
       await healthRoutes(api);
+      if (tools && services) {
+        await registerToolRoutes(api, { tools, services });
+        await mcpRoutes(api, { tools, services, prompts: prompts ?? [] });
+      }
     },
     { prefix: "/api" },
   );
