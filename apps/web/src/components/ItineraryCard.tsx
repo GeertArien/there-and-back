@@ -1,4 +1,5 @@
 import { useId, useMemo, type ReactNode } from "react";
+import { Link } from "react-router";
 import { Check, Copy, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +15,13 @@ import { routeShape, type OriginPoint } from "@/lib/route-shape";
 import type { ItineraryView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { placeViolations, violationText } from "@/lib/violations";
+
+export interface ItineraryCardLinks {
+  stop: (stopId: string) => string;
+  bookAhead: string;
+  /** Router state for the links, so the page they open can come back here. */
+  state?: unknown;
+}
 
 export interface ItineraryCardActions {
   onChoose: (chosen: boolean) => void;
@@ -34,6 +42,7 @@ export function ItineraryCard({
   transportMode,
   busy = false,
   actions,
+  links,
 }: {
   itinerary: ItineraryView;
   origin: OriginPoint | null;
@@ -41,6 +50,8 @@ export function ItineraryCard({
   /** A mutation of this itinerary is running: its actions wait. */
   busy?: boolean;
   actions: ItineraryCardActions;
+  /** Where a stop's name and "To book ahead" lead; left out where there is no router (tests). */
+  links?: ItineraryCardLinks;
 }) {
   const titleId = useId();
   const { summary, stops } = itinerary;
@@ -113,7 +124,13 @@ export function ItineraryCard({
           {stops.map((stop) => (
             <li key={stop.id} className="flex flex-col gap-1 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-medium break-words">{stop.placeName}</span>
+                {links ? (
+                  <Link to={links.stop(stop.id)} state={links.state} className={TEXT_LINK}>
+                    {stop.placeName}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 font-medium break-words">{stop.placeName}</span>
+                )}
                 <span className="shrink-0 text-sm text-muted-foreground">{nights(stop.nights)}</span>
               </div>
               {stop.arrivalDate ? (
@@ -153,6 +170,12 @@ export function ItineraryCard({
 
       <Sentences violations={placed.general.filter((v) => !(v.code === "no_stops" && stops.length === 0))} />
 
+      {links && summary.bookAhead.length > 0 ? (
+        <Link to={links.bookAhead} state={links.state} className="-my-2 flex min-h-11 items-center self-start text-[15px] underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          To book ahead
+        </Link>
+      ) : null}
+
       <footer className="flex items-center justify-between gap-3 border-t pt-4">
         {itinerary.chosen ? (
           <>
@@ -183,8 +206,12 @@ function RouteEnd({ label, date, children }: { label: string; date: string | nul
   );
 }
 
-/** Violations as plain sentences; errors in the quiet attention colour. */
-function Sentences({ violations }: { violations: Violation[] | undefined }) {
+/** A stop's name that opens its detail: plain text with a quiet underline. */
+export const TEXT_LINK =
+  "min-w-0 rounded-sm font-medium break-words underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Violations as plain sentences; errors in the quiet attention colour. Mix shows them the same way. */
+export function Sentences({ violations }: { violations: Violation[] | undefined }) {
   if (!violations || violations.length === 0) return null;
   return (
     <ul className="flex flex-col gap-1">
