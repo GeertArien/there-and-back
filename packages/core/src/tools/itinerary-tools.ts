@@ -1,15 +1,22 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { SHAPE, country, id, ideaInput, lat, lon, nights, queryBoolean } from "./schemas.js";
+import { SHAPE, copyFromStopId, country, id, ideaInput, lat, lon, newPlaceName, queryBoolean, stopNights } from "./schemas.js";
 
 const stopInput = z.object({
-  placeName: z.string().trim().min(1).describe("The town or area you sleep in, e.g. York."),
+  placeName: newPlaceName(),
+  copyFromStopId: copyFromStopId(),
   lat: lat().optional(),
   lon: lon().optional(),
   country: country().optional(),
-  nights: nights(),
-  reason: z.string().describe("One paragraph: why this stop, what it adds to the trip."),
-  ideas: z.array(ideaInput()).optional().describe("Things to do there."),
+  nights: stopNights(),
+  reason: z
+    .string()
+    .optional()
+    .describe("One paragraph: why this stop, what it adds to the trip. Give one for every new place; with copyFromStopId it replaces the copied stop's reason."),
+  ideas: z
+    .array(ideaInput())
+    .optional()
+    .describe("Things to do there. With copyFromStopId these come after the copied stop's ideas."),
 });
 
 export const itineraryTools = [
@@ -49,7 +56,9 @@ export const itineraryTools = [
     name: "create_itinerary",
     title: "Create an itinerary",
     description:
-      "Creates one complete itinerary for a trip: a name, a one-sentence theme and the overnight stops in route order (the route starts and ends at the trip's origin, which is not a stop). Places without lat and lon are looked up by name; add country to help. " +
+      "Creates one complete itinerary for a trip: a name, a one-sentence theme and the overnight stops in route order (the route starts and ends at the trip's origin, which is not a stop). " +
+      "Give each stop either placeName (a new place; without lat and lon it is looked up by name, add country to help) or copyFromStopId (a copy of an existing stop of this trip, with its ideas; nights and reason may override). " +
+      "Use copyFromStopId to mix parts of existing itineraries into a new one: the originals stay unchanged. " +
       `Returns the changeId and ${SHAPE}. Fix any violations before presenting it.`,
     input: z.object({
       tripId: id("trip"),

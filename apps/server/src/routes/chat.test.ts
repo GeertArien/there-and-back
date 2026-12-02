@@ -192,6 +192,20 @@ describe("POST /api/trips/:tripId/chat", () => {
     expect(provider.requests[0]!.messages).toEqual([{ role: "user", content: flowMessage("brief_interview", tripId) }]);
   });
 
+  it("starts mix_options with or without the person's request", async () => {
+    const provider = new ScriptedProvider(() => ({ text: "Which two?" }));
+    const { base } = await start(provider);
+    const tripId = await newTrip();
+    expect((await answer(base, tripId, { flow: "mix_options" })).text).toBe("Which two?");
+    await answer(base, tripId, { flow: "mix_options", request: "  Coast and Wales  " });
+    await answer(base, tripId, { flow: "mix_options", request: "   " });
+    expect(provider.requests.map((r) => r.messages[0])).toEqual([
+      { role: "user", content: flowMessage("mix_options", tripId) },
+      { role: "user", content: flowMessage("mix_options", tripId, { request: "Coast and Wales" }) },
+      { role: "user", content: flowMessage("mix_options", tripId) },
+    ]);
+  });
+
   it("answers 503 without a provider, 404 for an unknown trip and 401 without the token, before streaming", async () => {
     const tripId = await newTrip();
     const off = await start(null);
@@ -223,6 +237,10 @@ describe("POST /api/trips/:tripId/chat", () => {
       '{"message":"   "}',
       JSON.stringify({ message: "x".repeat(8001) }),
       '{"flow":"plan_my_life"}',
+      '{"message":"hi","request":"coast"}',
+      '{"flow":"generate_options","request":"coast"}',
+      JSON.stringify({ flow: "mix_options", request: "x".repeat(8001) }),
+      '{"flow":"mix_options","request":7}',
       '{"message":"hi","extra":1}',
       '{"message":42}',
       '{"message":"hi","conversationId":""}',
@@ -336,6 +354,7 @@ describe("GET /api/assistant", () => {
   const flows = [
     { name: "brief_interview", title: "Brief interview", description: expect.any(String) },
     { name: "generate_options", title: "Generate options", description: expect.any(String) },
+    { name: "mix_options", title: "Mix options", description: expect.any(String) },
   ];
 
   it("without a provider", async () => {

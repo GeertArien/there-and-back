@@ -24,18 +24,26 @@ export interface ChatRouteOptions {
   today?: () => string;
 }
 
-const CHAT_FLOWS = ["brief_interview", "generate_options"] as const satisfies readonly FlowName[];
+const CHAT_FLOWS = ["brief_interview", "generate_options", "mix_options"] as const satisfies readonly FlowName[];
 export const MAX_MESSAGE_LENGTH = 8000;
+
+/** Whether a flow takes the optional `request` text (mix_options does). */
+const takesRequest = (flow: string | undefined) =>
+  FLOWS.find((f) => f.name === flow)?.arguments.some((a) => a.name === "request") ?? false;
 
 const ChatBody = z
   .object({
     conversationId: z.string().min(1).max(100).optional(),
     message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH).optional(),
     flow: z.enum(CHAT_FLOWS).optional(),
+    request: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
   })
   .strict()
   .refine((b) => (b.message === undefined) !== (b.flow === undefined), {
     message: "Send either a message or a flow, not both.",
+  })
+  .refine((b) => b.request === undefined || takesRequest(b.flow), {
+    message: "Send request only with a flow that takes one (mix_options).",
   });
 
 /** What a person sees when the provider fails; the real error goes to the log. */
@@ -128,7 +136,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         operationId: "chat",
         summary: "Ask the assistant (server-sent events)",
         description:
-          "Runs the assistant on one message, or starts a flow, in a conversation about this trip. Send exactly one of `message` and `flow`; " +
+          "Runs the assistant on one message, or starts a flow, in a conversation about this trip. Send exactly one of `message` and `flow` (with `mix_options`, optionally a `request` text); " +
           "pass the `conversationId` from an earlier answer to carry on (an unknown one starts a new conversation). " +
           "Answers with a text/event-stream: `conversation` {conversationId}, then `text` {delta}, `tool-call` {id, name}, " +
           "`tool-result` {id, name, ok, error?}, `change` {changeId, summary}, and finally `done` {reason}, or `error` {message} when the AI provider fails. " +
@@ -143,6 +151,11 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
             conversationId: { type: "string", description: "From the `conversation` event of an earlier answer." },
             message: { type: "string", maxLength: MAX_MESSAGE_LENGTH, description: "What the person said." },
             flow: { type: "string", enum: [...CHAT_FLOWS], description: "A flow to start instead of a message." },
+            request: {
+              type: "string",
+              maxLength: MAX_MESSAGE_LENGTH,
+              description: "Optional, with mix_options only: what to mix, in the person's words. Without it the assistant asks.",
+            },
           },
         },
       },
@@ -179,7 +192,9 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
       conversation.run = abort;
       conversation.lastUsed = Date.now();
 
-      const content = body.flow ? flowMessage(body.flow, trip.id) : body.message!;
+      const content = body.flow
+        ? flowMessage(body.flow, trip.id, body.request ? { request: body.request } : {})
+        : body.message!;
       const turn = new TurnRecorder(conversation.history, { role: "user", content });
       const { system, tail } = assistantPrompt({ today: today(), trip: { id: trip.id, title: trip.title } });
 

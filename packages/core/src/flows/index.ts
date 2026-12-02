@@ -74,4 +74,49 @@ Your job now is to create itinerary options for trip ${tripId(args)}.
 5. Present a short comparison: for each option, its name, theme, the stops with nights, the total distance and driving time, and the longest leg, all from the tools. End with one or two sentences on which option suits which mood, and ask which one they want to look at more closely or choose (choose_itinerary).`,
 };
 
-export const FLOWS: Flow[] = [briefInterview, generateOptions];
+/** What the people asked for, quoted as their words; or a note that they said nothing yet. */
+function mixRequest(args: Record<string, string>): string {
+  const request = args.request?.trim();
+  if (!request) return "They have not said yet what to mix.";
+  return `What they asked for, in their own words:\n"""\n${request}\n"""`;
+}
+
+export const mixOptions: Flow = {
+  name: "mix_options",
+  title: "Mix options",
+  description: "Makes one new itinerary from parts of two existing ones, as you describe it, and leaves those two as they are.",
+  arguments: [
+    tripIdArgument,
+    {
+      name: "request",
+      description:
+        'What to take from which itinerary, in your own words, e.g. "the coast from Southern Coasts and Wales from Wales and the Marches". Leave out to be asked.',
+      required: false,
+    },
+  ],
+  render: (args) => `You are helping two people plan a holiday by stops: "2 nights here, 3 nights there". The route always starts and ends at the trip's origin; the origin is not a stop.
+
+Your job now is to make ONE new itinerary for trip ${tripId(args)} by mixing parts of its existing itineraries, the way the people want it.
+
+${mixRequest(args)}
+
+1. Call get_trip with tripId "${tripId(args)}". Read the origin, the total nights, the maximum drive per leg, the pace rules and the names of the itineraries.
+2. Work out which itineraries to mix and what to take from each. Normally that is two; mix more only when they ask for it. If it is not clear, ask ONE short question that names the itineraries they can pick from, for example: "Which two shall I mix, and what would you like from each? You have …". Then wait for the answer.
+3. Call get_itinerary for each itinerary you mix, to see its stops with their ids, nights and reasons, and its legs.
+4. Create the new itinerary with ONE create_itinerary call:
+   - name: short, and saying what was mixed, e.g. "Coast and Wales".
+   - theme: one sentence on what comes from which itinerary.
+   - stops: take the stops from the sources with copyFromStopId (the source stop's id), so their reasons and ideas come along. Put them in a sensible route order: one loop from the origin and back to it, without going back and forth.
+   - Add a new stop with placeName only when the parts need one to connect them, and give it a reason.
+   - Give nights on a copied stop when it needs a different number than in its source.
+5. Never change, move or delete anything in the source itineraries. The new itinerary is a separate option; only ever change the stops of the new one.
+6. Read the summary and the violations that create_itinerary returned, and fix every error in the new itinerary:
+   - nights_total_mismatch: rebalance the nights with update_stop so they add up to exactly the trip's total, following the pace rules.
+   - leg_too_long: change the order with move_stop, or add a stop in between (add_stop; with copyFromStopId when a source has a good one), or replace a stop (update_stop, remove_stop).
+   - other violations: follow what their message says.
+   Check again after each fix until no errors are left. If routing is unavailable, say so and do not guess.
+7. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return.
+8. End with a short summary: which stops came from which itinerary, any stop you added, the total nights, distance and driving time and the longest leg (all from the tools), and anything you could not do as they asked. Then ask whether they want to choose it (choose_itinerary).`,
+};
+
+export const FLOWS: Flow[] = [briefInterview, generateOptions, mixOptions];

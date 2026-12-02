@@ -2,34 +2,8 @@
 // phone: first run, a trip, the brief through the assistant's interview,
 // four options, a copy mixed by hand, the chosen route, researched ideas
 // from the assistant, and undoing one of its changes from the chat.
-import type { Locator, Page } from "@playwright/test";
 import { TOKEN } from "../env";
-import { Api, expect, findStop, test } from "./support";
-
-/** The assistant's panel, opened from the trip header. */
-async function openAssistant(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Assistant", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "Assistant" });
-  await expect(panel).toBeVisible();
-  return panel;
-}
-
-async function closeAssistant(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Close the assistant" }).click();
-  await expect(page.getByRole("dialog", { name: "Assistant" })).toBeHidden();
-}
-
-/** Types a message and sends it (on a phone Enter is a new line, so with Send). */
-async function send(panel: Locator, text: string): Promise<void> {
-  await panel.getByRole("textbox", { name: "Message" }).fill(text);
-  await panel.getByRole("button", { name: "Send" }).click();
-}
-
-/** Waits until the assistant's reply containing `text` is there and its run is over. */
-async function reply(panel: Locator, text: string | RegExp): Promise<void> {
-  await expect(panel.getByRole("log", { name: "Conversation" })).toContainText(text, { timeout: 15_000 });
-  await expect(panel.getByRole("log", { name: "Conversation" })).toHaveAttribute("aria-busy", "false");
-}
+import { Api, closeAssistant, expect, findStop, openAssistant, reply, send, test } from "./support";
 
 test("plan a trip from the first run to researched ideas", async ({ page }) => {
   const api = await Api.as("Checker");

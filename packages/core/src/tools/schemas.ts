@@ -21,6 +21,34 @@ export const id = (what: string) => z.string().min(1).describe(`The ${what} id.`
 
 export const nights = () => z.number().int().min(1).describe("Nights at this stop; a whole number, at least 1.");
 
+// A stop to add is a new place (placeName) or a copy of an existing stop
+// (copyFromStopId). Both are optional fields, not a union, so the schema
+// stays a plain object in JSON Schema for MCP, OpenAPI and the model; the
+// service checks that exactly one is given.
+export const newPlaceName = () =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("A new place: the town or area you sleep in, e.g. York. Leave out when you give copyFromStopId.");
+
+export const copyFromStopId = () =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      "Instead of placeName: the id of an existing stop of this trip (from get_itinerary) to copy as a new stop, with its place, coordinates, nights, reason and ideas. " +
+        "Use it to build an itinerary from parts of others: the copy gets a new id and the original stop stays as it is.",
+    );
+
+export const stopNights = () =>
+  nights()
+    .optional()
+    .describe("Nights at this stop; a whole number, at least 1. Required with placeName; with copyFromStopId it replaces the copied stop's nights.");
+
 export const lat = () => z.number().min(-90).max(90);
 export const lon = () => z.number().min(-180).max(180);
 

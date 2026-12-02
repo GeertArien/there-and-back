@@ -19,6 +19,7 @@ describe("the assistant's prompt", () => {
       /bookAhead/,
       /Ask before deleting an itinerary/,
       /undo button/,
+      /mix itineraries.*copyFromStopId.*leave the originals untouched/,
     ]) {
       expect(ASSISTANT_SYSTEM_PROMPT).toMatch(rule);
     }
@@ -35,5 +36,14 @@ describe("the assistant's prompt", () => {
   it("renders a flow as the user's message", () => {
     expect(flowMessage("brief_interview", "trip_1")).toBe(FLOWS[0]!.render({ tripId: "trip_1" }));
     expect(flowMessage("generate_options", "trip_1")).toContain('tripId "trip_1"');
+  });
+
+  it("passes a flow's request text on, and leaves a blank one out", () => {
+    const mix = FLOWS.find((f) => f.name === "mix_options")!;
+    expect(flowMessage("mix_options", "trip_1", { request: "  coast and Wales " })).toBe(
+      mix.render({ tripId: "trip_1", request: "coast and Wales" }),
+    );
+    expect(flowMessage("mix_options", "trip_1", { request: "   " })).toBe(mix.render({ tripId: "trip_1" }));
+    expect(flowMessage("mix_options", "trip_1")).toContain("They have not said yet what to mix.");
   });
 });

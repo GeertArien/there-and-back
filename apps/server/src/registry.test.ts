@@ -284,10 +284,21 @@ describe("the OpenAPI document of the real registry", () => {
 
   it("describes request bodies with their nested shapes", () => {
     const body = (operation("create_itinerary").requestBody as { content: Record<string, { schema: Record<string, unknown> }> })
-      .content["application/json"]!.schema as { properties: Record<string, { type: string; items?: { properties: Record<string, unknown>; required: string[] } }> };
+      .content["application/json"]!.schema as { properties: Record<string, { type: string; items?: { properties: Record<string, unknown>; required?: string[] } }> };
     expect(body.properties).not.toHaveProperty("tripId"); // a path param
     expect(body.properties.stops!.type).toBe("array");
-    expect(body.properties.stops!.items!.required).toEqual(expect.arrayContaining(["placeName", "nights", "reason"]));
+    // A stop is a new place or a copy: both optional, checked by core.
+    expect(body.properties.stops!.items!.required ?? []).toEqual([]);
+    expect(body.properties.stops!.items!.properties.placeName).toMatchObject({ type: "string", minLength: 1 });
+    expect(body.properties.stops!.items!.properties.copyFromStopId).toMatchObject({ type: "string", minLength: 1 });
     expect(body.properties.stops!.items!.properties.nights).toMatchObject({ type: "integer", minimum: 1 });
+  });
+
+  it("documents add_stop's two ways to give a stop", () => {
+    const body = (operation("add_stop").requestBody as { content: Record<string, { schema: Record<string, unknown> }> })
+      .content["application/json"]!.schema as { properties: Record<string, { type: string; description?: string }>; required?: string[] };
+    expect(body.required ?? []).toEqual([]);
+    expect(body.properties.placeName).toMatchObject({ type: "string" });
+    expect(body.properties.copyFromStopId).toMatchObject({ type: "string", description: expect.stringMatching(/^Instead of placeName/) });
   });
 });

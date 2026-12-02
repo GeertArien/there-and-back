@@ -69,6 +69,8 @@ export interface ChatRequest {
   conversationId?: string;
   message?: string;
   flow?: string;
+  /** With mix_options only: what to mix. The app sends none; the assistant asks. */
+  request?: string;
 }
 
 /**

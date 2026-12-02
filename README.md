@@ -7,8 +7,8 @@ the drives between them.
 
 Plans are mostly made and changed by an AI assistant through tools: the
 assistant in the web app, or any MCP client (Claude Desktop, Claude Code, …).
-Ask it to interview you for a brief and draw up a few options, then mix and
-choose them in the web app. Every change is logged and can be undone.
+Ask it to interview you for a brief, draw up a few options and mix the parts
+you like into a new one, then choose in the web app. Every change is logged and can be undone.
 Distances and driving times always come from a routing service, never from
 the model. It runs as one Docker container on a private network.
 
@@ -111,9 +111,12 @@ stop:
   the itinerary has to be booked ahead.
 
 The **Assistant** button in the header opens the chat. It starts the brief
-interview or generates options, and answers anything else about the trip
-with the same tools as an MCP client. Every change it makes is listed with an
-Undo button. Without an AI provider it says so; everything else still works.
+interview, generates options or mixes them, and answers anything else about
+the trip with the same tools as an MCP client. Every change it makes is
+listed with an Undo button. Without an AI provider it says so; everything
+else still works. **Mix options** (or just asking, "the first half of A with
+the Wales part of B") makes one new itinerary from copies of the stops you
+name, with their ideas, and leaves the originals untouched.
 
 **Live updates**: what one of you changes (or the assistant, or an MCP
 client) shows on the other's screen within a second or two, with a short
@@ -250,8 +253,9 @@ JSON routes for the assistant, all documented at `/docs`:
 - `GET /api/events?tripId=…`: live changes to a trip, `hello` then one
   `change` per change or undo.
 - `POST /api/trips/:tripId/chat` with `{ "message": "…" }` or
-  `{ "flow": "brief_interview" }` (and `conversationId` to carry on): the
-  assistant's answer, streamed.
+  `{ "flow": "brief_interview" }` (with `mix_options` optionally a `request`
+  text; `conversationId` carries on a conversation): the assistant's answer,
+  streamed.
 - `GET /api/assistant`: whether the assistant and web search are configured,
   and the flows it can start.
 - `DELETE /api/chat/:conversationId`: forgets a conversation.
@@ -318,12 +322,16 @@ container to give this program `web_search` too.
 
 ### Prompts
 
-Two prompts (flows) guide a conversation; each takes a `tripId`:
+Three prompts (flows) guide a conversation; each takes a `tripId`:
 
 - `brief_interview`: asks a few questions, one at a time, and saves the
   answers as the trip's brief.
 - `generate_options`: creates 4 to 6 clearly different itineraries, checks
   each against the brief, fixes the violations and compares them.
+- `mix_options`: makes one new itinerary from parts of two existing ones
+  (more if you ask), as you describe it, with copies of their stops; the
+  originals stay as they are. An optional `request` says what to take from
+  which; without it the assistant asks one question first.
 
 ### Tools
 
@@ -337,12 +345,12 @@ The same 22 tools are the REST API (see `/docs`).
 | `update_brief` | Changes any of the trip's brief fields (dates, origin, nights, max drive per leg, pace, interests, constraints). |
 | `list_itineraries` | Lists a trip's itineraries, compact or in full. |
 | `get_itinerary` | Returns an itinerary with its stops and dates, a summary (legs, totals, longest leg, book-ahead ideas) and violations. |
-| `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. |
+| `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop is a new place (`placeName`) or a copy of a stop of the same trip (`copyFromStopId`, with its ideas). |
 | `update_itinerary` | Changes an itinerary's name or theme. |
 | `copy_itinerary` | Copies an itinerary with its stops and ideas, to change the copy and keep the original. |
 | `choose_itinerary` | Marks the itinerary you will travel. |
 | `delete_itinerary` | Deletes an itinerary with its stops and ideas. |
-| `add_stop` | Adds an overnight stop, at the end or at a position. |
+| `add_stop` | Adds an overnight stop, at the end or at a position: a new place, or a copy of another stop (`copyFromStopId`). |
 | `update_stop` | Changes a stop's place, nights or reason. |
 | `move_stop` | Moves a stop within its itinerary or into another one of the same trip. |
 | `remove_stop` | Removes a stop and its ideas. |
