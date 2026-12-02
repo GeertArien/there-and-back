@@ -62,11 +62,17 @@ describe("the real registry over MCP", () => {
     expect(create.inputSchema.required).toEqual(expect.arrayContaining(["tripId", "name", "theme", "stops"]));
     const stops = create.inputSchema.properties!.stops as {
       type: string;
-      items: { type: string; properties: Record<string, Record<string, unknown>>; required: string[] };
+      items: { type: string; properties: Record<string, Record<string, unknown>>; required?: string[] };
     };
     expect(stops.type).toBe("array");
     expect(stops.items.type).toBe("object");
-    expect(stops.items.required).toEqual(expect.arrayContaining(["placeName", "nights", "reason"]));
+    // A stop is a new place or a copy of an existing one: both ways are
+    // optional fields of one plain object (core checks that one is given),
+    // so nothing in it is required by the schema.
+    expect(stops.items.required ?? []).toEqual([]);
+    expect(stops.items.properties.placeName).toMatchObject({ type: "string", minLength: 1 });
+    expect(stops.items.properties.copyFromStopId).toMatchObject({ type: "string", minLength: 1 });
+    expect(stops.items.properties.reason).toMatchObject({ type: "string" });
     expect(stops.items.properties.nights).toMatchObject({ type: "integer", minimum: 1 });
     expect(stops.items.properties.ideas).toMatchObject({ type: "array" });
     expect(create.annotations).toMatchObject({ readOnlyHint: false });
@@ -131,12 +137,16 @@ describe("the real registry over MCP", () => {
     expect(json(res)).toMatchObject({ error: { code: "not_found" } });
   });
 
-  it("lists both flows as prompts and renders them with a tripId", async () => {
+  it("lists the three flows as prompts and renders them with a tripId", async () => {
     const { prompts } = await client.listPrompts();
-    expect(prompts.map((p) => p.name)).toEqual(["brief_interview", "generate_options"]);
-    for (const p of prompts) expect(p.arguments).toEqual([expect.objectContaining({ name: "tripId", required: true })]);
+    expect(prompts.map((p) => p.name)).toEqual(["brief_interview", "generate_options", "mix_options"]);
+    for (const p of prompts) expect(p.arguments![0]).toEqual(expect.objectContaining({ name: "tripId", required: true }));
+    expect(prompts[2]!.arguments).toEqual([
+      expect.objectContaining({ name: "tripId", required: true }),
+      expect.objectContaining({ name: "request", required: false }),
+    ]);
 
-    for (const name of ["brief_interview", "generate_options"]) {
+    for (const name of ["brief_interview", "generate_options", "mix_options"]) {
       const res = await client.getPrompt({ name, arguments: { tripId: "trip-123" } });
       expect(res.messages).toHaveLength(1);
       const content = res.messages[0]!.content as { type: string; text: string };
@@ -144,5 +154,36 @@ describe("the real registry over MCP", () => {
       expect(content.type).toBe("text");
       expect(content.text).toContain('tripId "trip-123"');
     }
+  });
+
+  it("passes mix_options its optional request", async () => {
+    const res = await client.getPrompt({ name: "mix_options", arguments: { tripId: "trip-123", request: "Coast and Wales" } });
+    expect((res.messages[0]!.content as { text: string }).text).toContain('"""\nCoast and Wales\n"""');
+  });
+
+  it("copies a stop by reference through MCP: the SDK accepts copyFromStopId without placeName", async () => {
+    const trip = json(await client.callTool({ name: "create_trip", arguments: { title: "Copy over MCP" } })) as { trip: { id: string } };
+    const source = json(
+      await client.callTool({
+        name: "create_itinerary",
+        arguments: { tripId: trip.trip.id, name: "Source", theme: "", stops: [{ placeName: "Bath", lat: 51.38106, lon: -2.35901, nights: 2, reason: "Baths." }] },
+      }),
+    ) as { itinerary: { stops: Array<{ id: string }> } };
+    const res = await client.callTool({
+      name: "create_itinerary",
+      arguments: { tripId: trip.trip.id, name: "Copy", theme: "", stops: [{ copyFromStopId: source.itinerary.stops[0]!.id, nights: 3 }] },
+    });
+    expect(res.isError).toBeFalsy();
+    const copy = json(res) as { itinerary: { stops: Array<{ id: string; placeName: string; nights: number; reason: string }> } };
+    expect(copy.itinerary.stops).toEqual([
+      expect.objectContaining({ placeName: "Bath", nights: 3, reason: "Baths." }),
+    ]);
+    expect(copy.itinerary.stops[0]!.id).not.toBe(source.itinerary.stops[0]!.id);
+
+    const both = await client.callTool({
+      name: "add_stop",
+      arguments: { itineraryId: "x", placeName: "York", copyFromStopId: "y", nights: 1 },
+    });
+    expect(both.isError).toBe(true);
   });
 });

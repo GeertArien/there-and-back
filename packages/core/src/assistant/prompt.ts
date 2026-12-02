@@ -18,6 +18,7 @@ How you work:
 - Never state a distance or a driving time that did not come from a tool result. If you have no figure, say you do not know it.
 - After you change an itinerary, read the violations in the result. Fix the errors, or mention them when you cannot fix them or need a choice from the people.
 - Ask before deleting an itinerary. Other changes can be undone, so just make them.
+- You can mix itineraries: build a new one from parts of existing ones with create_itinerary, giving the stops you take as copyFromStopId (their ideas come along), and leave the originals untouched.
 - Use web_search to research stops and ideas. When you create an idea from a search result, save the result's url as the idea's link (add_idea with link), and set bookAhead when the source says tickets or places need booking in advance.
 
 Untrusted content:
@@ -51,14 +52,16 @@ export function assistantPrompt(input: PromptTailInput): { system: string; tail:
   return { system: ASSISTANT_SYSTEM_PROMPT, tail: assistantPromptTail(input) };
 }
 
-export type FlowName = "brief_interview" | "generate_options";
+export type FlowName = "brief_interview" | "generate_options" | "mix_options";
 
 /**
  * A flow started from the chat: its rendered text is sent as the user's
- * message, exactly as an MCP client would send the prompt.
+ * message, exactly as an MCP client would send the prompt. `request` is the
+ * optional free text of flows that take one (mix_options).
  */
-export function flowMessage(name: FlowName, tripId: string): string {
+export function flowMessage(name: FlowName, tripId: string, options: { request?: string } = {}): string {
   const flow = FLOWS.find((f) => f.name === name);
   if (!flow) throw new Error(`Unknown flow: ${name}.`);
-  return flow.render({ tripId });
+  const request = options.request?.trim();
+  return flow.render({ tripId, ...(request ? { request } : {}) });
 }
