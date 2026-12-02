@@ -134,6 +134,13 @@ jobs:
           docker logs there-and-back 2>&1 | grep -q "There & Back ${GITHUB_SHA::7}" \
             || { echo "log does not name the commit"; docker logs there-and-back; exit 1; }
           echo "version OK"
+          # The image serves the web app: the page itself, and a deep link
+          # through the single-page fallback.
+          wget -qO- http://localhost:3000/ | grep -q '<div id="root">' \
+            || { echo "the web app page is not served"; exit 1; }
+          wget -qO- http://localhost:3000/trips/x/route/compare | grep -q '<div id="root">' \
+            || { echo "deep links do not fall back to the web app"; exit 1; }
+          echo "web app OK"
           docker logs there-and-back 2>&1 | grep -q "geo: routing=fixture" \
             || { echo "log does not show the fixture geo providers"; docker logs there-and-back; exit 1; }
 
