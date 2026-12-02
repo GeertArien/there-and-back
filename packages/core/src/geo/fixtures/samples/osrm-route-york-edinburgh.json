@@ -1,0 +1,39 @@
+{
+  "code": "Ok",
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [],
+          "weight": 14916.1,
+          "summary": "",
+          "duration": 14916.1,
+          "distance": 328966.9
+        }
+      ],
+      "weight_name": "routability",
+      "geometry": "qekhI~wpEizw@bqt@_bh@_lCgfRqlJ_oG|dI_lMogBo}ItdKorStrA_wCn`M}rXzaFclKl{OhAr{KepRbrO}se@tM{pIqtHm|c@nvZgu\\voj@iyD{vCwwGpdGmcIrnp@mhJ~|HgcHhxZ`~EhowAzkDblQgnEzsLjX~vK",
+      "weight": 14916.1,
+      "duration": 14916.1,
+      "distance": 328966.9
+    }
+  ],
+  "waypoints": [
+    {
+      "location": [
+        -1.074083,
+        53.965852
+      ],
+      "name": "Lowther Street",
+      "distance": 26.04892872
+    },
+    {
+      "location": [
+        -3.188523,
+        55.953391
+      ],
+      "name": "Princes Street",
+      "distance": 10.58700972
+    }
+  ]
+}
