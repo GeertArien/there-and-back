@@ -314,3 +314,42 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     no openrouteservice key was available yet. The openrouteservice provider
     is tested against the documented response format only; an opt-in live
     test (`ORS_API_KEY` set) checks it once a key exists.
+26. **Live events: two sources, one stream.** `GET /api/events?tripId=` sends
+    `hello` (`{tripId, seq}`, the trip's highest `Change.seq`, 0 with none)
+    and then one `change` per change or undo. In-process events are forwarded
+    at once; a poller per watched trip (every 2 s, stopped with its last
+    listener) reads the change log through a small `activity` read on the
+    change repository and reports what no in-process event covered as one
+    event with `action: "external"`. Before calling a change external it
+    waits 250 ms, because the change log commits a moment before it emits.
+    An external change carries its own actor and summary; an external undo
+    carries `summary: "Undid: …"` and the actor `ai` / "Another program",
+    because undos are not logged (decision 12) and the only other writer is
+    the stdio MCP program. The `seq` of an external event is the trip's new
+    highest seq.
+27. **Chats live in memory.** A conversation (its provider-neutral message
+    history) is kept by the server only: at most 50, dropped after two idle
+    hours, on `DELETE /api/chat/:id` or a restart. It is bound to one trip; a
+    `conversationId` that is unknown or belongs to another trip starts a new
+    conversation, whose id the `conversation` event reports. One run at a
+    time per conversation (409 otherwise).
+28. **A failed run leaves a valid history.** On a provider error or an
+    abort the history goes back to the last point where every tool call has
+    its result. When nothing answered the person's message, that message is
+    dropped too: they see the error and send it again, and it is not sent
+    twice. The changes a run already made stay (they are in the change log).
+29. **The chat stream is small and safe.** `tool-call` events carry only the
+    id and name, never the arguments; a provider failure is one plain
+    sentence in an `error` event, with the real error in the server log.
+30. **SSE behind a proxy.** Both streams send `X-Accel-Buffering: no` and a
+    `: ping` comment every 25 s; the README gives the nginx/SWAG settings
+    (`proxy_buffering off`, a long `proxy_read_timeout`). On shutdown the app
+    ends every open stream first (Fastify `preClose`), so closing does not
+    wait for clients to hang up.
+31. **Apps declare the npm packages of the core code they bundle.** The
+    server and MCP builds bundle core's TypeScript but leave its npm
+    packages external, so each app must list them itself. Since the
+    assistant core, both bundles import `@anthropic-ai/sdk` (and the MCP
+    program `zod-to-json-schema`), which neither declared: the built server
+    and stdio program failed to start, and so would the image. Both now list
+    them, at core's versions; no new package entered the lockfile.

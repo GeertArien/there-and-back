@@ -11,19 +11,19 @@ for a brief and draw up a few options. Every change is logged and can be
 undone. Distances and driving times always come from a routing service, never
 from the model. It runs as one Docker container on a private network.
 
-Stage 1 is the API and the MCP server. The web app and the in-app assistant
-are coming in stage 2.
+Stage 1 is the API and the MCP server. Stage 2 adds the in-app assistant
+(server side: chat and live updates are in place) and the web app.
 
 ## Architecture
 
 ```
-apps/server    Fastify: REST API and /api/mcp, both generated from the tool registry
-packages/core  Prisma schema, repositories, services, geo, the tool registry, the flows
+apps/server    Fastify: REST API and /api/mcp from the tool registry, live events and chat (SSE)
+packages/core  Prisma schema, repositories, services, geo, the tool registry, the flows, AI, search
 packages/mcp   Thin MCP adapter over core's registry; also a stdio program
 ```
 
 All business logic lives in `packages/core`. Every capability is one entry in
-its tool registry, and REST, MCP and (later) the assistant all serve that same
+its tool registry, and REST, MCP and the in-app assistant all serve that same
 registry. Legs, dates, totals and violations are worked out on every read,
 never stored. The data is one SQLite file. Design notes and decisions are in
 [`docs/decisions.md`](docs/decisions.md).
@@ -111,6 +111,14 @@ same list with comments.
 | `GEO_FIXTURE_PATH` | the shipped UK fixture | Recorded answers for the `fixture` providers. |
 | `GEO_TIMEOUT_MS` | `15000` | Timeout per routing or geocoding request. |
 | `GEO_CONCURRENCY` | `2` | How many legs are fetched at once. |
+| `AI_PROVIDER` | `none` | The assistant's AI: `anthropic`, `openai-compatible`, `scripted` (a fixed demo, for tests) or `none`. |
+| `AI_API_KEY` | empty | The provider's key; not needed for a local runtime. |
+| `AI_MODEL` | `claude-opus-5-5` for `anthropic` | The model; required for `openai-compatible`. |
+| `AI_BASE_URL` | OpenAI's | The `openai-compatible` endpoint (OpenRouter, Ollama, LM Studio, …). |
+| `AI_MAX_TOKENS` | `32000` for `anthropic`, none otherwise | Most tokens per model turn. |
+| `SEARCH_PROVIDER` | `searxng` if `SEARXNG_URL` is set, else `none` | `searxng`, `fixture` or `none`. |
+| `SEARXNG_URL` | empty | Your SearXNG instance, for the assistant's `web_search`. |
+| `SEARCH_TIMEOUT_MS` | `10000` | Timeout per search. |
 
 `GIT_COMMIT`, `BUILD_DATE` and `GIT_TAG` are build arguments of the image;
 `/api/health` and the first log line show them.
@@ -139,6 +147,54 @@ The start-up log has one `geo:` line saying which ones are in use.
 
 Durations include ferry and shuttle time, as the routing services report it.
 
+### The assistant
+
+The in-app assistant uses the same tools as an MCP client, through an AI
+provider set with env vars. The start-up log has one `ai:` line saying which
+provider and model are in use (never the key). Without a provider the app runs
+as before; only the chat answers "unavailable".
+
+- **Anthropic** (recommended): `AI_PROVIDER=anthropic` and `AI_API_KEY` (a key
+  from the Anthropic Console). The default model is `claude-opus-5-5`, the
+  most capable choice for planning a whole trip. To spend less, set `AI_MODEL`
+  to a smaller model: `claude-sonnet-5-5` costs about half as much and still
+  handles the flows well; `claude-haiku-5-5` is far cheaper but makes more
+  mistakes on long, multi-step work such as generating options.
+- **OpenAI-compatible**: `AI_PROVIDER=openai-compatible` with `AI_MODEL`, plus
+  `AI_API_KEY` for OpenAI itself or `AI_BASE_URL` for any other endpoint that
+  speaks `/chat/completions` (OpenRouter, LM Studio, Ollama). A local Ollama
+  needs no key:
+
+  ```bash
+  AI_PROVIDER=openai-compatible
+  AI_BASE_URL=http://ollama:11434/v1   # or http://host.docker.internal:11434/v1
+  AI_MODEL=qwen3:14b                    # any model you pulled that supports tool calls
+  ```
+
+  Small local models often struggle with the many tool calls a plan takes.
+
+Chats are not stored: a conversation lives in the server's memory (at most 50,
+dropped after two idle hours or a restart). Everything the assistant changes
+is in the change log like any other change, and can be undone.
+
+### Web search (SearXNG)
+
+The assistant's `web_search` tool asks a SearXNG instance you run (no key).
+Set `SEARXNG_URL`, for example `http://searxng:8080` when SearXNG is a service
+in the same compose file. SearXNG answers JSON only when its `settings.yml`
+allows it; without this every search answers HTTP 403:
+
+```yaml
+search:
+  formats:
+    - html
+    - json
+```
+
+Search results are untrusted text from the web. The assistant treats them as
+information only: the tool says so with every answer, the system prompt says
+so too, and only http(s) links are passed on.
+
 ## API
 
 The OpenAPI document and a browser for it are at `/docs` (`/docs/json` for
@@ -155,6 +211,18 @@ curl -H "Authorization: Bearer $API_AUTH_TOKEN" -H "X-Actor: Anna" \
 `/api/health` and `/docs` need no token. Errors look like
 `{ "error": { "code", "message", "details"? } }` with status 400, 404, 409, 503
 or 500.
+
+Next to the tools there are two streams (server-sent events) and two small
+JSON routes for the assistant, all documented at `/docs`:
+
+- `GET /api/events?tripId=…`: live changes to a trip, `hello` then one
+  `change` per change or undo.
+- `POST /api/trips/:tripId/chat` with `{ "message": "…" }` or
+  `{ "flow": "brief_interview" }` (and `conversationId` to carry on): the
+  assistant's answer, streamed.
+- `GET /api/assistant`: whether the assistant and web search are configured,
+  and the flows it can start.
+- `DELETE /api/chat/:conversationId`: forgets a conversation.
 
 ## Connecting an MCP client
 
@@ -212,8 +280,9 @@ container. It needs no token: it runs next to the database. Claude Desktop
 If Docker runs on another machine, put `ssh <host>` in front:
 `"command": "ssh", "args": ["<host>", "docker", "exec", "-i", ...]`.
 Changes made this way are logged as "MCP client (stdio)". They run in a
-separate process, so the web app (stage 2) notices them by polling, a couple
-of seconds later; use `/api/mcp` for instant updates.
+separate process, so the live updates notice them by polling, within a couple
+of seconds; use `/api/mcp` for instant updates. Set `SEARXNG_URL` in the
+container to give this program `web_search` too.
 
 ### Prompts
 
@@ -226,7 +295,7 @@ Two prompts (flows) guide a conversation; each takes a `tripId`:
 
 ### Tools
 
-The same 21 tools are the REST API (see `/docs`).
+The same 22 tools are the REST API (see `/docs`).
 
 | Tool | What it does |
 | --- | --- |
@@ -251,6 +320,7 @@ The same 21 tools are the REST API (see `/docs`).
 | `list_changes` | Lists a trip's recent changes, newest first. |
 | `undo_last_change` | Undoes the newest change (or a given one), putting back the exact earlier state. |
 | `find_place` | Looks a place name up and returns the matches, best first. |
+| `web_search` | Searches the web (SearXNG) for stops and ideas; the results are untrusted text. |
 
 ## Development
 
@@ -278,7 +348,27 @@ with the fixture providers; CI runs it against the built image.
 
 ## Behind a reverse proxy
 
-The app is one port, 3000, with plain HTTP requests only: no websockets, and
-`/api/mcp` answers in plain JSON. Point your proxy (Caddy, nginx, SWAG, …) at
-it and terminate TLS there; no special settings are needed. Server-sent events
-for live updates come in stage 2.
+The app is one port, 3000, with no websockets; `/api/mcp` answers in plain
+JSON. Point your proxy (Caddy, nginx, SWAG, …) at it and terminate TLS there.
+
+Two routes stream server-sent events: `/api/events` (live updates, open as
+long as a trip is on screen) and `/api/trips/<id>/chat` (the assistant's
+answer). A proxy must pass them on as they come instead of buffering, and
+must not close a quiet stream too early. The app already sends
+`X-Accel-Buffering: no` (which nginx honours) and a `: ping` comment every
+25 seconds, but set it explicitly. For nginx or SWAG:
+
+```nginx
+location ~ ^/api/(events|trips/[^/]+/chat)$ {
+    proxy_pass http://there-and-back:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 1h;
+}
+```
+
+(In SWAG, add it to the app's `*.subdomain.conf` next to the main `location /`
+block, with SWAG's usual `include` lines.) Caddy streams these responses
+without extra settings.
