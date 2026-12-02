@@ -19,3 +19,4 @@ export * from "./ai/index.js";
 export * from "./search/index.js";
 export * from "./assistant/index.js";
 export { SEARCH_NOTICE } from "./tools/search-tools.js";
+export { placeNotFoundMessage } from "./services/places.js";

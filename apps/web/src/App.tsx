@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { Toaster } from "@/components/ui/toaster";
@@ -5,11 +6,18 @@ import { buttonVariants } from "@/components/ui/button";
 import { TripShell } from "@/screens/TripShell";
 import { TripsScreen } from "@/screens/TripsScreen";
 import { BriefSection } from "@/screens/route/BriefSection";
-import { CompareSection } from "@/screens/route/CompareSection";
-import { MixSection } from "@/screens/route/MixSection";
 import { RouteView } from "@/screens/route/RouteView";
-import { BookAheadScreen } from "@/screens/stop/BookAheadScreen";
-import { StopScreen } from "@/screens/stop/StopScreen";
+
+// The first screens (the trips, a trip's brief) load with the app; the rest
+// loads when first opened: Compare with its maps (Leaflet), Mix with drag
+// and drop (dnd-kit), the stop pages. The boundary that waits for them is
+// in TripShell, around the page: navigations run as transitions, so a page
+// that is still loading keeps the previous one on screen instead of showing
+// a fallback.
+const CompareSection = lazy(() => import("@/screens/route/CompareSection").then((m) => ({ default: m.CompareSection })));
+const MixSection = lazy(() => import("@/screens/route/MixSection").then((m) => ({ default: m.MixSection })));
+const StopScreen = lazy(() => import("@/screens/stop/StopScreen").then((m) => ({ default: m.StopScreen })));
+const BookAheadScreen = lazy(() => import("@/screens/stop/BookAheadScreen").then((m) => ({ default: m.BookAheadScreen })));
 
 /**
  * The screens. Every view of a trip lives under /trips/:tripId/<view>, and

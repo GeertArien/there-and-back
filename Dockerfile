@@ -1,8 +1,8 @@
-# There & Back: one container that runs the API (and, from stage 2, serves the
-# web app). The SQLite database lives on a mounted volume at /data.
+# There & Back: one container that runs the API and serves the web app. The
+# SQLite database lives on a mounted volume at /data.
 #
 # Three stages:
-#   build    - install everything and compile core, server and mcp (needs devDeps).
+#   build    - install everything and build core, server, mcp and the web app (needs devDeps).
 #   proddeps - a clean production-only install plus the generated Prisma client.
 #   runtime  - the proddeps tree plus the compiled output; no build tooling shipped.
 
@@ -14,7 +14,8 @@ WORKDIR /app
 FROM base AS build
 COPY . .
 RUN pnpm install --frozen-lockfile
-# prisma generate + core + server + mcp (tsup bundles core into the last two).
+# prisma generate, core, server and mcp (tsup bundles core into the last two),
+# and the web app (Vite, into apps/web/dist).
 RUN pnpm build
 
 # ---- Production dependencies -------------------------------------------------

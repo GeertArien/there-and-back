@@ -91,7 +91,13 @@ describe("the brief form", () => {
     type(field("Starts and ends in"), "Atlantis");
     submit();
     expect(onSave).toHaveBeenCalledWith({ origin: { name: "Atlantis" } });
-    const notFound = new ApiError(400, "invalid_input", 'Could not find a place called "Atlantis".', { place: "Atlantis" });
+    // As the server says it (core's placeNotFoundMessage): for people, then for models.
+    const notFound = new ApiError(
+      400,
+      "invalid_input",
+      'Could not find "Atlantis": try another spelling or a nearby town, or add the country. To pick a match yourself, call find_place with the name and pass the chosen place\'s lat and lon.',
+      { place: "Atlantis" },
+    );
     act(() => root.render(<BriefForm trip={trip()} onSave={onSave} onCancel={() => {}} error={notFound} />));
     const origin = field("Starts and ends in");
     const describedBy = origin.getAttribute("aria-describedby") ?? "";
@@ -99,7 +105,9 @@ describe("the brief form", () => {
       .split(" ")
       .map((id) => document.getElementById(id)?.textContent)
       .join(" ");
-    expect(message).toContain('Could not find "Atlantis".');
+    expect(message).toContain('Could not find "Atlantis": try another spelling or a nearby town, or add the country.');
+    // Only the sentence for people, not the server's hint for models.
+    expect(message).not.toContain("find_place");
     expect(origin.getAttribute("aria-invalid")).toBe("true");
     // Editing the name takes the message away.
     type(origin, "Antwerpen");

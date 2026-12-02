@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Settings } from "lucide-react";
@@ -48,7 +49,14 @@ export function TripShell() {
             </Link>
           </div>
         ) : trip.data ? (
-          <Outlet />
+          // Pages load on demand (App.tsx). Moving between them is a
+          // transition, which keeps the current page until the next is
+          // ready; only landing straight on one (a reload, a shared link)
+          // shows this empty fallback under the header for a moment. Empty
+          // on purpose: a spinner for a few milliseconds would only flash.
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         ) : (
           <LoadState query={trip} what="the trip" />
         )}

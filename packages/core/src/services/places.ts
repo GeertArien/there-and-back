@@ -6,6 +6,18 @@ export function roundCoord(value: number): number {
   return Math.round(value * 1e5) / 1e5;
 }
 
+/**
+ * A place name the geocoder does not know, said for a person (the first
+ * sentence; the web app shows the same one next to the field) and then for
+ * a model or an MCP client, which can look the place up itself.
+ */
+export function placeNotFoundMessage(name: string): string {
+  return (
+    `Could not find "${name}": try another spelling or a nearby town, or add the country. ` +
+    "To pick a match yourself, call find_place with the name and pass the chosen place's lat and lon."
+  );
+}
+
 /** A place as a caller gives it: a name, and coordinates or a hint to find them. */
 export interface PlaceInput {
   name: string;
@@ -46,13 +58,7 @@ export class PlaceService {
       return { name, lat: roundCoord(input.lat), lon: roundCoord(input.lon) };
     }
     const [best] = await this.find(name, { limit: 1, ...(input.country ? { country: input.country } : {}) });
-    if (!best) {
-      throw new ToolError(
-        "invalid_input",
-        `Could not find a place called "${name}". Use find_place to search for it, then pass its lat and lon.`,
-        { place: name },
-      );
-    }
+    if (!best) throw new ToolError("invalid_input", placeNotFoundMessage(name), { place: name });
     return { name, lat: roundCoord(best.lat), lon: roundCoord(best.lon) };
   }
 
