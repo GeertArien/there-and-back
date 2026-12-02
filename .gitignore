@@ -31,3 +31,6 @@ pnpm-debug.log*
 
 # Test / coverage
 coverage/
+
+# Agent worktrees (local only)
+.claude/worktrees/
