@@ -50,7 +50,8 @@ export function CompareSection() {
 
   return (
     <section aria-labelledby="compare-heading" className="flex flex-col gap-6">
-      <h2 id="compare-heading" className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+      {/* The segmented control above already says where we are. */}
+      <h2 id="compare-heading" className="sr-only">
         Compare
       </h2>
 

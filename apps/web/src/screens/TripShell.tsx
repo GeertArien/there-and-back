@@ -67,7 +67,7 @@ function ViewSwitcher({ tripId }: { tripId: string }) {
           to={tripPath(tripId, view.path)}
           className={({ isActive }) =>
             cn(
-              "-mb-px flex h-11 items-center border-b-2 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "-mb-px flex h-11 min-w-11 items-center justify-center border-b-2 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
               isActive ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )
           }

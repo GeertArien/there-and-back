@@ -116,18 +116,19 @@
 }
 
 /* Leaflet: the maps follow the theme. Tiles are dimmed after dark rather
-   than swapped for another provider. */
-.leaflet-container {
+   than swapped for another provider. `:root` outranks leaflet.css, which
+   loads later (with the first map) and would otherwise win. */
+:root .leaflet-container {
   font: inherit;
   background: var(--color-muted);
 }
-.leaflet-container .leaflet-control-attribution {
+:root .leaflet-container .leaflet-control-attribution {
   font-size: 10px;
   line-height: 1.4;
   background: color-mix(in srgb, var(--color-card) 85%, transparent);
   color: var(--color-muted-foreground);
 }
-.leaflet-container .leaflet-control-attribution a {
+:root .leaflet-container .leaflet-control-attribution a {
   color: inherit;
   text-decoration: underline;
 }

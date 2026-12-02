@@ -25,16 +25,15 @@ export function BriefSection() {
 
   return (
     <section aria-labelledby="brief-heading" className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="brief-heading" className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-          {editing ? "Edit the brief" : "Brief"}
-        </h2>
-        {!editing ? (
-          <Button variant="ghost" className="-mr-3" onClick={() => setEditing(true)}>
-            <Pencil /> Edit
-          </Button>
-        ) : null}
-      </div>
+      {/* The segmented control above already says where we are. */}
+      <h2 id="brief-heading" className="sr-only">
+        {editing ? "Edit the brief" : "Brief"}
+      </h2>
+      {!editing ? (
+        <Button variant="ghost" className="-my-2 -mr-3 self-end" onClick={() => setEditing(true)} aria-label="Edit the brief">
+          <Pencil /> Edit
+        </Button>
+      ) : null}
       {editing ? (
         <BriefForm
           trip={trip.data}
