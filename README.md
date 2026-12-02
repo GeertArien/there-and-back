@@ -397,7 +397,9 @@ never touch the network. They are not part of `pnpm test`. The first time,
 install the browser with
 `pnpm --filter @there-and-back/e2e exec playwright install chromium`.
 Playwright options go after `--`, for example
-`pnpm e2e -- --repeat-each 3` or `pnpm e2e -- drag` for one file. CI runs
+`pnpm e2e -- --repeat-each 3` or `pnpm e2e -- drag` for one file. To check
+that a test does not depend on a fast machine, `E2E_CPU_THROTTLE=4` runs
+every page on a CPU four times slower. CI runs
 them in the `browser-tests` job and keeps the report and traces of a failed
 run as an artifact.
 
