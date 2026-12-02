@@ -1,5 +1,25 @@
-// The AI providers behind the assistant. Most callers only need createAi.
-export { createAi, type Ai } from "./factory.js";
+// The AI providers behind the assistant. Most callers only need createAiSettings.
+export { createAiSettings, type AiSettings, type CreateAiSettingsOptions } from "./factory.js";
+export {
+  ANTHROPIC_MODEL_SUGGESTIONS,
+  AssistantAi,
+  KeySafeProvider,
+  PROVIDER_KINDS,
+  REMOVED_AI_ENV,
+  buildProvider,
+  checkAddress,
+  fixedAssistantAi,
+  noRedirectFetch,
+  readAiEnv,
+  redact,
+  type AiEnv,
+  type AssistantChoice,
+  type AssistantState,
+  type FetchFn,
+  type ProviderKind,
+  type ProviderSpec,
+} from "./settings.js";
+export { AiProviderError } from "./provider.js";
 export type {
   AgentMessage,
   AiProvider,

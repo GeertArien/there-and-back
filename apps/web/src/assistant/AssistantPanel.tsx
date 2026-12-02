@@ -1,5 +1,7 @@
 import { lazy, Suspense, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { AI_SETTINGS_PATH } from "@/lib/views";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -95,7 +97,14 @@ export function AssistantPanel({
                 // Shown, not hidden: the brief and compare pages mention the
                 // assistant, so whoever opens it learns why it is missing.
                 <p className="py-10 text-muted-foreground">
-                  The assistant is not set up on this server (an AI provider is needed); everything else works without it.
+                  The assistant is not set up on this server (an AI provider is needed); everything else works without it.{" "}
+                  <Link
+                    to={AI_SETTINGS_PATH}
+                    className="inline-flex min-h-11 items-center text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                    onClick={() => onOpenChange(false)}
+                  >
+                    Set it up in Settings → AI
+                  </Link>
                 </p>
               ) : (
                 <LoadState query={status} what="the assistant" />

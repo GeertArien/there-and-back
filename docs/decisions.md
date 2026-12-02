@@ -224,7 +224,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
    has no UI, so this can still be changed cheaply before stage 2 lands.
 2. **Not copied from clock-compass:** `assistant-catalog` (A2UI screens),
    `web-client` as a separate package, PWA/push, generated API keys, AI
-   settings stored in the database, Codex sign-in. Two people on a private
+   settings stored in the database (since added, decision 42), Codex sign-in. Two people on a private
    network need one bearer token and env config.
 3. **The origin is implicit, not a stop.** A route always starts and ends at
    the trip's origin, so "starts and ends at the origin" holds by construction
@@ -250,9 +250,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
    REST calls are `person` with the name from an `X-Actor` header (the web app
    asks once and remembers), MCP calls are `ai` labelled with the client's
    name, the in-app assistant is `ai` / "Assistant".
-9. **AI provider from env**, not from an in-app settings screen:
-   `AI_PROVIDER` (`anthropic` | `openai-compatible`), `AI_API_KEY`, `AI_MODEL`,
-   `AI_BASE_URL`.
+9. *Superseded by decision 42 on the owner's request:* the AI provider is
+   configured in the app (Settings → AI), no longer with `AI_*` variables.
 10. **Git flow.** `main` starts with this document; every piece of work is a
     branch and a pull request, merged by the lead after review and green CI.
 11. **Creating a trip is the floor of its change log.** It is logged but
@@ -284,7 +283,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     `GEO_FIXTURE_PATH`, and the image does not depend on core's sources.
 19. **The compose container is named `there-and-back`,** so the stdio command
     in the README (`docker exec -i there-and-back …`) works as written.
-20. **Assistant providers.** `AI_PROVIDER` is `anthropic` (official SDK,
+20. **Assistant providers** (how they are chosen changed with decision 42;
+    the provider behaviour below still holds). `AI_PROVIDER` is `anthropic` (official SDK,
     default model `claude-opus-5-5`, prompt caching of tools and the fixed
     system prompt), `openai-compatible` (plain fetch to `/chat/completions`;
     OpenAI, OpenRouter, Ollama, LM Studio), `scripted` (a fixed demo script
@@ -412,3 +412,47 @@ them as prompts; the in-app chat as starting actions (decision 42).
     mixing in one line so a plain request works without the flow. The Mix
     screen stays as the manual editing surface until the owner says
     otherwise.
+43. **AI providers are configured in the app, Settings → AI** (the owner's
+    request, "like clock-compass"; replaces decision 9). Ported from
+    clock-compass and cut down to one job, the assistant:
+    - **Stored:** `AiProviderConfig` (name, kind `anthropic` |
+      `openai-compatible`, address, key) and a one-row
+      `AiAssistantSetting` (provider, model, optional token cap), the
+      equivalent of clock-compass's `AiJobSetting` for our only job. Deleting
+      the provider in use deletes that row: the assistant is off, not broken.
+    - **Keys are write-only and encrypted** with `SECRETS_KEY` (32 random
+      bytes in base64, env), ported `secrets/box.ts`: AES-256-GCM from
+      Node's `crypto`, an `enc1:<key id>:…` marker, bound to the row. No
+      answer, log line or error message carries a key (answers say
+      `hasKey`; provider errors go through `KeySafeProvider`, which takes the
+      key out and drops the cause; the JSON body parser no longer quotes the
+      body). Without a valid secret no key can be saved and saved keys are not
+      used; providers without a key keep working. A changed secret changes
+      nothing stored; the key reads as "encrypted with another SECRETS_KEY"
+      and is typed again. Start-up lines report names and counts only.
+    - **Live:** the chat reads a snapshot (`AssistantAi`) on every request,
+      reloaded after each change, so no restart is needed.
+    - **Not tools.** `/api/ai-settings` routes are REST only, behind the
+      bearer token and in the OpenAPI document, and the service is not part
+      of `Services`: an LLM (MCP or the in-app assistant) cannot change where
+      the owners' data goes or learn anything about keys. With one shared
+      token there is no owner-only check as in clock-compass.
+    - **Test** makes one tiny real call through the same client the chat
+      uses (a one-word answer; for an OpenAI-compatible provider without a
+      model, its `/models`) and answers ok or one plain sentence. **Model
+      list:** OpenAI-compatible endpoints are asked for `/models`; Anthropic
+      models are typed, with `claude-opus-5-5` (default), `claude-sonnet-5-5`
+      and `claude-haiku-5-5` suggested. No list of models is stored per
+      provider (clock-compass keeps one); the model is part of the assistant's
+      choice.
+    - **Env:** only `AI_PROVIDER=scripted` (the demo script for the browser
+      tests) is still read; it wins over the stored choice and Settings shows
+      it read-only. Any other `AI_*` variable set at start gives one warning
+      that it is no longer read. SearXNG stays an env variable.
+    - **Left out** from clock-compass: jobs other than the assistant (and the
+      "default" job), data switches, ChatGPT sign-in (Codex), key hints (the
+      last four characters), per-provider usage numbers, the "stored before
+      encryption" state (this app never stored a key in clear).
+    - **Web:** Settings → AI is a page of its own (`/settings/ai`), reached
+      from the settings sheet and from the assistant's "not set up" sentence;
+      the sheet is too small for a provider list and its edit sheet.

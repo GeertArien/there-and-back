@@ -1,81 +1,59 @@
-import { normaliseBaseUrl, type FetchLike } from "../geo/http.js";
-import { AnthropicProvider, DEFAULT_ANTHROPIC_MODEL } from "./anthropic-provider.js";
-import { DEFAULT_OPENAI_BASE_URL, OpenAiCompatibleProvider } from "./openai-compatible-provider.js";
-import type { AiProvider } from "./provider.js";
+import type { PrismaClient } from "../db/client.js";
+import { PrismaAiSettingsRepository } from "../repositories/ai-settings-repository.js";
+import { secretsBox, type SecretsBox } from "../secrets/box.js";
+import { secretsReport } from "../secrets/report.js";
+import { AiSettingsService } from "../services/ai-settings-service.js";
 import { ScriptedProvider } from "./scripted-provider.js";
+import { AssistantAi, readAiEnv, type AssistantState, type FetchFn } from "./settings.js";
 import { ukDemoScript } from "./uk-demo-script.js";
 
-// Builds the assistant's AI provider from env (decision 9). Misconfiguration
-// fails at start-up naming the variable to fix; no provider is not an error:
-// the app runs, only the assistant is unavailable.
+// The assistant's AI, wired from the database (decision 42; decision 9's env
+// variables are no longer read). The only environment it still reads:
+// SECRETS_KEY, the secret saved keys are encrypted with, and
+// AI_PROVIDER=scripted, the demo script for tests, which wins over the
+// stored settings.
 
-export interface Ai {
-  provider: AiProvider | null;
-  /** One line for the start-up log: provider, model and host, never the key. */
-  describe(): string;
+export interface AiSettings {
+  /** Settings → AI: providers, keys, the assistant's choice, test and model list. */
+  service: AiSettingsService;
+  /** The live snapshot the chat reads on every request. */
+  assistant: AssistantAi;
+  box: SecretsBox;
+  /**
+   * Reads the stored settings for the first time and returns the start-up
+   * log lines: warnings first (an old AI_* variable that is set, the secret,
+   * saved keys that cannot be used), then the one line on what the assistant
+   * uses. Names and counts only, never a key or the secret.
+   */
+  start(): Promise<{ warnings: string[]; info: string }>;
 }
 
-const AI_PROVIDERS = ["anthropic", "openai-compatible", "scripted", "none"] as const;
-type AiProviderName = (typeof AI_PROVIDERS)[number];
-
-function read(env: NodeJS.ProcessEnv, name: string): string | undefined {
-  const v = env[name]?.trim();
-  return v ? v : undefined;
+export interface CreateAiSettingsOptions {
+  prisma: PrismaClient;
+  env: NodeJS.ProcessEnv;
+  /** Provider calls and model lists; a fetch that refuses redirects by default. Tests pass a fake. */
+  fetch?: FetchFn;
 }
 
-export function createAi(env: NodeJS.ProcessEnv, deps: { fetch?: FetchLike } = {}): Ai {
-  const raw = read(env, "AI_PROVIDER")?.toLowerCase();
-  if (raw !== undefined && !(AI_PROVIDERS as readonly string[]).includes(raw)) {
-    throw new Error(`AI_PROVIDER="${env.AI_PROVIDER}" is not a known provider; use one of: ${AI_PROVIDERS.join(", ")}.`);
-  }
-  const name: AiProviderName = (raw as AiProviderName | undefined) ?? "none";
-  const apiKey = read(env, "AI_API_KEY");
-  const model = read(env, "AI_MODEL");
-  const baseUrlRaw = read(env, "AI_BASE_URL");
-
-  const maxTokensRaw = read(env, "AI_MAX_TOKENS");
-  const maxTokens = maxTokensRaw === undefined ? undefined : Number(maxTokensRaw);
-  if (maxTokens !== undefined && (!Number.isInteger(maxTokens) || maxTokens < 1)) {
-    throw new Error(`AI_MAX_TOKENS must be a whole number of at least 1, got "${maxTokensRaw}".`);
-  }
-
-  switch (name) {
-    case "anthropic": {
-      if (!apiKey) throw new Error("AI_PROVIDER=anthropic needs AI_API_KEY (an Anthropic API key).");
-      const baseUrl = baseUrlRaw ? normaliseBaseUrl(baseUrlRaw, "AI_BASE_URL") : undefined;
-      const provider = new AnthropicProvider({
-        apiKey,
-        model: model ?? DEFAULT_ANTHROPIC_MODEL,
-        ...(baseUrl ? { baseUrl } : {}),
-        ...(maxTokens ? { maxTokens } : {}),
-      });
-      const where = baseUrl ? ` at ${new URL(baseUrl).host}` : "";
-      return { provider, describe: () => `ai: anthropic (model ${provider.model}${where})` };
-    }
-    case "openai-compatible": {
-      if (!model) throw new Error("AI_PROVIDER=openai-compatible needs AI_MODEL (the model name as the endpoint knows it).");
-      const baseUrl = normaliseBaseUrl(baseUrlRaw ?? DEFAULT_OPENAI_BASE_URL, "AI_BASE_URL");
-      // Local runtimes (Ollama, LM Studio) need no key; OpenAI itself does.
-      if (!apiKey && !baseUrlRaw) {
-        throw new Error(
-          "AI_PROVIDER=openai-compatible with the default AI_BASE_URL (OpenAI) needs AI_API_KEY; for a local runtime set AI_BASE_URL.",
-        );
-      }
-      const provider = new OpenAiCompatibleProvider({
-        baseUrl,
-        model,
-        ...(apiKey ? { apiKey } : {}),
-        ...(maxTokens ? { maxTokens } : {}),
-        ...(deps.fetch ? { fetch: deps.fetch } : {}),
-      });
-      return { provider, describe: () => `ai: openai-compatible (model ${model} at ${new URL(baseUrl).host})` };
-    }
-    case "scripted":
-      return {
-        provider: new ScriptedProvider(ukDemoScript),
-        describe: () => "ai: scripted (the built-in UK demo script, for tests; no model)",
-      };
-    case "none":
-      return { provider: null, describe: () => "ai: none (set AI_PROVIDER and AI_API_KEY to enable the assistant)" };
-  }
+export function createAiSettings(options: CreateAiSettingsOptions): AiSettings {
+  const aiEnv = readAiEnv(options.env);
+  const box = secretsBox(options.env.SECRETS_KEY);
+  const repo = new PrismaAiSettingsRepository(options.prisma);
+  // The service builds the snapshot's providers and reloads it after every
+  // change; the snapshot asks the service what to load (only once both exist).
+  const assistant: AssistantAi = new AssistantAi(
+    (): Promise<AssistantState> => service.loadAssistant(),
+    aiEnv.scripted ? new ScriptedProvider(ukDemoScript) : null,
+  );
+  const service: AiSettingsService = new AiSettingsService(repo, box, assistant, options.fetch ? { fetch: options.fetch } : {});
+  return {
+    service,
+    assistant,
+    box,
+    async start() {
+      await assistant.reload();
+      const warnings = [...(aiEnv.warning ? [aiEnv.warning] : []), ...(await secretsReport(box, repo))];
+      return { warnings, info: assistant.describe() };
+    },
+  };
 }
