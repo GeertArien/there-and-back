@@ -168,6 +168,25 @@ export function changeView(c: ChangeRecord): ChangeView {
   };
 }
 
+/** A change as the live feed sees it: who, what, and whether and when it was undone. */
+export interface ChangeMarkView {
+  id: string;
+  seq: number;
+  actor: Actor;
+  summary: string;
+  undoneAt: Date | null;
+}
+
+/** Where a trip's change log stands; see `ChangeLog.activity`. */
+export interface ChangeActivity {
+  /** The highest Change.seq of the trip, 0 with none. */
+  seq: number;
+  /** The newest undo in the trip, null when nothing was undone. */
+  undoneAt: Date | null;
+  /** With `since`: the changes made or undone after it, oldest first. */
+  changes: ChangeMarkView[];
+}
+
 /** What an undo put back. */
 export interface UndoOutcome {
   undone: ChangeView;
@@ -272,6 +291,28 @@ export class ChangeLog {
   async list(tripId: string, limit = 20): Promise<ChangeView[]> {
     await this.requireTrip(tripId);
     return (await this.store.changes.listByTrip(tripId, limit)).map(changeView);
+  }
+
+  /**
+   * Where the trip's change log stands (the highest seq and the newest undo)
+   * and, with `since`, what was changed or undone after that point. The
+   * server polls it to notice changes made by another process, such as the
+   * stdio MCP program (decision 12). Unknown trip: not_found.
+   */
+  async activity(tripId: string, since?: { seq: number; undoneAt: Date | null }): Promise<ChangeActivity> {
+    await this.requireTrip(tripId);
+    const a = await this.store.changes.activity(tripId, since);
+    return {
+      seq: a.maxSeq,
+      undoneAt: a.lastUndoneAt,
+      changes: a.changes.map((c) => ({
+        id: c.id,
+        seq: c.seq,
+        actor: { kind: c.actorKind, label: c.actorLabel },
+        summary: c.summary,
+        undoneAt: c.undoneAt,
+      })),
+    };
   }
 
   /** One change by id, or null; the assistant reads its summary to show an undo button. */
