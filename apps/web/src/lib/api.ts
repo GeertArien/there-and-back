@@ -215,3 +215,29 @@ export const listChanges = (tripId: string, limit?: number, signal?: AbortSignal
 /** undo_last_change; with a changeId, that change. */
 export const undoChange = (tripId: string, changeId?: string) =>
   call<UndoResult>("POST", `/trips/${seg(tripId)}/undo`, { body: changeId ? { changeId } : {} });
+
+// --- Assistant -----------------------------------------------------------------
+// The chat itself is a stream (assistant/stream.ts); these are the plain calls.
+
+/** A flow the chat can start, e.g. the brief interview. */
+export interface AssistantFlow {
+  name: string;
+  title: string;
+  description: string;
+}
+
+/** `GET /api/assistant`: whether an AI provider is set up, and the flows. */
+export interface AssistantStatus {
+  available: boolean;
+  provider: string | null;
+  search: boolean;
+  flows: AssistantFlow[];
+}
+
+export const getAssistantStatus = (signal?: AbortSignal) => call<AssistantStatus>("GET", "/assistant", { signal });
+
+/** Forgets a conversation on the server, stopping its run. Gone already (404) is fine. */
+export async function deleteConversation(conversationId: string): Promise<void> {
+  const response = await apiFetch(`/chat/${seg(conversationId)}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) throw await errorFrom(response);
+}

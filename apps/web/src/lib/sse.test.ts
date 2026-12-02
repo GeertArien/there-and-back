@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSse, type SseMessage } from "./sse";
+import { parseSse, readSse, type SseMessage } from "./sse";
 
 /** Feed chunks one by one, as a stream reader would. */
 function feed(chunks: string[]): SseMessage[] {
@@ -50,5 +50,42 @@ describe("parseSse", () => {
 
   it("joins several data lines, defaults the event to 'message', keeps the id, and drops one leading space only", () => {
     expect(parseSse("data: a\ndata:  b\nid: 7\n\n").messages).toEqual([{ event: "message", data: "a\n b", id: "7" }]);
+  });
+});
+
+describe("readSse", () => {
+  const body = (chunks: string[], fail = false) => {
+    const encoder = new TextEncoder();
+    let i = 0;
+    return new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (i < chunks.length) controller.enqueue(encoder.encode(chunks[i++]!));
+        else if (fail) controller.error(new TypeError("network error"));
+        else controller.close();
+      },
+    });
+  };
+
+  it("hands on each message of a whole body, split anywhere", async () => {
+    const out: SseMessage[] = [];
+    await readSse(body(["event: a\nda", "ta: 1\n\n: ping\n\nevent: b\ndata: 2\n", "\n"]), (m) => out.push(m));
+    expect(out).toEqual([
+      { event: "a", data: "1" },
+      { event: "b", data: "2" },
+    ]);
+  });
+
+  it("rejects when the connection breaks, after what came before", async () => {
+    const out: SseMessage[] = [];
+    await expect(readSse(body(["event: a\ndata: 1\n\n"], true), (m) => out.push(m))).rejects.toThrow();
+    expect(out).toHaveLength(1);
+  });
+
+  it("ends a pending read when the signal aborts", async () => {
+    const abort = new AbortController();
+    const hanging = new ReadableStream<Uint8Array>({ pull: () => new Promise(() => {}) });
+    const reading = readSse(hanging, () => {}, abort.signal);
+    abort.abort();
+    await expect(reading).resolves.toBeUndefined();
   });
 });
