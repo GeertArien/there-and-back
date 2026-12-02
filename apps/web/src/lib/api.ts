@@ -1,0 +1,217 @@
+// The REST API, one typed function per tool the web app uses. The server
+// generates its routes from core's tool registry (`METHOD /api<rest.path>`):
+// the input is the path params plus the query string (GET, DELETE) or a JSON
+// body (POST, PATCH), and errors are `{ error: { code, message, details? } }`.
+import { settingsStore } from "@/lib/stores/settings";
+import type {
+  BriefPatch,
+  ChangeView,
+  DeleteItineraryResult,
+  ItineraryCompact,
+  ItineraryMutationResult,
+  ItineraryView,
+  ToolErrorCode,
+  TripDetail,
+  TripListItem,
+  TripMutationResult,
+  UndoResult,
+} from "@/lib/types";
+
+/** The tool error codes, plus the two the transport adds. */
+export type ApiErrorCode = ToolErrorCode | "unauthorized" | "network";
+
+/** A failed request: the server's code and message, ready to show. */
+export class ApiError extends Error {
+  override name = "ApiError";
+  constructor(
+    /** HTTP status; 0 when the server could not be reached. */
+    readonly status: number,
+    readonly code: ApiErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+const CODE_BY_STATUS: Record<number, ToolErrorCode> = {
+  400: "invalid_input",
+  404: "not_found",
+  409: "conflict",
+  503: "unavailable",
+};
+
+/** The text to show for any error, with a fallback for the unexpected. */
+export function errorMessage(err: unknown, fallback = "Something went wrong."): string {
+  if (err instanceof ApiError || err instanceof Error) return err.message || fallback;
+  return fallback;
+}
+
+/**
+ * The name as an HTTP header can carry it. Header values are Latin-1, and
+ * `fetch` throws on anything else. Latin-1 letters stay ("Zoë", "José"),
+ * other accented letters lose their accent ("Čapek" → "Capek"), and what has
+ * no plain form is left out, so a name never breaks a request.
+ */
+export function headerSafe(value: string): string {
+  let out = "";
+  for (const ch of value.normalize("NFC")) {
+    if (ch.charCodeAt(0) <= 0xff && ch.length === 1) {
+      out += ch;
+      continue;
+    }
+    const plain = ch.normalize("NFD").replace(/[̀-ͯ]/g, "");
+    if (plain.length === 1 && plain.charCodeAt(0) <= 0xff) out += plain;
+  }
+  return out.trim();
+}
+
+/** Bearer token and X-Actor, from the settings on this device. */
+export function apiHeaders(): Record<string, string> {
+  const { name, token } = settingsStore.state;
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const actor = headerSafe(name);
+  if (actor) headers["X-Actor"] = actor;
+  return headers;
+}
+
+/**
+ * `fetch` under /api with the auth headers. A 401 also tells the settings
+ * store, which then asks for the token. Network failures become an ApiError
+ * with status 0. Used directly by the live-update stream.
+ */
+export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...init,
+      headers: { ...apiHeaders(), ...(init.headers as Record<string, string> | undefined) },
+    });
+  } catch (err) {
+    if (init.signal?.aborted) throw err;
+    throw new ApiError(0, "network", "Could not reach the server. Check the connection and try again.");
+  }
+  if (response.status === 401) settingsStore.unauthorized();
+  return response;
+}
+
+/** Turn a failed response into an ApiError, whatever its body. */
+export async function errorFrom(response: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  if (response.status === 401) {
+    return new ApiError(401, "unauthorized", "The server needs the access token.");
+  }
+  const error = (body as { error?: unknown } | null)?.error;
+  if (error && typeof error === "object" && typeof (error as { message?: unknown }).message === "string") {
+    const e = error as { code?: string; message: string; details?: unknown };
+    const code = (e.code as ToolErrorCode | undefined) ?? CODE_BY_STATUS[response.status] ?? "internal";
+    return new ApiError(response.status, code, e.message, e.details);
+  }
+  const message =
+    response.status === 404
+      ? "Not found."
+      : typeof error === "string" && error
+        ? `The server answered: ${error}.`
+        : `The server answered with status ${response.status}.`;
+  return new ApiError(response.status, CODE_BY_STATUS[response.status] ?? "internal", message);
+}
+
+type Query = Record<string, string | number | boolean | undefined>;
+
+function withQuery(path: string, query?: Query): string {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+const seg = (id: string) => encodeURIComponent(id);
+
+async function call<T>(
+  method: "GET" | "POST" | "PATCH" | "DELETE",
+  path: string,
+  options: { query?: Query; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  const hasBody = method === "POST" || method === "PATCH";
+  const response = await apiFetch(withQuery(path, options.query), {
+    method,
+    ...(options.signal ? { signal: options.signal } : {}),
+    ...(hasBody
+      ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(options.body ?? {}) }
+      : {}),
+  });
+  if (!response.ok) throw await errorFrom(response);
+  return (await response.json()) as T;
+}
+
+// --- Trips -------------------------------------------------------------------
+
+/** list_trips */
+export const listTrips = (signal?: AbortSignal) =>
+  call<{ trips: TripListItem[] }>("GET", "/trips", { signal }).then((r) => r.trips);
+
+/** create_trip */
+export const createTrip = (input: { title: string } & BriefPatch) =>
+  call<TripMutationResult>("POST", "/trips", { body: input });
+
+/** get_trip */
+export const getTrip = (tripId: string, signal?: AbortSignal) =>
+  call<TripDetail>("GET", `/trips/${seg(tripId)}`, { signal });
+
+/** update_brief */
+export const updateBrief = (tripId: string, patch: BriefPatch) =>
+  call<TripMutationResult>("PATCH", `/trips/${seg(tripId)}`, { body: patch });
+
+// --- Itineraries -------------------------------------------------------------
+
+/** list_itineraries, compact: ids, names and stops, no legs. */
+export const listItineraries = (tripId: string, signal?: AbortSignal) =>
+  call<{ itineraries: ItineraryCompact[] }>("GET", `/trips/${seg(tripId)}/itineraries`, { signal }).then(
+    (r) => r.itineraries,
+  );
+
+/** get_itinerary */
+export const getItinerary = (itineraryId: string, options: { includeGeometry?: boolean; signal?: AbortSignal } = {}) =>
+  call<ItineraryView>("GET", `/itineraries/${seg(itineraryId)}`, {
+    query: { includeGeometry: options.includeGeometry ? true : undefined },
+    signal: options.signal,
+  });
+
+/** update_itinerary (rename) */
+export const updateItinerary = (itineraryId: string, patch: { name?: string; theme?: string }) =>
+  call<ItineraryMutationResult>("PATCH", `/itineraries/${seg(itineraryId)}`, { body: patch });
+
+/** copy_itinerary */
+export const copyItinerary = (itineraryId: string, name?: string) =>
+  call<ItineraryMutationResult>("POST", `/itineraries/${seg(itineraryId)}/copy`, {
+    body: name ? { name } : {},
+  });
+
+/** choose_itinerary; chosen false clears the choice. */
+export const chooseItinerary = (itineraryId: string, chosen = true) =>
+  call<ItineraryMutationResult>("POST", `/itineraries/${seg(itineraryId)}/choose`, { body: { chosen } });
+
+/** delete_itinerary */
+export const deleteItinerary = (itineraryId: string) =>
+  call<DeleteItineraryResult>("DELETE", `/itineraries/${seg(itineraryId)}`);
+
+// --- Changes -----------------------------------------------------------------
+
+/** list_changes, newest first. */
+export const listChanges = (tripId: string, limit?: number, signal?: AbortSignal) =>
+  call<{ changes: ChangeView[] }>("GET", `/trips/${seg(tripId)}/changes`, { query: { limit }, signal }).then(
+    (r) => r.changes,
+  );
+
+/** undo_last_change; with a changeId, that change. */
+export const undoChange = (tripId: string, changeId?: string) =>
+  call<UndoResult>("POST", `/trips/${seg(tripId)}/undo`, { body: changeId ? { changeId } : {} });

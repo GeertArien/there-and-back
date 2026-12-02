@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Calm and typographic: warm paper and ink, one quiet accent (a sea green)
+ * for what is chosen, focus and the route on the maps. No gradients. The
+ * theme follows the system; the dark tokens switch with prefers-color-scheme.
+ */
+:root {
+  color-scheme: light dark;
+  --radius: 0.75rem;
+
+  --background: #f7f6f2;
+  --foreground: #1c1e1c;
+  --card: #fdfcfa;
+  --card-foreground: #1c1e1c;
+  --popover: #fdfcfa;
+  --popover-foreground: #1c1e1c;
+  --primary: #1c1e1c;
+  --primary-foreground: #f7f6f2;
+  --secondary: #ecebe5;
+  --secondary-foreground: #1c1e1c;
+  --muted: #ecebe5;
+  --muted-foreground: #5c605a;
+  --accent: #ecebe5;
+  --accent-foreground: #1c1e1c;
+  --destructive: #a5392b;
+  --border: #e0ddd5;
+  --input: #c9c5bb;
+  --ring: #2f6b63;
+
+  /* The one accent, and its soft tint for the chosen card. */
+  --tint: #2f6b63;
+  --tint-soft: #e4eeeb;
+  /* Violation sentences that are errors: a muted rust, readable, not alarming. */
+  --attention: #8f4420;
+  /* The map's dashed fallback line and the origin marker. */
+  --map-ink: #1c1e1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #171918;
+    --foreground: #e8e7e2;
+    --card: #1f2221;
+    --card-foreground: #e8e7e2;
+    --popover: #222524;
+    --popover-foreground: #e8e7e2;
+    --primary: #e8e7e2;
+    --primary-foreground: #171918;
+    --secondary: #2a2e2c;
+    --secondary-foreground: #e8e7e2;
+    --muted: #2a2e2c;
+    --muted-foreground: #a4a8a1;
+    --accent: #2a2e2c;
+    --accent-foreground: #e8e7e2;
+    --destructive: #e58373;
+    --border: #ffffff1c;
+    --input: #ffffff30;
+    --ring: #82c2b6;
+
+    --tint: #82c2b6;
+    --tint-soft: #22322e;
+    --attention: #e6a47f;
+    --map-ink: #e8e7e2;
+  }
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-tint: var(--tint);
+  --color-tint-soft: var(--tint-soft);
+  --color-attention: var(--attention);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    outline-color: var(--color-ring);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Leaflet: the maps follow the theme. Tiles are dimmed after dark rather
+   than swapped for another provider. `:root` outranks leaflet.css, which
+   loads later (with the first map) and would otherwise win. */
+:root .leaflet-container {
+  font: inherit;
+  background: var(--color-muted);
+}
+:root .leaflet-container .leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.4;
+  background: color-mix(in srgb, var(--color-card) 85%, transparent);
+  color: var(--color-muted-foreground);
+}
+:root .leaflet-container .leaflet-control-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.85) saturate(0.4);
+  }
+}

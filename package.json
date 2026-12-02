@@ -9,7 +9,7 @@
   },
   "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "build": "pnpm --filter @there-and-back/core build && pnpm --filter @there-and-back/server build && pnpm --filter @there-and-back/mcp build",
+    "build": "pnpm --filter @there-and-back/core build && pnpm --filter @there-and-back/server build && pnpm --filter @there-and-back/mcp build && pnpm --filter @there-and-back/web build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "pnpm -r test",
@@ -20,6 +20,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^15.15.0",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.60.1"
