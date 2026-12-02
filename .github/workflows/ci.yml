@@ -1,9 +1,9 @@
 name: CI
 
+# Every push, on any branch: pull requests opened by an app do not start
+# workflows here, so the branch push is what checks a pull request.
 on:
-  pull_request:
   push:
-    branches: [main]
 
 # Cancel superseded runs on the same ref.
 concurrency:
