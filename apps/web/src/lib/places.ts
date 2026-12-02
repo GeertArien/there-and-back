@@ -37,9 +37,12 @@ export function lookupResult(matches: PlaceMatch[]): PlaceLookup {
   return { kind: "choose", places: distinct };
 }
 
-/** The sentence to show when a place is not found (the same wording the brief uses). */
+/**
+ * The sentence to show when a place is not found: the first sentence of the
+ * server's message (core's placeNotFoundMessage), without the hint for models.
+ */
 export const notFoundText = (name: string) =>
-  `Could not find "${name}". Try another spelling or a nearby town, or add the country.`;
+  `Could not find "${name}": try another spelling or a nearby town, or add the country.`;
 
 /** A place the server could not find: update_stop and add_stop answer invalid_input with `{ place }`. */
 export function placeNotFound(error: unknown): string | null {

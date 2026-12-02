@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestServices, type TestServices } from "../testing/index.js";
 import { TOOLS } from "./index.js";
 import { runTool, type ToolErrorCode } from "./types.js";
+import { placeNotFoundMessage } from "../services/places.js";
 
 let t: TestServices;
 
@@ -132,8 +133,18 @@ describe("trips", () => {
   it("update_brief: an unknown origin is invalid_input that points to find_place", async () => {
     const tripId = await newTrip();
     const error = await fail("update_brief", { tripId, origin: { name: "Atlantis" } }, "invalid_input");
-    expect(error.message).toMatch(/Atlantis/);
-    expect(error.message).toMatch(/find_place/);
+    // One sentence for people first, then the hint for a model.
+    const [forPeople, ...rest] = error.message.split(/(?<=\.) /);
+    expect(forPeople).toBe('Could not find "Atlantis": try another spelling or a nearby town, or add the country.');
+    expect(rest.join(" ")).toMatch(/^To pick a match yourself, call find_place .* lat and lon\.$/);
+    expect(error.details).toEqual({ place: "Atlantis" });
+  });
+
+  it("add_stop: an unknown place answers the same message", async () => {
+    const tripId = await newTrip();
+    const { itinerary } = await call("create_itinerary", { tripId, name: "A", theme: "", stops: [] });
+    const error = await fail("add_stop", { itineraryId: itinerary.id, placeName: "Atlantis", nights: 1 }, "invalid_input");
+    expect(error.message).toBe(placeNotFoundMessage("Atlantis"));
   });
 
   it("update_brief: the country hint picks the right match", async () => {
