@@ -11,14 +11,17 @@ import {
   FLOWS,
   TOOLS,
   TripEvents,
-  createAi,
+  createAiSettings,
   createGeo,
   createSearch,
   createServices,
+  fixedAssistantAi,
   prisma,
-  type Ai,
   type AiProvider,
+  type AiSettings,
+  type FetchFn,
   type Geo,
+  type PrismaClient,
   type Search,
   type Services,
   type ToolDef,
@@ -26,6 +29,7 @@ import {
 import type { PromptDef } from "@there-and-back/mcp";
 import { ConversationStore } from "./chat/conversations.js";
 import { TripFeed } from "./live/trip-feed.js";
+import { aiSettingsRoutes } from "./routes/ai-settings.js";
 import { chatRoutes } from "./routes/chat.js";
 import { eventRoutes } from "./routes/events.js";
 import { healthRoutes } from "./routes/health.js";
@@ -47,10 +51,16 @@ export interface BuildAppOptions {
   /** The flows, served as MCP prompts at /api/mcp. Default: core's `FLOWS`. */
   prompts?: PromptDef[];
   /**
-   * The assistant's AI provider; null means the chat answers 503. Default:
-   * the production wiring's when `services` is not given, otherwise null.
+   * A fixed AI provider for the assistant (tests); null means the chat
+   * answers 503. Ignored when `aiSettings` is given.
    */
   ai?: AiProvider | null;
+  /**
+   * Settings → AI and the live snapshot the chat reads (decision 42); also
+   * serves /api/ai-settings. Default: the production wiring's when
+   * `services` is not given; otherwise none, and `ai` decides.
+   */
+  aiSettings?: AiSettings;
   /** Timings of the live streams, shorter in tests. */
   live?: { pollMs?: number; graceMs?: number; pingMs?: number };
 }
@@ -64,7 +74,8 @@ declare module "fastify" {
 
 export interface AppServices {
   geo: Geo;
-  ai: Ai;
+  /** Settings → AI and the assistant's live provider, from the database. */
+  ai: AiSettings;
   search: Search;
   /** The one emitter every change goes through; the SSE route subscribes. */
   events: TripEvents;
@@ -72,17 +83,22 @@ export interface AppServices {
 }
 
 /**
- * The production wiring: geo, AI and search providers from env (a
- * misconfiguration throws here, at start-up), the shared database client
- * and one event emitter.
+ * The production wiring: geo and search providers from env (a
+ * misconfiguration throws here, at start-up), the AI settings from the
+ * database (first read by `ai.start()`), the shared database client and one
+ * event emitter.
  */
-export function createAppServices(env: NodeJS.ProcessEnv = process.env): AppServices {
-  const geo = createGeo(env, { prisma });
-  const ai = createAi(env);
+export function createAppServices(
+  env: NodeJS.ProcessEnv = process.env,
+  deps: { prisma?: PrismaClient; aiFetch?: FetchFn } = {},
+): AppServices {
+  const db = deps.prisma ?? prisma;
+  const geo = createGeo(env, { prisma: db });
+  const ai = createAiSettings({ prisma: db, env, ...(deps.aiFetch ? { fetch: deps.aiFetch } : {}) });
   const search = createSearch(env);
   const events = new TripEvents();
   const services = createServices({
-    prisma,
+    prisma: db,
     legs: geo.legs,
     geocoder: geo.geocoder,
     events,
@@ -111,9 +127,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     }
     try {
       done(null, JSON.parse(body as string));
-    } catch (err) {
-      (err as Error & { statusCode?: number }).statusCode = 400;
-      done(err as Error, undefined);
+    } catch {
+      // Not JSON.parse's own message: it quotes the start of the body, which
+      // may hold a key typed into Settings → AI, and errors are logged.
+      const err = new Error("The request body is not valid JSON.") as Error & { statusCode?: number };
+      err.statusCode = 400;
+      done(err, undefined);
     }
   });
 
@@ -136,7 +155,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const tools = options.tools ?? TOOLS;
   const wiring = options.services ? null : createAppServices();
   const services = options.services ?? wiring!.services;
-  const ai = options.ai !== undefined ? options.ai : (wiring?.ai.provider ?? null);
+  const aiSettings = options.aiSettings ?? wiring?.ai;
+  // What the chat runs on, read per request: the live snapshot, or a fixed provider in tests.
+  const assistant = aiSettings?.assistant ?? fixedAssistantAi(options.ai ?? null);
   const prompts = options.prompts ?? FLOWS;
 
   // The live streams: open SSE responses, the per-trip change feed and the
@@ -162,7 +183,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await registerToolRoutes(api, { tools, services });
       await mcpRoutes(api, { tools, services, prompts });
       await eventRoutes(api, { feed, streams });
-      await chatRoutes(api, { services, ai, conversations, streams });
+      await chatRoutes(api, { services, ai: assistant, conversations, streams });
+      // In a scope of its own: its error handler answers bad bodies in the app's shape.
+      if (aiSettings) await api.register(async (scope) => aiSettingsRoutes(scope, { service: aiSettings.service }));
     },
     { prefix: "/api" },
   );

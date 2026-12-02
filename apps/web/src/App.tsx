@@ -1,5 +1,6 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
+import { AI_SETTINGS_PATH } from "@/lib/views";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { Toaster } from "@/components/ui/toaster";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,6 +19,7 @@ const CompareSection = lazy(() => import("@/screens/route/CompareSection").then(
 const MixSection = lazy(() => import("@/screens/route/MixSection").then((m) => ({ default: m.MixSection })));
 const StopScreen = lazy(() => import("@/screens/stop/StopScreen").then((m) => ({ default: m.StopScreen })));
 const BookAheadScreen = lazy(() => import("@/screens/stop/BookAheadScreen").then((m) => ({ default: m.BookAheadScreen })));
+const AiSettingsScreen = lazy(() => import("@/screens/AiSettingsScreen").then((m) => ({ default: m.AiSettingsScreen })));
 
 /**
  * The screens. Every view of a trip lives under /trips/:tripId/<view>, and
@@ -41,6 +43,14 @@ export function App() {
           <Route path="route/stops/:stopId" element={<StopScreen />} />
           <Route path="route/itineraries/:itineraryId/book-ahead" element={<BookAheadScreen />} />
         </Route>
+        <Route
+          path={AI_SETTINGS_PATH}
+          element={
+            <Suspense fallback={null}>
+              <AiSettingsScreen />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <SettingsSheet />

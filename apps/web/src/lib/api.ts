@@ -137,11 +137,11 @@ function withQuery(path: string, query?: Query): string {
 const seg = (id: string) => encodeURIComponent(id);
 
 async function call<T>(
-  method: "GET" | "POST" | "PATCH" | "DELETE",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   options: { query?: Query; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
-  const hasBody = method === "POST" || method === "PATCH";
+  const hasBody = method === "POST" || method === "PATCH" || method === "PUT";
   const response = await apiFetch(withQuery(path, options.query), {
     method,
     ...(options.signal ? { signal: options.signal } : {}),
@@ -241,6 +241,71 @@ export async function deleteConversation(conversationId: string): Promise<void> 
   const response = await apiFetch(`/chat/${seg(conversationId)}`, { method: "DELETE" });
   if (!response.ok && response.status !== 404) throw await errorFrom(response);
 }
+
+// --- Settings → AI ---------------------------------------------------------------
+// Not tools: these routes exist for this screen only (decision 42). Keys go
+// to the server and never come back; a provider only says `hasKey`.
+
+export type AiProviderKind = "anthropic" | "openai-compatible";
+
+export interface AiProviderView {
+  id: string;
+  name: string;
+  kind: AiProviderKind;
+  baseUrl: string | null;
+  hasKey: boolean;
+  /** Why a saved key cannot be used, in one sentence. */
+  keyProblem: string | null;
+  warning: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiSettings {
+  secrets: { state: "ok" | "missing" | "invalid"; canSaveKeys: boolean; notice: string | null };
+  override: { provider: "scripted"; message: string } | null;
+  providers: AiProviderView[];
+  assistant: { providerId: string; providerName: string; model: string; maxTokens: number | null } | null;
+  status: { available: boolean; message: string };
+  suggestions: { anthropicModels: string[] };
+}
+
+/** A provider as the form sends it. `apiKey`: a new key, null to remove, absent to keep. */
+export interface AiProviderInput {
+  name?: string;
+  kind?: AiProviderKind;
+  baseUrl?: string | null;
+  apiKey?: string | null;
+}
+
+/** What a test or the model list runs against: a saved provider, what is typed, or both. */
+export interface AiProbeInput {
+  providerId?: string;
+  kind?: AiProviderKind;
+  baseUrl?: string | null;
+  apiKey?: string | null;
+  model?: string | null;
+}
+
+export const getAiSettings = (signal?: AbortSignal) => call<AiSettings>("GET", "/ai-settings", { signal });
+
+export const addAiProvider = (input: AiProviderInput) => call<AiProviderView>("POST", "/ai-settings/providers", { body: input });
+
+export const updateAiProvider = (id: string, input: AiProviderInput) =>
+  call<AiProviderView>("PATCH", `/ai-settings/providers/${seg(id)}`, { body: input });
+
+export async function removeAiProvider(id: string): Promise<void> {
+  const response = await apiFetch(`/ai-settings/providers/${seg(id)}`, { method: "DELETE" });
+  if (!response.ok) throw await errorFrom(response);
+}
+
+export const setAssistantChoice = (input: { providerId: string | null; model?: string | null; maxTokens?: number | null }) =>
+  call<AiSettings>("PUT", "/ai-settings/assistant", { body: input });
+
+export const testAiProvider = (input: AiProbeInput) => call<{ ok: boolean; message: string }>("POST", "/ai-settings/test", { body: input });
+
+export const listAiModels = (input: AiProbeInput) =>
+  call<{ models: string[]; source: "provider" | "suggestions" }>("POST", "/ai-settings/models", { body: input });
 
 // --- Stops, ideas and places ---------------------------------------------------
 

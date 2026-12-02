@@ -1,11 +1,12 @@
 import type { FetchLike } from "../geo/http.js";
-import type {
-  AgentMessage,
-  AiProvider,
-  AssistantTurnEvent,
-  AssistantTurnRequest,
-  ToolCall,
-  TurnStopReason,
+import {
+  AiProviderError,
+  type AgentMessage,
+  type AiProvider,
+  type AssistantTurnEvent,
+  type AssistantTurnRequest,
+  type ToolCall,
+  type TurnStopReason,
 } from "./provider.js";
 
 // A provider for any endpoint that speaks the OpenAI chat-completions
@@ -81,7 +82,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
       ...(request.signal ? { signal: request.signal } : {}),
     });
     if (!response.ok || !response.body) {
-      throw new Error(`AI provider error ${response.status}: ${await response.text()}`);
+      throw new AiProviderError(`AI provider error ${response.status}: ${await response.text()}`, response.status);
     }
 
     let text = "";
@@ -103,7 +104,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
       // status; a cut-off answer must not look finished.
       if (chunk.error) {
         const message = typeof chunk.error === "string" ? chunk.error : chunk.error.message;
-        throw new Error(`AI provider error: ${message ?? "the stream failed"}`);
+        throw new AiProviderError(`AI provider error: ${message ?? "the stream failed"}`);
       }
       const choice = chunk.choices?.[0];
       if (!choice) continue;

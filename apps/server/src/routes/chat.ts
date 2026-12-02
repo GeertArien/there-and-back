@@ -6,7 +6,7 @@ import {
   assistantPrompt,
   flowMessage,
   runAssistant,
-  type AiProvider,
+  type AssistantAi,
   type AssistantEvent,
   type FlowName,
   type Services,
@@ -16,8 +16,12 @@ import type { SseStreams } from "../sse.js";
 
 export interface ChatRouteOptions {
   services: Services;
-  /** null: no AI provider is configured, so the assistant is unavailable. */
-  ai: AiProvider | null;
+  /**
+   * The live snapshot of Settings → AI, read on every request, so a provider
+   * chosen there applies to the next message without a restart. No current
+   * provider: the assistant is unavailable.
+   */
+  ai: AssistantAi;
   conversations: ConversationStore;
   streams: SseStreams;
   /** Today's date for the prompt, YYYY-MM-DD; the server's date by default. */
@@ -98,7 +102,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         operationId: "assistant_status",
         summary: "Whether the assistant is available",
         description:
-          "Whether an AI provider is configured (and which), whether web search is, and the flows the chat can start.",
+          "Whether the assistant has an AI provider (chosen in Settings → AI, or the scripted demo) and of which kind, whether web search is configured, and the flows the chat can start.",
         tags: ["assistant"],
         security,
         response: {
@@ -122,7 +126,10 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         },
       },
     },
-    async () => ({ available: ai !== null, provider: ai?.id ?? null, search: services.search !== null, flows }),
+    async () => {
+      const current = ai.current();
+      return { available: current !== null, provider: current?.kind ?? null, search: services.search !== null, flows };
+    },
   );
 
   fastify.post(
@@ -161,10 +168,12 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
       },
     },
     async (req, reply) => {
-      if (!ai) {
+      // Read once per run: a settings change mid-run applies to the next message.
+      const provider = ai.current()?.provider;
+      if (!provider) {
         return reply
           .code(503)
-          .send(errorBody("unavailable", "The assistant is unavailable: no AI provider is configured on this server (AI_PROVIDER)."));
+          .send(errorBody("unavailable", "The assistant is unavailable: no AI provider is set up. Add one in Settings → AI."));
       }
       const parsed = ChatBody.safeParse(req.body ?? {});
       if (!parsed.success) {
@@ -205,7 +214,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
 
       try {
         for await (const event of runAssistant(
-          { provider: ai, services },
+          { provider, services },
           { system, systemTail: tail, history: [...conversation.history], signal: abort.signal },
         )) {
           if (event.type === "message") turn.add(event.message);
