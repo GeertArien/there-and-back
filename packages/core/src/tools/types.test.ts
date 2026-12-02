@@ -93,4 +93,37 @@ describe("runTool", () => {
     expect(outcome.error.message).not.toMatch(/SQLITE|secret|\.ts/);
     expect(outcome.error).not.toHaveProperty("details");
   });
+
+  it("hands an unexpected error to onError, and only that kind", async () => {
+    const seen: Array<[string, unknown]> = [];
+    const onError = (name: string, error: unknown) => void seen.push([name, error]);
+    const boom = new Error("SQLITE_BUSY");
+    const crash = tool(async () => {
+      throw boom;
+    });
+    const expected = tool(async () => {
+      throw new ToolError("not_found", "No such stop.");
+    });
+    const geo = tool(async () => {
+      throw new GeoUnavailableError("off");
+    });
+
+    const outcome = await runTool([crash], "echo", { text: "x" }, { ...ctx, onError });
+    expect(outcome).toMatchObject({ ok: false, error: { code: "internal" } });
+    await runTool([expected], "echo", { text: "x" }, { ...ctx, onError });
+    await runTool([geo], "echo", { text: "x" }, { ...ctx, onError });
+    await runTool([crash], "echo", { text: "" }, { ...ctx, onError });
+    expect(seen).toEqual([["echo", boom]]);
+  });
+
+  it("still answers internal when onError itself throws", async () => {
+    const crash = tool(async () => {
+      throw new Error("boom");
+    });
+    const onError = () => {
+      throw new Error("the logger is broken");
+    };
+    const outcome = await runTool([crash], "echo", { text: "x" }, { ...ctx, onError });
+    expect(outcome).toMatchObject({ ok: false, error: { code: "internal" } });
+  });
 });

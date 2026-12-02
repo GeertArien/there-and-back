@@ -1,9 +1,9 @@
 name: CI
 
+# Every push, on any branch: pull requests opened by an app do not start
+# workflows here, so the branch push is what checks a pull request.
 on:
-  pull_request:
   push:
-    branches: [main]
 
 # Cancel superseded runs on the same ref.
 concurrency:
@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    # A healthy run takes a few minutes; a stuck step should not hold the runner.
+    timeout-minutes: 15
     env:
       # Migrations and generation need a value; CI uses a throwaway SQLite file.
       DATABASE_URL: "file:./ci.db"
@@ -56,6 +58,7 @@ jobs:
   # before the release workflow publishes from main.
   docker-image:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -65,7 +68,10 @@ jobs:
 
       - name: Smoke test the running container
         run: |
-          docker run -d --name there-and-back -p 3000:3000 -e API_AUTH_TOKEN=ci-token there-and-back:ci
+          # The fixture geo providers answer from recorded data, so the MCP
+          # smoke below gets real distances without the network or a key.
+          docker run -d --name there-and-back -p 3000:3000 -e API_AUTH_TOKEN=ci-token \
+            -e ROUTING_PROVIDER=fixture -e GEOCODING_PROVIDER=fixture there-and-back:ci
           for i in $(seq 1 30); do
             if wget -qO- http://localhost:3000/api/health | grep -q '"status":"ok"'; then
               echo "health OK"; ok=1; break
@@ -81,6 +87,24 @@ jobs:
           docker logs there-and-back 2>&1 | grep -q "There & Back ${GITHUB_SHA::7}" \
             || { echo "log does not name the commit"; docker logs there-and-back; exit 1; }
           echo "version OK"
+          docker logs there-and-back 2>&1 | grep -q "geo: routing=fixture" \
+            || { echo "log does not show the fixture geo providers"; docker logs there-and-back; exit 1; }
+
+      # initialize (the session id comes back in a header and goes along with
+      # every later call), tools/list, then create_trip and create_itinerary
+      # with two fixture places, whose legs must all have distances; a request
+      # with an Origin header must be refused.
+      - name: Smoke test /api/mcp
+        run: scripts/smoke-mcp.sh http http://localhost:3000 ci-token
+
+      # The stdio program, started inside the running container as an MCP
+      # client would; its stdout must be nothing but the protocol.
+      - name: Smoke test MCP over stdio
+        run: scripts/smoke-mcp.sh stdio docker exec -i there-and-back node packages/mcp/dist/index.js
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs there-and-back || true
 
       - name: Report image size
         run: docker images there-and-back:ci --format '{{.Size}}'

@@ -12,3 +12,4 @@ export type { TripView, TripDetail, TripListItem, ItineraryCompact, BriefInput }
 export type { ChangeView, UndoOutcome } from "./services/change-log.js";
 export { TOOLS } from "./tools/index.js";
 export { FLOWS, type Flow } from "./flows/index.js";
+export * from "./geo/index.js";

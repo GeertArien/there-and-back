@@ -1,9 +1,10 @@
+import { Writable } from "node:stream";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
 import { buildApp } from "../app.js";
 import { loadConfig } from "../config.js";
 import { authPlugin } from "../plugins/auth.js";
-import { fakeTools } from "../test-tools.js";
+import { NO_SERVICES, fakeTools } from "../test-tools.js";
 import { clientLabel, mcpRoutes } from "./mcp.js";
 
 /**
@@ -33,7 +34,7 @@ describe("/api/mcp", () => {
     app = await buildApp({
       config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
       tools,
-      services: {},
+      services: NO_SERVICES,
       prompts: [
         {
           name: "brief_interview",
@@ -180,7 +181,7 @@ describe("/api/mcp sessions are limited", () => {
     // buildApp uses the default cap of 20, so this mounts the route directly.
     const app = Fastify();
     await app.register(authPlugin, { token: TOKEN });
-    await app.register((api) => mcpRoutes(api, { tools: fakeTools().tools, services: {}, maxSessions: 2 }), {
+    await app.register((api) => mcpRoutes(api, { tools: fakeTools().tools, services: NO_SERVICES, maxSessions: 2 }), {
       prefix: "/api",
     });
     const init = (name: string) =>
@@ -211,5 +212,34 @@ describe("clientLabel", () => {
     expect(clientLabel(body(""))).toBeUndefined();
     expect(clientLabel(body(42))).toBeUndefined();
     expect(clientLabel({})).toBeUndefined();
+  });
+});
+
+describe("/api/mcp with an unexpected tool error", () => {
+  it("logs it with the tool name and answers a generic internal error", async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _enc, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    const app = Fastify({ logger: { level: "error", stream } });
+    await app.register(authPlugin, { token: TOKEN });
+    await app.register((api) => mcpRoutes(api, { tools: fakeTools().tools, services: NO_SERVICES }), { prefix: "/api" });
+    const init = await app.inject({ method: "POST", url: "/api/mcp", headers: HEADERS, payload: initialize() });
+    const session = init.headers["mcp-session-id"] as string;
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/mcp",
+      headers: { ...HEADERS, "mcp-session-id": session, "mcp-protocol-version": PROTOCOL },
+      payload: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "fail", arguments: { code: "crash" } } },
+    });
+    const result = (res.json() as { result: { isError: boolean; content: { text: string }[] } }).result;
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).not.toContain("database exploded");
+    const logged = lines.map((l) => JSON.parse(l) as { tool?: string; err?: { message: string } });
+    expect(logged).toContainEqual(expect.objectContaining({ tool: "fail", err: expect.objectContaining({ message: "database exploded" }) }));
+    await app.close();
   });
 });

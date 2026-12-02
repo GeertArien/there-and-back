@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "body": {
+    "message": "Impossible route between points",
+    "code": "NoRoute"
+  }
+}

@@ -100,7 +100,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  *   therefore reach zod as strings; a tool that takes a number there uses
  *   `z.coerce`.
  * - Errors: `{ error: { code, message, details? } }` with 400, 404, 409, 503
- *   or 500. A 500 is logged (without the input); its message is generic.
+ *   or 500. A 500's error is logged with its stack (never the input); the
+ *   client gets a generic message.
  */
 export async function registerToolRoutes(fastify: FastifyInstance, options: ToolRouteOptions): Promise<void> {
   const { tools, services } = options;
@@ -117,11 +118,10 @@ export async function registerToolRoutes(fastify: FastifyInstance, options: Tool
     const outcome = await runTool(tools, tool.name, input, {
       services,
       actor: actorFromHeader(req.headers[ACTOR_HEADER]),
+      // The real error goes to the log; the client only sees a generic 500.
+      onError: (name, err) => req.log.error({ tool: name, err }, "tool failed"),
     });
     if (outcome.ok) return reply.code(200).send(outcome.result);
-    if (outcome.error.code === "internal") {
-      req.log.error({ tool: tool.name, error: outcome.error }, "tool failed");
-    }
     return reply.code(STATUS[outcome.error.code]).send({ error: outcome.error });
   }
 
