@@ -7,7 +7,17 @@ import { GeoUnavailableError } from "../geo/types.js";
 import type { Services } from "../services/types.js";
 
 export interface Actor { kind: "person" | "ai"; label: string }
-export interface ToolContext { services: Services; actor: Actor }
+export interface ToolContext {
+  services: Services;
+  actor: Actor;
+  /**
+   * Called by `runTool` with an unexpected error (not a ToolError, not a
+   * GeoUnavailableError) before it answers the generic `internal` outcome.
+   * Core has no logger of its own, so each adapter passes one that logs; the
+   * caller only ever sees the generic message.
+   */
+  onError?: (tool: string, error: unknown) => void;
+}
 export interface ToolDef {
   name: string;                 // snake_case, the MCP tool name
   title: string;
@@ -90,7 +100,13 @@ export async function runTool(
     }
     // Anything else is a bug or an outage we did not anticipate. The caller
     // (often an LLM) gets a generic message, so no stack trace or internals
-    // leak out. Nothing is logged here yet: core has no logger of its own.
+    // leak out; the adapter's onError is where the real error is logged. A
+    // failing logger must not turn the outcome into a throw.
+    try {
+      ctx.onError?.(name, err);
+    } catch {
+      // Ignored on purpose; see above.
+    }
     return {
       ok: false,
       error: { code: "internal", message: `Something went wrong while running ${name}.` },
