@@ -1,0 +1,251 @@
+# Plan and decisions
+
+The lead's working record: the plan, the architecture contracts the
+implementers build against, and every decision taken on the owner's behalf.
+Newest decisions are appended to the log at the bottom.
+
+## Plan
+
+**Stage 1 — core, API, MCP (no UI)**
+
+1. Scaffold: monorepo skeleton copied from clock-compass, health route, auth,
+   Dockerfile, compose, CI and release workflows, contract type files.
+2. In parallel, on the scaffold:
+   - core domain: schema, repositories, trip/itinerary/stop/idea services,
+     change log + undo, summary, validation, the tool registry, the flows;
+   - geo: geocoding and routing providers, leg cache, fixtures;
+   - adapters: REST routes + OpenAPI generated from the tool registry, MCP
+     server (stdio and `/api/mcp`) with tools and prompts.
+3. Integrate, verify with a real MCP client against the UK brief, README,
+   `docs/testing-stage-1.md`.
+
+**Stage 2 — web app and assistant**
+
+4. AI provider interface + tool-calling loop + `web_search` (SearXNG) in core;
+   chat route and SSE events in the server.
+5. Web app: Route view (trip page, compare, mix, stop detail), chat panel,
+   live updates.
+6. Playwright flow in CI, README, `docs/testing-stage-2.md`.
+
+## Architecture
+
+```
+apps/
+  server/   Fastify: REST (from the tool registry), /api/mcp, /api/events (SSE),
+            /api/chat, serves the built web app
+  web/      React + Vite + Tailwind v4 + shadcn/ui, TanStack Query (stage 2)
+packages/
+  core/     Prisma schema, repositories, services, geo, tools, flows, AI, search
+  mcp/      Thin MCP adapter over core's tool registry and flows
+```
+
+Rules carried over from clock-compass: repositories are the only code that
+touches Prisma; services depend on repository interfaces; routes and the MCP
+adapter hold no business logic; derived values are never stored; all config is
+env; tests for services and API.
+
+### Data model
+
+| Entity | Fields |
+| --- | --- |
+| Trip | id, title, brief (text), startDate? (plain date, UTC midnight), originName?, originLat?, originLon?, transportMode (`car` \| `bicycle`), totalNights?, maxDriveHoursPerLeg?, paceRules (text), interests (JSON string[]), constraints (JSON string[]) |
+| Itinerary | id, tripId, name, theme, chosen, copiedFromId? (plain column, no FK), createdBy (`person` \| `ai`), position |
+| Stop | id, itineraryId, placeName, lat, lon, nights (≥ 1), position, reason |
+| Idea | id, stopId, title, note, link?, bookAhead, position |
+| LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt |
+| Change | id, seq (autoincrement), tripId, actorKind, actorLabel, action, summary, before (JSON), after (JSON), undoneAt? |
+
+- IDs are cuid strings and never change: moving a stop (also between
+  itineraries) updates `itineraryId`/`position` on the same row.
+- Coordinates are rounded to 5 decimals on write.
+- The origin is **implicit**: stops are the overnight stops only; the route is
+  always origin → stop 1 → … → stop N → origin. See decision 3.
+- Dates are derived: stop 1 arrival = trip.startDate; departure = arrival +
+  nights; and so on. Nothing date-like is stored on a stop.
+
+### Geo contracts (`packages/core/src/geo/types.ts`)
+
+```ts
+export interface LatLon { lat: number; lon: number }
+export type RouteProfile = "driving" | "cycling";
+export interface Place { name: string; label: string; lat: number; lon: number; country?: string }
+export interface Geocoder {
+  readonly id: string;
+  /** Best matches first; an empty array when nothing matches. */
+  search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
+}
+export interface RouteResult {
+  distanceMeters: number;
+  durationSeconds: number;
+  /** Encoded polyline, precision 5; null when the provider gives none. */
+  geometry: string | null;
+}
+export interface RoutingProvider {
+  readonly id: string;
+  /** null = the provider answered that no route exists. Throws on failure. */
+  route(from: LatLon, to: LatLon, profile: RouteProfile): Promise<RouteResult | null>;
+}
+/** Legs between consecutive points, from the cache or the provider. */
+export interface LegService {
+  legs(points: LatLon[], profile: RouteProfile): Promise<(RouteResult | null)[]>;
+}
+/** No provider configured, or the provider cannot be reached. */
+export class GeoUnavailableError extends Error {}
+```
+
+Providers: `openrouteservice` (routing + geocoding, API key), `osrm` (routing,
+base URL), `nominatim` (geocoding, base URL), `fixture` (recorded answers, for
+tests and CI). Chosen with env; see decision 5.
+
+### Tool contracts (`packages/core/src/tools/types.ts`)
+
+```ts
+export interface Actor { kind: "person" | "ai"; label: string }
+export interface ToolContext { services: Services; actor: Actor }
+export interface ToolDef {
+  name: string;                 // snake_case, the MCP tool name
+  title: string;
+  description: string;          // written for an LLM
+  input: z.ZodObject<z.ZodRawShape>;
+  mutates: boolean;
+  /** REST binding. `:params` in the path are input keys. */
+  rest: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
+  run(ctx: ToolContext, input: unknown): Promise<unknown>;
+}
+export type ToolErrorCode = "invalid_input" | "not_found" | "conflict" | "unavailable" | "internal";
+export type ToolOutcome =
+  | { ok: true; result: unknown }
+  | { ok: false; error: { code: ToolErrorCode; message: string; details?: unknown } };
+export function runTool(tools: ToolDef[], name: string, rawInput: unknown, ctx: ToolContext): Promise<ToolOutcome>;
+```
+
+One registry (`TOOLS`) is the whole API surface. REST registers one route per
+tool from `rest`, with the OpenAPI schema generated from `input`; MCP registers
+one tool per entry; the in-app assistant passes the same entries to the model.
+
+| Tool | REST |
+| --- | --- |
+| list_trips | GET /trips |
+| create_trip | POST /trips |
+| get_trip | GET /trips/:tripId |
+| update_brief | PATCH /trips/:tripId |
+| list_itineraries | GET /trips/:tripId/itineraries |
+| create_itinerary | POST /trips/:tripId/itineraries |
+| get_itinerary | GET /itineraries/:itineraryId |
+| update_itinerary | PATCH /itineraries/:itineraryId |
+| copy_itinerary | POST /itineraries/:itineraryId/copy |
+| choose_itinerary | POST /itineraries/:itineraryId/choose |
+| delete_itinerary | DELETE /itineraries/:itineraryId |
+| add_stop | POST /itineraries/:itineraryId/stops |
+| update_stop | PATCH /stops/:stopId |
+| move_stop | POST /stops/:stopId/move |
+| remove_stop | DELETE /stops/:stopId |
+| add_idea | POST /stops/:stopId/ideas |
+| update_idea | PATCH /ideas/:ideaId |
+| remove_idea | DELETE /ideas/:ideaId |
+| list_changes | GET /trips/:tripId/changes |
+| undo_last_change | POST /trips/:tripId/undo |
+| find_place | GET /places |
+| web_search (stage 2) | GET /search |
+
+### Summary, legs, validation
+
+`get_itinerary` returns the itinerary, its stops (each with ideas and, when the
+trip has a start date, `arrivalDate`/`departureDate`), plus:
+
+```ts
+summary: {
+  totalNights: number;
+  endDate: string | null;                 // the day back at the origin
+  legs: Array<{ index: number; fromStopId: string | null; toStopId: string | null;
+                fromName: string; toName: string;
+                distanceKm: number | null; durationMinutes: number | null;
+                geometry: string | null }>;   // null stop id = the origin
+  totalDistanceKm: number | null;
+  totalDurationMinutes: number | null;
+  longestLeg: { index: number; durationMinutes: number } | null;
+  bookAhead: Array<{ stopId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
+}
+violations: Array<{
+  code: string;            // nights_total_mismatch | leg_too_long | leg_unroutable |
+                           // origin_missing | total_nights_missing | no_stops | routing_unavailable
+  severity: "error" | "warning";
+  message: string;         // one sentence an LLM can act on
+  stopId?: string; legIndex?: number;
+  details?: Record<string, unknown>;   // e.g. { expected: 21, actual: 19 }
+}>
+```
+
+Validation is a list of validator functions
+`(ctx: { trip, itinerary, stops, legs }) => Violation[]`; a later view adds its
+own validator to the list without touching the existing ones.
+
+### Change log and undo
+
+Every mutation runs through one helper: in a transaction it snapshots the
+scope before (the trip's fields and/or the affected itineraries with their
+stops and ideas), runs the change, snapshots after, writes a `Change` row with
+actor, action and a one-sentence summary, and then emits a trip event.
+
+Undo restores the `before` snapshot of a change: itineraries absent before are
+deleted, the others are put back row by row **with their original IDs**.
+`undo_last_change` undoes the newest change that is not yet undone; called
+again it walks further back. With a `changeId` it undoes that change, refused
+(`conflict`) when a later live change touched the same itinerary or the trip
+fields. An undo is not itself logged; there is no redo.
+
+### Events
+
+Core has an in-process `TripEvents` emitter; the mutation helper emits
+`{ tripId, changeId, seq, actor, action, summary }`. The server's SSE route
+(stage 2) forwards them, and also polls the highest `Change.seq` every two
+seconds so that a writer in another process (the stdio MCP program) is seen
+too.
+
+### Flows
+
+`packages/core/src/flows` defines `brief_interview` and `generate_options`
+once (name, title, description, a `tripId` argument, and the prompt text).
+MCP exposes them as prompts; the in-app chat as starting actions.
+
+## Decision log
+
+1. **React, not Svelte.** The task describes clock-compass as Svelte 5 +
+   shadcn-svelte, but that repo has since moved to React + shadcn/ui (its
+   issue #64) and its CLAUDE.md rules out shadcn-svelte ("upstream only, never
+   a port"). The instruction to follow that repo's conventions wins: the web
+   app is React 19 + Vite + Tailwind v4 + shadcn/ui + TanStack Query. Stage 1
+   has no UI, so this can still be changed cheaply before stage 2 lands.
+2. **Not copied from clock-compass:** `assistant-catalog` (A2UI screens),
+   `web-client` as a separate package, PWA/push, generated API keys, AI
+   settings stored in the database, Codex sign-in. Two people on a private
+   network need one bearer token and env config.
+3. **The origin is implicit, not a stop.** A route always starts and ends at
+   the trip's origin, so "starts and ends at the origin" holds by construction
+   and cannot be broken by dragging stops around. The validator reports
+   `origin_missing` when the trip has no origin yet. Stops are therefore only
+   places where we sleep, which is also what the Stays view will attach to.
+4. **Every stop has at least one night.** A zero-night waypoint would split a
+   long drive in two and defeat the per-leg limit.
+5. **Routing and geocoding providers.** openrouteservice is the hosted,
+   keyed implementation (`ORS_API_KEY`). OSRM (routing) and Nominatim
+   (geocoding) are included as small second implementations because self-hosted
+   OSRM is the stated future and they need no key. Selected by
+   `ROUTING_PROVIDER` and `GEOCODING_PROVIDER`.
+6. **Leg duration includes ferry and shuttle time**, because that is what the
+   routing services return. A long ferry leg (Hull, Newcastle) will therefore
+   trip the per-leg limit. Accepted for now; noted as a limitation.
+7. **Tools beyond the given list:** `list_trips`, `create_trip` (a trip has to
+   come from somewhere), `update_itinerary` (rename a copy), `list_changes`
+   (what the undo buttons show), `find_place` (disambiguate a place before
+   adding it). Stops may be given with or without coordinates; without, the
+   server geocodes the place name.
+8. **Who made a change.** One shared bearer token, so identity is a label:
+   REST calls are `person` with the name from an `X-Actor` header (the web app
+   asks once and remembers), MCP calls are `ai` labelled with the client's
+   name, the in-app assistant is `ai` / "Assistant".
+9. **AI provider from env**, not from an in-app settings screen:
+   `AI_PROVIDER` (`anthropic` | `openai-compatible`), `AI_API_KEY`, `AI_MODEL`,
+   `AI_BASE_URL`.
+10. **Git flow.** `main` starts with this document; every piece of work is a
+    branch and a pull request, merged by the lead after review and green CI.
