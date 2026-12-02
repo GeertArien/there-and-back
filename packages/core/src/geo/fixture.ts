@@ -16,7 +16,10 @@ import type {
 // the network or an API key. The shipped fixture (fixtures/uk.json) holds
 // real Nominatim and OSRM answers written by scripts/record-geo-fixtures.ts.
 
-/** Where the shipped fixture lives next to this source file. */
+/**
+ * Where the shipped fixture lives: next to this source file, or, in the
+ * server and MCP bundles, next to the bundle (their builds copy it there).
+ */
 export const DEFAULT_FIXTURE_PATH = fileURLToPath(new URL("./fixtures/uk.json", import.meta.url));
 
 const latLon = z.object({ lat: z.number(), lon: z.number() });
