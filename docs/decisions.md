@@ -101,7 +101,12 @@ tests and CI). Chosen with env; see decision 5.
 
 ```ts
 export interface Actor { kind: "person" | "ai"; label: string }
-export interface ToolContext { services: Services; actor: Actor }
+export interface ToolContext {
+  services: Services;
+  actor: Actor;
+  /** Told about unexpected errors before the generic `internal` outcome; adapters log. */
+  onError?: (tool: string, error: unknown) => void;
+}
 export interface ToolDef {
   name: string;                 // snake_case, the MCP tool name
   title: string;
@@ -266,3 +271,15 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     rather than our `invalid_input` JSON. Domain errors are ours in both.
 16. **One bearer token, no generated API keys.** MCP clients use the same
     `API_AUTH_TOKEN` as the web app.
+17. **Unexpected tool errors are logged by the adapter.** `ToolContext` has an
+    optional `onError(tool, error)` that `runTool` calls before it answers the
+    generic `internal` outcome; core stays without a logger. The REST route and
+    `/api/mcp` log through Fastify, the stdio program to stderr (stdout carries
+    the protocol).
+18. **The geo fixture ships next to the bundles.** The server and MCP builds
+    copy `packages/core/src/geo/fixtures/uk.json` to `dist/fixtures/`, which is
+    where core's default path points once bundled. So `ROUTING_PROVIDER=fixture`
+    works from source, from a local build and in the image without setting
+    `GEO_FIXTURE_PATH`, and the image does not depend on core's sources.
+19. **The compose container is named `there-and-back`,** so the stdio command
+    in the README (`docker exec -i there-and-back …`) works as written.
