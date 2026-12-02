@@ -5,16 +5,34 @@ import type { ItineraryView, ItineraryViews, ViewOptions } from "./itinerary-vie
 import type { PlaceService } from "./places.js";
 import { itineraryCompact, type ItineraryCompact } from "./trip-service.js";
 
-/** A stop as a caller gives it. Without lat/lon the place name is geocoded. */
+/**
+ * A stop as a caller gives it: either a new place (`placeName`; without
+ * lat/lon it is geocoded) or a copy of an existing stop of the same trip
+ * (`copyFromStopId`). The tool schemas leave both optional so that they stay
+ * plain objects in JSON Schema; the either/or rule is checked here.
+ */
 export interface StopInput {
-  placeName: string;
+  placeName?: string;
+  /** Copy this stop's place, coordinates, nights, reason and ideas into a new stop. */
+  copyFromStopId?: string;
   lat?: number;
   lon?: number;
   country?: string;
-  nights: number;
+  /** Required for a new place; for a copy it replaces the source's nights. */
+  nights?: number;
+  /** For a copy it replaces the source's reason. */
   reason?: string;
+  /** For a copy they come after the source's ideas. */
   ideas?: NewIdea[];
 }
+
+/**
+ * A stop that has been checked, and looked up when it is a new place. A copy
+ * is read from its source inside the change, so it copies what is there then.
+ */
+export type PreparedStop =
+  | { kind: "new"; stop: NewStop }
+  | { kind: "copy"; label: string; sourceId: string; nights?: number; reason?: string; ideas: NewIdea[] };
 
 /** What every mutation that touches an itinerary answers with. */
 export interface ItineraryMutationResult {
@@ -77,29 +95,115 @@ export class ItineraryService {
     return this.views.get(itineraryId, options);
   }
 
-  /** Places resolved first, outside the transaction: geocoding is a network call. */
-  async resolveStops(stops: StopInput[]): Promise<NewStop[]> {
-    const resolved: NewStop[] = [];
+  /**
+   * Checks the stops and looks up the new places. Runs before the change,
+   * outside the transaction, because geocoding is a network call. `label`
+   * names a stop in error messages ("Stop 2", "The stop").
+   */
+  async prepareStops(stops: StopInput[], label: (index: number) => string): Promise<PreparedStop[]> {
+    const prepared: PreparedStop[] = [];
     // One at a time, to stay inside a public geocoder's rate limit.
-    for (const s of stops) {
-      checkNights(s.nights);
+    for (const [index, s] of stops.entries()) {
+      const which = label(index);
+      if (s.nights !== undefined) checkNights(s.nights);
       for (const idea of s.ideas ?? []) checkLink(idea.link);
+      const copyFrom = s.copyFromStopId?.trim();
+      const placeName = s.placeName?.trim();
+      if (copyFrom && placeName) {
+        throw new ToolError(
+          "invalid_input",
+          `${which} has both placeName and copyFromStopId: give placeName for a new place, or copyFromStopId to copy an existing stop, not both.`,
+        );
+      }
+      if (copyFrom) {
+        if (s.lat !== undefined || s.lon !== undefined || s.country !== undefined) {
+          throw new ToolError(
+            "invalid_input",
+            `${which} copies stop "${copyFrom}" and keeps that stop's place: leave out lat, lon and country, or give placeName instead of copyFromStopId for another place.`,
+          );
+        }
+        prepared.push({
+          kind: "copy",
+          label: which,
+          sourceId: copyFrom,
+          ...(s.nights !== undefined ? { nights: s.nights } : {}),
+          ...(s.reason !== undefined ? { reason: s.reason } : {}),
+          ideas: s.ideas ?? [],
+        });
+        continue;
+      }
+      if (!placeName) {
+        throw new ToolError(
+          "invalid_input",
+          `${which} has neither placeName nor copyFromStopId: give placeName for a new place, or copyFromStopId to copy an existing stop of this trip.`,
+        );
+      }
+      if (s.nights === undefined) {
+        throw new ToolError("invalid_input", `${which} (${placeName}) needs nights: a whole number, at least 1.`);
+      }
       const place = await this.places.resolve({
-        name: s.placeName,
+        name: placeName,
         ...(s.lat !== undefined ? { lat: s.lat } : {}),
         ...(s.lon !== undefined ? { lon: s.lon } : {}),
         ...(s.country ? { country: s.country } : {}),
       });
-      resolved.push({
-        placeName: place.name,
-        lat: place.lat,
-        lon: place.lon,
-        nights: s.nights,
-        reason: s.reason ?? "",
-        ideas: s.ideas ?? [],
+      prepared.push({
+        kind: "new",
+        stop: {
+          placeName: place.name,
+          lat: place.lat,
+          lon: place.lon,
+          nights: s.nights,
+          reason: s.reason ?? "",
+          ideas: s.ideas ?? [],
+        },
       });
     }
-    return resolved;
+    return prepared;
+  }
+
+  /**
+   * The prepared stops as rows to write, inside the change. A copy reads its
+   * source now and takes its place, coordinates, nights, reason and ideas;
+   * they are written as new rows, so the copy and its ideas get new ids and
+   * the source is not touched.
+   */
+  async completeStops(repos: Repositories, tripId: string, prepared: PreparedStop[]): Promise<NewStop[]> {
+    const out: NewStop[] = [];
+    for (const p of prepared) {
+      if (p.kind === "new") {
+        out.push(p.stop);
+        continue;
+      }
+      const source = await repos.itineraries.findStop(p.sourceId);
+      const owner = source ? await repos.itineraries.findById(source.itineraryId) : null;
+      if (!source || !owner) {
+        throw new ToolError(
+          "not_found",
+          `${p.label}: there is no stop with id "${p.sourceId}" to copy. Use get_itinerary to see the stop ids of this trip's itineraries.`,
+          { copyFromStopId: p.sourceId },
+        );
+      }
+      if (owner.tripId !== tripId) {
+        throw new ToolError(
+          "invalid_input",
+          `${p.label}: stop "${p.sourceId}" (${source.placeName}) belongs to another trip, and copyFromStopId only copies stops of the same trip. Give placeName to add ${source.placeName} as a new place.`,
+          { copyFromStopId: p.sourceId },
+        );
+      }
+      out.push({
+        placeName: source.placeName,
+        lat: source.lat,
+        lon: source.lon,
+        nights: p.nights ?? source.nights,
+        reason: p.reason ?? source.reason,
+        ideas: [
+          ...source.ideas.map((i) => ({ title: i.title, note: i.note, link: i.link, bookAhead: i.bookAhead })),
+          ...p.ideas,
+        ],
+      });
+    }
+    return out;
   }
 
   async create(
@@ -109,8 +213,9 @@ export class ItineraryService {
     if (!(await this.store.trips.findById(input.tripId))) {
       throw new ToolError("not_found", `No trip with id "${input.tripId}". Use list_trips to see the trips.`);
     }
-    const stops = await this.resolveStops(input.stops);
+    const prepared = await this.prepareStops(input.stops, (i) => `Stop ${i + 1}`);
     const { value, change } = await this.changeLog.record(actor, "create_itinerary", async ({ repos, scope }) => {
+      const stops = await this.completeStops(repos, input.tripId, prepared);
       const it = await repos.itineraries.create({
         tripId: input.tripId,
         name: input.name.trim(),

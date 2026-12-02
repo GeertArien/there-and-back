@@ -11,6 +11,7 @@ import { ChatThread } from "./ChatThread";
 const FLOWS = [
   { name: "brief_interview", title: "Brief interview", description: "Asks a few questions." },
   { name: "generate_options", title: "Generate options", description: "Creates itineraries." },
+  { name: "mix_options", title: "Mix options", description: "Makes one new itinerary from parts of two." },
 ];
 
 let container: HTMLDivElement;
@@ -63,9 +64,10 @@ function type(value: string) {
 }
 
 describe("the chat thread", () => {
-  it("offers the flows when empty, with their descriptions, and a labelled message box", () => {
-    expect(button("Brief interview")).toBeTruthy();
+  it("offers the three flows when empty, with their descriptions, and a labelled message box", () => {
+    expect(buttons().slice(0, 3)).toEqual(["Brief interview", "Generate options", "Mix options"]);
     expect(container.textContent).toContain("Creates itineraries.");
+    expect(container.textContent).toContain("Makes one new itinerary from parts of two.");
     const label = container.querySelector("label")!;
     expect(label.textContent).toBe("Message");
     expect(label.htmlFor).toBe(box().id);
@@ -108,7 +110,7 @@ describe("the chat thread", () => {
 
     // The large starters are gone; the compact actions remain, one each.
     expect(actions()!.getAttribute("aria-hidden")).toBeNull();
-    expect([...actions()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Brief interview", "Generate options"]);
+    expect([...actions()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Brief interview", "Generate options", "Mix options"]);
     expect(buttons().filter((b) => b === "Generate options")).toHaveLength(1);
     // Above the message box, in the same form.
     expect(actions()!.closest("form")).toBe(box().closest("form"));
@@ -116,6 +118,12 @@ describe("the chat thread", () => {
     act(() => button("Generate options").click());
     expect(requests).toEqual([{ flow: "brief_interview" }, { flow: "generate_options" }]);
     expect(actions()!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("starts Mix options without a request: the assistant asks what to mix", () => {
+    act(() => button("Mix options").click());
+    expect(requests).toEqual([{ flow: "mix_options" }]);
+    expect(container.querySelector('[role="log"]')!.textContent).toContain("Mix options");
   });
 
   it("Enter sends from a keyboard, Shift+Enter does not", () => {

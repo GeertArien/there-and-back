@@ -12,7 +12,7 @@ import { FixtureSearch } from "../search/fixture.js";
 import { createTestServices, type TestServices } from "../testing/index.js";
 import type { AgentMessage } from "./provider.js";
 import { ScriptedProvider } from "./scripted-provider.js";
-import { UK_DEMO_ITINERARIES, ukDemoScript } from "./uk-demo-script.js";
+import { UK_DEMO_ITINERARIES, UK_DEMO_MIX, ukDemoScript } from "./uk-demo-script.js";
 
 const fixture = loadGeoFixture();
 let t: TestServices;
@@ -58,7 +58,8 @@ async function say(content: string, conversation?: Conversation) {
 }
 
 describe("the UK demo itineraries", () => {
-  it("only use recorded routes, every leg under 4.5 hours, 21 nights each", () => {
+  /** Every leg of the loop from Antwerp through these stops is a recorded route under 4.5 hours. */
+  function expectRecordedLoop(name: string, stops: Array<{ lat: number; lon: number }>) {
     const antwerp = fixture.places.find((p) => p.query === "Antwerp")!.results[0]!;
     const routes = new Map<string, { durationSeconds: number } | null>(
       fixture.routes.map((r) => {
@@ -67,17 +68,36 @@ describe("the UK demo itineraries", () => {
         return [`${a.lat},${a.lon}|${b.lat},${b.lon}`, r.result] as const;
       }),
     );
+    const points = [antwerp, ...stops, antwerp].map((p) => roundPoint(p));
+    for (let i = 0; i + 1 < points.length; i++) {
+      const key = `${points[i]!.lat},${points[i]!.lon}|${points[i + 1]!.lat},${points[i + 1]!.lon}`;
+      const route = routes.get(key);
+      expect(route, `${name}: leg ${i} is not a recorded route`).toBeTruthy();
+      expect(route!.durationSeconds, `${name}: leg ${i}`).toBeLessThan(4.5 * 3600);
+    }
+  }
+
+  it("only use recorded routes, every leg under 4.5 hours, 21 nights each", () => {
     expect(new Set(UK_DEMO_ITINERARIES.map((it) => it.name)).size).toBe(4);
     for (const it of UK_DEMO_ITINERARIES) {
       expect(it.stops.reduce((n, s) => n + s.nights, 0), it.name).toBe(21);
-      const points = [antwerp, ...it.stops, antwerp].map((p) => roundPoint(p));
-      for (let i = 0; i + 1 < points.length; i++) {
-        const key = `${points[i]!.lat},${points[i]!.lon}|${points[i + 1]!.lat},${points[i + 1]!.lon}`;
-        const route = routes.get(key);
-        expect(route, `${it.name}: leg ${i} is not a recorded route`).toBeTruthy();
-        expect(route!.durationSeconds, `${it.name}: leg ${i}`).toBeLessThan(4.5 * 3600);
-      }
+      expectRecordedLoop(it.name, it.stops);
     }
+  });
+
+  it("the mix takes every stop from one of its two sources, 21 nights, on recorded routes under 4.5 hours", () => {
+    expect(UK_DEMO_MIX.stops.reduce((n, s) => n + s.nights, 0)).toBe(21);
+    const stops = UK_DEMO_MIX.stops.map((want) => {
+      expect(UK_DEMO_MIX.sources).toContain(want.from);
+      const source = UK_DEMO_ITINERARIES.find((it) => it.name === want.from)!;
+      const stop = source.stops.find((s) => s.placeName === want.placeName);
+      expect(stop, `${want.placeName} in ${want.from}`).toBeTruthy();
+      return stop!;
+    });
+    expect(new Set(stops.map((s) => s.placeName)).size).toBe(stops.length);
+    expectRecordedLoop(UK_DEMO_MIX.name, stops);
+    // Both sources really contribute.
+    for (const source of UK_DEMO_MIX.sources) expect(UK_DEMO_MIX.stops.filter((s) => s.from === source).length).toBeGreaterThan(2);
   });
 });
 
@@ -147,6 +167,82 @@ describe("ukDemoScript through runAssistant", () => {
     for (const idea of bath.ideas) expect(idea.link).toMatch(/^https:\/\//);
     expect(bath.ideas.filter((i) => i.bookAhead)).toHaveLength(1);
     expect(bath.ideas.find((i) => i.bookAhead)!.title).toBe("The Roman Baths, Bath");
+  });
+
+  it("mixes two options: asks one question, then builds Coast and Wales from copies and leaves the sources alone", async () => {
+    const before = await t.services.itineraries.list(tripId, "full");
+    const sources = UK_DEMO_MIX.sources.map((name) => before.find((it) => it.name === name)!);
+
+    const question = await say(flowMessage("mix_options", tripId));
+    expect(question.calls).toEqual(["get_trip"]);
+    expect(question.text.match(/\?/g)).toHaveLength(1);
+    for (const it of before) expect(question.text).toContain(it.name);
+
+    const { calls, text, events } = await say("The coast from Southern Coasts and Wales from Wales and the Marches, please.");
+    expect(calls).toEqual(["get_itinerary", "get_itinerary", "create_itinerary"]);
+    expect(events.filter((e) => e.type === "change").map((e) => e.type === "change" && e.summary)).toEqual([
+      `Created "Coast and Wales" with ${UK_DEMO_MIX.stops.length} stops`,
+    ]);
+
+    // Built only from copies of the two sources' stops.
+    const createArgs = mainHistory
+      .flatMap((m) => (m.role === "assistant" ? m.toolCalls : []))
+      .filter((c) => c.name === "create_itinerary")
+      .at(-1)!.args as { stops: Array<Record<string, unknown>> };
+    const sourceStopIds = new Set(sources.flatMap((it) => it.stops.map((s) => s.id)));
+    for (const stop of createArgs.stops) {
+      expect(stop).not.toHaveProperty("placeName");
+      expect(sourceStopIds.has(stop.copyFromStopId as string)).toBe(true);
+    }
+
+    const after = await t.services.itineraries.list(tripId, "full");
+    expect(after).toHaveLength(before.length + 1);
+    const mix = after.find((it) => it.name === "Coast and Wales")!;
+    expect(mix.stops.map((s) => [s.placeName, s.nights])).toEqual(UK_DEMO_MIX.stops.map((s) => [s.placeName, s.nights]));
+    expect(mix.summary.totalNights).toBe(21);
+    expect(mix.violations.filter((v) => v.severity === "error")).toEqual([]);
+    expect(mix.summary.longestLeg!.durationMinutes).toBeLessThanOrEqual(270);
+    for (const stop of mix.stops) expect(sourceStopIds.has(stop.id)).toBe(false);
+
+    // The ideas found for Bath in Southern Coasts came along, as new ideas.
+    const sourceBath = sources[0]!.stops.find((s) => s.placeName === "Bath")!;
+    const mixBath = mix.stops.find((s) => s.placeName === "Bath")!;
+    expect(sourceBath.ideas).toHaveLength(2);
+    expect(mixBath.ideas.map((i) => [i.title, i.link, i.bookAhead])).toEqual(sourceBath.ideas.map((i) => [i.title, i.link, i.bookAhead]));
+    for (const idea of mixBath.ideas) expect(sourceBath.ideas.map((i) => i.id)).not.toContain(idea.id);
+
+    // Every option that was there is exactly as it was.
+    for (const it of before) expect(after.find((a) => a.id === it.id)).toEqual(it);
+
+    expect(text).toContain("**Coast and Wales**");
+    expect(text).toMatch(/From Southern Coasts: Canterbury 2, .*Rye 1\./);
+    expect(text).toMatch(/From Wales and the Marches: Tenby 3, St Davids 2, Ludlow 2, Oxford 2\./);
+    expect(text).toMatch(/21 nights\. \d+ km, \d+ h \d+ min of driving in total; longest leg /);
+    expect(text).toMatch(/Shall I choose it\?$/);
+  });
+
+  it("mixes straight away when the flow already says what to mix", async () => {
+    const { calls, text } = await say(
+      flowMessage("mix_options", tripId, { request: "the coast from Southern Coasts and Wales from Wales and the Marches" }),
+    );
+    expect(calls).toEqual(["get_trip", "get_itinerary", "get_itinerary", "create_itinerary"]);
+    expect(text).toContain("**Coast and Wales**");
+    // The next message is not read as part of the mix.
+    expect((await say("Wales and the Marches and Grand North")).calls).toEqual([]);
+  });
+
+  it("does not guess: an answer without two names, or with two it cannot mix, changes nothing", async () => {
+    const count = (await t.services.itineraries.list(tripId, "compact")).length;
+    await say(flowMessage("mix_options", tripId));
+    const vague = await say("Something nice.");
+    expect(vague.calls).toEqual([]);
+    expect(vague.text).toMatch(/could not tell which two/);
+
+    await say(flowMessage("mix_options", tripId));
+    const other = await say("Grand North and Slow Heart of England");
+    expect(other.calls).toEqual([]);
+    expect(other.text).toMatch(/can only mix Southern Coasts and Wales and the Marches/);
+    expect(await t.services.itineraries.list(tripId, "compact")).toHaveLength(count);
   });
 
   it("answers anything else with a short text", async () => {

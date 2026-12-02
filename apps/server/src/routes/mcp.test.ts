@@ -243,3 +243,29 @@ describe("/api/mcp with an unexpected tool error", () => {
     await app.close();
   });
 });
+
+describe("/api/mcp with the app's default prompts", () => {
+  it("serves core's three flows, mix_options with its optional request", async () => {
+    const app = await buildApp({
+      config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
+      tools: fakeTools().tools,
+      services: NO_SERVICES,
+    });
+    try {
+      const post = (payload: unknown, headers: Record<string, string> = {}) =>
+        app.inject({ method: "POST", url: "/api/mcp", headers: { ...HEADERS, ...headers }, payload: JSON.stringify(payload) });
+      const init = await post(initialize());
+      const session = { "mcp-session-id": init.headers["mcp-session-id"] as string, "mcp-protocol-version": PROTOCOL };
+      await post({ jsonrpc: "2.0", method: "notifications/initialized" }, session);
+      const list = await post({ jsonrpc: "2.0", id: 2, method: "prompts/list" }, session);
+      const prompts = (list.json() as { result: { prompts: { name: string; arguments: unknown[] }[] } }).result.prompts;
+      expect(prompts.map((p) => p.name)).toEqual(["brief_interview", "generate_options", "mix_options"]);
+      expect(prompts[2]!.arguments).toEqual([
+        expect.objectContaining({ name: "tripId", required: true }),
+        expect.objectContaining({ name: "request", required: false }),
+      ]);
+    } finally {
+      await app.close();
+    }
+  });
+});

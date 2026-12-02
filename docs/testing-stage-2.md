@@ -38,19 +38,28 @@ own, with the same trip open.
 
 **Mixing**
 
-- [ ] On a card, open the **…** menu and **Copy** it as "Our mix".
-- [ ] Open **Mix**. Swipe sideways between the routes. Drag a stop by the
-      dotted handle to another place in the list, then drag one from another
-      route into "Our mix". Expect: the drive times between stops change, and
-      a plain sentence appears where a drive is now too long or the nights no
-      longer add up.
-- [ ] Use **−** and **+** to change nights. Expect: the total follows.
-- [ ] Open a stop's **…** menu. Expect: the same moves without dragging
-      (Move up, Move down, Move to…), plus editing the name and the reason.
-- [ ] After any change, tap **Undo** in the notice at the bottom. Expect:
-      everything back as it was.
-- [ ] Back on **Compare**, tap **Choose this route** on "Our mix". Expect: it
-      says Chosen; choosing another one moves the mark.
+- [ ] In the assistant tap **Mix options** and say, for example, *"take the
+      coast from Southern Coasts and Wales from Wales and the Marches"* (use
+      the names of two of your routes). Expect: one new route built from both,
+      the two originals untouched, one line "Created …" with an Undo button,
+      and a short summary of which stops came from which route, with totals
+      from the routing service. When it is not clear what you want, it first
+      asks one short question naming your routes.
+- [ ] Open **Compare**. Expect: the new route as an extra card, its nights
+      adding up and no red warnings (or the assistant said what it could not
+      fix); the two originals look exactly as before. Ideas you had on a
+      stop it took are on the new route too.
+- [ ] Without the button, ask for a mix in your own words, e.g. *"combine
+      the first half of Grand North with the Wales part of Wales and the
+      Marches"*. Expect: the same kind of result.
+- [ ] By hand, if you prefer: **Copy** a route from its **…** menu as "Our
+      mix", then open **Mix**. Drag a stop by its dotted handle (or use its
+      **…** menu: Move up, Move down, Move to…) and change nights with **−**
+      and **+**. Expect: drive times and totals follow, a plain sentence
+      appears where a drive is too long or the nights no longer add up, and
+      **Undo** in the notice puts it back.
+- [ ] Back on **Compare**, tap **Choose this route** on the mixed route.
+      Expect: it says Chosen; choosing another one moves the mark.
 
 **Stops and ideas**
 

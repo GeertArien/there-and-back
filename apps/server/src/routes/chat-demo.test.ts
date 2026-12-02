@@ -103,4 +103,23 @@ describe("the UK demo over HTTP", () => {
     const logged = await t.services.changes.list(tripId, 4);
     expect(changes.map((c) => c.changeId).sort()).toEqual(logged.map((c) => c.id).sort());
   });
+
+  it("mixes two options: one question, then one new itinerary and one change event", async () => {
+    const before = await t.services.itineraries.list(tripId, "full");
+    const question = await say({ flow: "mix_options" });
+    expect(question.calls).toEqual(["get_trip"]);
+    expect(question.text).toMatch(/Which two shall I mix/);
+
+    const { calls, changes, text } = await say({ message: "The coast from Southern Coasts and Wales from Wales and the Marches." });
+    expect(calls).toEqual(["get_itinerary", "get_itinerary", "create_itinerary"]);
+    expect(changes.map((c) => c.summary)).toEqual(['Created "Coast and Wales" with 11 stops']);
+    expect(text).toMatch(/Coast and Wales/);
+
+    const after = await t.services.itineraries.list(tripId, "full");
+    expect(after).toHaveLength(5);
+    for (const it of before) expect(after.find((a) => a.id === it.id)).toEqual(it);
+    const mix = after.find((it) => it.name === "Coast and Wales")!;
+    expect(mix.summary.totalNights).toBe(21);
+    expect(mix.violations.filter((v) => v.severity === "error")).toEqual([]);
+  });
 });

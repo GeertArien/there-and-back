@@ -227,14 +227,16 @@ function Composer({
           role="group"
           aria-label="Start a flow"
           aria-hidden={running || undefined}
-          className={cn("mx-auto flex h-11 w-full max-w-xl items-center gap-1", running && "invisible")}
+          // Tight padding and no gap, so three flows fit on one line down to
+          // a 360 px phone; the first label lines up with the message box.
+          className={cn("mx-auto flex h-11 w-full max-w-xl items-center", running && "invisible")}
         >
           {flows.map((flow) => (
             <Button
               key={flow.name}
               type="button"
               variant="ghost"
-              className="h-11 px-2.5 text-sm font-normal text-muted-foreground first:-ml-1"
+              className="h-11 shrink-0 px-2 text-sm font-normal text-muted-foreground first:-ml-0.5"
               title={flow.description}
               onClick={() => onStart(flow)}
             >

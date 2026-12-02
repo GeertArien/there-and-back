@@ -17,6 +17,11 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 //                          generate flow below
 //   generate_options flow → get_trip → create_itinerary ×4 → get_itinerary ×4
 //                          → comparison
+//   mix_options flow     → get_trip → asks which two to mix (unless the flow
+//                          already says); an answer naming Southern Coasts
+//                          and Wales and the Marches → get_itinerary ×2 →
+//                          create_itinerary "Coast and Wales" from copies
+//                          (UK_DEMO_MIX) → what came from where, and totals
 //   "ideas for Bath"     → get_trip → get_itinerary → web_search → add_idea ×2
 //                          → confirmation
 //   anything else        → a short reply
@@ -136,6 +141,38 @@ export const UK_DEMO_ITINERARIES: DemoItinerary[] = [
   },
 ];
 
+/**
+ * What the mix flow builds from two of the options above: the south coast
+ * of "Southern Coasts" as far as Cornwall, then Pembrokeshire and the
+ * Marches of "Wales and the Marches", home through Oxford and Rye. Every
+ * stop is a copy (copyFromStopId); `nights` is given where it differs from
+ * the source, so the whole loop makes 21 nights with every leg a recorded
+ * route under 4.5 hours.
+ */
+export const UK_DEMO_MIX = {
+  name: "Coast and Wales",
+  theme: "The south coast of Southern Coasts as far as Cornwall, then Pembrokeshire and the Marches from Wales and the Marches.",
+  sources: ["Southern Coasts", "Wales and the Marches"],
+  stops: [
+    { from: "Southern Coasts", placeName: "Canterbury", nights: 2 },
+    { from: "Southern Coasts", placeName: "Brighton", nights: 2 },
+    { from: "Southern Coasts", placeName: "Bath", nights: 1 },
+    { from: "Southern Coasts", placeName: "Dartmouth", nights: 2 },
+    { from: "Southern Coasts", placeName: "St Ives", nights: 3 },
+    { from: "Southern Coasts", placeName: "Lyme Regis", nights: 1 },
+    { from: "Wales and the Marches", placeName: "Tenby", nights: 3 },
+    { from: "Wales and the Marches", placeName: "St Davids", nights: 2 },
+    { from: "Wales and the Marches", placeName: "Ludlow", nights: 2 },
+    { from: "Wales and the Marches", placeName: "Oxford", nights: 2 },
+    { from: "Southern Coasts", placeName: "Rye", nights: 1 },
+  ],
+} as const satisfies {
+  name: string;
+  theme: string;
+  sources: readonly [string, string];
+  stops: ReadonlyArray<{ from: string; placeName: keyof typeof P; nights: number }>;
+};
+
 const QUESTIONS = [
   "How do you like to travel: how many nights per stop, and do you want longer stays in some places? For example: two or three nights, more in cities.",
   "What is the longest drive you want between two stops? For example: about four hours.",
@@ -147,11 +184,15 @@ const QUESTIONS = [
 type Mode =
   | { kind: "interview"; tripId: string | null; answers: string[] }
   | { kind: "generate"; tripId: string | null }
+  | { kind: "mix"; tripId: string | null; request: string | null; since: number }
   | { kind: "ideas"; place: string }
   | { kind: "other" };
 
 const isInterview = (text: string) => text.includes("complete the brief of trip");
 const isGenerate = (text: string) => text.includes("create itinerary options for trip");
+const isMix = (text: string) => text.includes("by mixing parts of its existing itineraries");
+/** The people's words that the mix flow quotes, when they gave any. */
+const flowRequest = (text: string) => /"""\n([\s\S]*?)\n"""/.exec(text)?.[1]?.trim() || null;
 const ideasPlace = (text: string) => /ideas for ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim())?.[1]?.trim() ?? null;
 /** "Yes", "sure, go ahead", "generate options please": a reply that takes up the offer. */
 const acceptsOffer = (text: string) =>
@@ -173,6 +214,16 @@ function modeOf(messages: AgentMessage[]): Mode {
       return { kind: "other" };
     }
     if (isGenerate(text)) return isLast ? { kind: "generate", tripId: flowTripId(text) } : { kind: "other" };
+    if (isMix(text)) {
+      // Started with what to mix: this turn does it. Started without: the
+      // first turn asks, and the very next message is the answer.
+      const request = flowRequest(text);
+      const answers = users.slice(i + 1).map((m) => m.content);
+      const since = messages.indexOf(users[i]!);
+      if (answers.length === 0) return { kind: "mix", tripId: flowTripId(text), request, since };
+      if (!request && answers.length === 1) return { kind: "mix", tripId: flowTripId(text), request: answers[0]!, since };
+      return { kind: "other" };
+    }
     const place = ideasPlace(text);
     if (place) return isLast ? { kind: "ideas", place } : { kind: "other" };
   }
@@ -234,6 +285,49 @@ function duration(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+}
+
+/** Total distance and driving time and the longest leg, as the tools gave them. */
+function driving(it: ItineraryResult): string {
+  const s = it.summary;
+  const totals =
+    s.totalDistanceKm !== null && s.totalDurationMinutes !== null
+      ? `${Math.round(s.totalDistanceKm)} km, ${duration(s.totalDurationMinutes)} of driving in total`
+      : "driving times unknown";
+  const leg = s.longestLeg ? s.legs.find((l) => l.index === s.longestLeg?.index) : undefined;
+  const longest =
+    s.longestLeg && leg ? `; longest leg ${leg.fromName} to ${leg.toName}, ${duration(s.longestLeg.durationMinutes)}` : "";
+  return totals + longest;
+}
+
+/** "A, B and C". */
+const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+
+/** The newest result of a tool anywhere after message `since` (earlier turns included). */
+function lastResultSince(messages: AgentMessage[], since: number, name: string): ToolResultMessage | undefined {
+  return messages
+    .slice(since + 1)
+    .filter((m): m is ToolResultMessage => m.role === "tool" && m.name === name)
+    .at(-1);
+}
+
+/**
+ * The mix's stops as copies of the sources' stops, read from get_itinerary
+ * results; a place a source no longer has is left out. Nights are given
+ * only where they differ from the source.
+ */
+function mixPicks(read: ToolResultMessage[]): Array<{ from: string; stop: { copyFromStopId: string; nights?: number } }> {
+  const sources = new Map(
+    read.flatMap((r) => {
+      const it = parsed<ItineraryResult>(r);
+      return it ? [[it.name, it] as const] : [];
+    }),
+  );
+  return UK_DEMO_MIX.stops.flatMap((want) => {
+    const source = sources.get(want.from)?.stops.find((s) => s.placeName === want.placeName);
+    if (!source) return [];
+    return [{ from: want.from, stop: { copyFromStopId: source.id, ...(source.nights !== want.nights ? { nights: want.nights } : {}) } }];
+  });
 }
 
 // --- The script ------------------------------------------------------------------
@@ -315,21 +409,76 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       const blocks = options.map((it) => {
         const s = it.summary;
         const stops = it.stops.map((st) => `${st.placeName} ${st.nights}`).join(", ");
-        const driving =
-          s.totalDistanceKm !== null && s.totalDurationMinutes !== null
-            ? `${Math.round(s.totalDistanceKm)} km, ${duration(s.totalDurationMinutes)} of driving in total`
-            : "driving times unknown";
-        const leg = s.longestLeg ? s.legs.find((l) => l.index === s.longestLeg?.index) : undefined;
-        const longest =
-          s.longestLeg && leg ? `; longest leg ${leg.fromName} to ${leg.toName}, ${duration(s.longestLeg.durationMinutes)}` : "";
         const errors = it.violations.filter((v) => v.severity === "error");
         const problems = errors.length ? ` Still to fix: ${errors.map((v) => v.message).join(" ")}` : "";
-        return `**${it.name}**: ${it.theme}\n${stops} (${s.totalNights} nights). ${driving}${longest}.${problems}`;
+        return `**${it.name}**: ${it.theme}\n${stops} (${s.totalNights} nights). ${driving(it)}.${problems}`;
       });
       return {
         text:
           `Here are ${options.length} options, all from Antwerp and back:\n\n${blocks.join("\n\n")}\n\n` +
           "Southern Coasts and the Slow Heart of England are the calm ones; Grand North covers the most ground. Which one would you like to look at more closely, or choose?",
+      };
+    }
+
+    case "mix": {
+      const tripId = tripIdFrom(request, mode.tripId);
+      if (!tripId) return { text: NO_TRIP };
+      // The trip may have been read in the turn that asked the question.
+      const tripResult = last("get_trip") ?? lastResultSince(request.messages, mode.since, "get_trip");
+      if (!tripResult) return { toolCalls: [call("get_trip", { tripId })] };
+      const trip = parsed<TripResult>(tripResult);
+      if (!trip) return { text: "I could not read the trip. Please try again." };
+      const names = trip.itineraries.map((it) => it.name);
+      if (names.length < 2) return { text: "There are not two itineraries to mix yet. Shall I generate some options first?" };
+      if (!mode.request) {
+        return {
+          text: `Which two shall I mix, and what would you like from each? You have ${list(names)}. For example: "the coast from Southern Coasts and Wales from Wales and the Marches".`,
+        };
+      }
+
+      const asked = mode.request.toLowerCase();
+      const named = trip.itineraries.filter((it) => asked.includes(it.name.toLowerCase()));
+      if (named.length < 2) {
+        return { text: `I could not tell which two to mix. Start Mix options again and name two of ${list(names)}.` };
+      }
+      const sources = UK_DEMO_MIX.sources.map((name) => named.find((it) => it.name === name));
+      if (named.length > 2 || sources.some((s) => !s)) {
+        return { text: `This demo assistant can only mix ${list([...UK_DEMO_MIX.sources])}. With a real model you can mix any of them.` };
+      }
+
+      const read = all("get_itinerary");
+      if (read.length === 0) return { toolCalls: sources.map((s) => call("get_itinerary", { itineraryId: s!.id })) };
+      const picks = mixPicks(read);
+      const created = last("create_itinerary");
+      if (!created) {
+        if (picks.length === 0) return { text: "I found none of the stops I wanted to take from those two. Please try again." };
+        return {
+          text: `I'll take the coast from ${UK_DEMO_MIX.sources[0]} and Wales from ${UK_DEMO_MIX.sources[1]}.`,
+          toolCalls: [
+            call("create_itinerary", {
+              tripId,
+              name: UK_DEMO_MIX.name,
+              theme: UK_DEMO_MIX.theme,
+              stops: picks.map((p) => p.stop),
+            }),
+          ],
+        };
+      }
+      const made = parsed<{ itinerary: ItineraryResult }>(created)?.itinerary;
+      if (!made) return { text: "Creating the mixed itinerary did not work. Please try again." };
+      const from = (source: string) =>
+        made.stops
+          .filter((_, i) => picks[i]?.from === source)
+          .map((s) => `${s.placeName} ${s.nights}`)
+          .join(", ");
+      const errors = made.violations.filter((v) => v.severity === "error");
+      return {
+        text:
+          `I made **${made.name}** as a new option; ${list([...UK_DEMO_MIX.sources])} are unchanged.\n\n` +
+          UK_DEMO_MIX.sources.map((source) => `From ${source}: ${from(source)}.`).join("\n\n") +
+          `\n\n${made.summary.totalNights} nights. ${driving(made)}.` +
+          (errors.length ? ` Still to fix: ${errors.map((v) => v.message).join(" ")}` : "") +
+          "\n\nShall I choose it?",
       };
     }
 
@@ -391,7 +540,7 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
 
     case "other":
       return {
-        text: 'This is the scripted demo assistant. Try the brief interview, generating options, or "ideas for Bath".',
+        text: 'This is the scripted demo assistant. Try the brief interview, generating or mixing options, or "ideas for Bath".',
       };
   }
 }
