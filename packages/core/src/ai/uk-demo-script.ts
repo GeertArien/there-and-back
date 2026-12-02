@@ -12,7 +12,9 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 // tool results since the last user message say how far it got.
 //
 //   brief_interview flow → get_trip → three questions, one per answer →
-//                          update_brief → confirmation
+//                          update_brief → confirmation and an offer;
+//                          "yes" (or "generate options") then runs the
+//                          generate flow below
 //   generate_options flow → get_trip → create_itinerary ×4 → get_itinerary ×4
 //                          → comparison
 //   "ideas for Bath"     → get_trip → get_itinerary → web_search → add_idea ×2
@@ -151,6 +153,9 @@ type Mode =
 const isInterview = (text: string) => text.includes("complete the brief of trip");
 const isGenerate = (text: string) => text.includes("create itinerary options for trip");
 const ideasPlace = (text: string) => /ideas for ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim())?.[1]?.trim() ?? null;
+/** "Yes", "sure, go ahead", "generate options please": a reply that takes up the offer. */
+const acceptsOffer = (text: string) =>
+  /^\s*(yes|yeah|yep|sure|ok(ay)?|please|go ahead|do it)\b/i.test(text) || /\bgenerate\b.*\boptions?\b/i.test(text);
 const flowTripId = (text: string) => /tripId "([^"]+)"/.exec(text)?.[1] ?? null;
 
 function modeOf(messages: AgentMessage[]): Mode {
@@ -160,8 +165,12 @@ function modeOf(messages: AgentMessage[]): Mode {
     const isLast = i === users.length - 1;
     if (isInterview(text)) {
       const answers = users.slice(i + 1).map((m) => m.content);
-      // Three answers, then it is done: later messages are something else.
-      return answers.length <= QUESTIONS.length ? { kind: "interview", tripId: flowTripId(text), answers } : { kind: "other" };
+      if (answers.length <= QUESTIONS.length) return { kind: "interview", tripId: flowTripId(text), answers };
+      // The interview ends by offering to generate options: a yes straight
+      // after it takes up that offer. Anything later is something else.
+      const reply = answers[QUESTIONS.length]!;
+      if (answers.length === QUESTIONS.length + 1 && acceptsOffer(reply)) return { kind: "generate", tripId: flowTripId(text) };
+      return { kind: "other" };
     }
     if (isGenerate(text)) return isLast ? { kind: "generate", tripId: flowTripId(text) } : { kind: "other" };
     const place = ideasPlace(text);

@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useKeepClearOfToasts } from "@/components/ui/toaster";
 import type { AssistantFlow } from "@/lib/api";
 import { useStore } from "@/lib/stores/store";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,11 @@ export function ChatThread({ session, flows }: { session: ChatSession; flows: As
   const follow = () => {
     stick.current = true;
   };
+  const start = (flow: AssistantFlow) => {
+    follow();
+    session.startFlow(flow);
+  };
+  const empty = state.items.length === 0 && !state.running;
 
   return (
     <>
@@ -53,14 +59,8 @@ export function ChatThread({ session, flows }: { session: ChatSession; flows: As
         }}
       >
         <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-5 py-6">
-          {state.items.length === 0 && !state.running ? (
-            <Starters
-              flows={flows}
-              onStart={(flow) => {
-                follow();
-                session.startFlow(flow);
-              }}
-            />
+          {empty ? (
+            <Starters flows={flows} onStart={start} />
           ) : (
             <ol role="log" aria-label="Conversation" aria-busy={state.running} className="flex flex-col gap-5">
               {state.items.map((item) => (
@@ -80,7 +80,17 @@ export function ChatThread({ session, flows }: { session: ChatSession; flows: As
           </p>
         </div>
       </div>
-      <Composer session={session} running={state.running} draft={state.draft} onSend={follow} />
+      <Composer
+        session={session}
+        running={state.running}
+        draft={state.draft}
+        onSend={follow}
+        // In a conversation the flows stay one tap away (after the
+        // interview, "Generate options" is the natural next step); an
+        // empty one has the large starters above instead.
+        flows={empty ? [] : flows}
+        onStart={start}
+      />
     </>
   );
 }
@@ -172,13 +182,21 @@ function Composer({
   running,
   draft,
   onSend,
+  flows,
+  onStart,
 }: {
   session: ChatSession;
   running: boolean;
   draft: string;
   onSend: () => void;
+  /** The flows to offer as quiet actions above the box (none for an empty thread). */
+  flows: AssistantFlow[];
+  onStart: (flow: AssistantFlow) => void;
 }) {
   const id = useId();
+  // Toasts sit above the message box, never over it.
+  const [form, setForm] = useState<HTMLFormElement | null>(null);
+  useKeepClearOfToasts(form);
   const send = () => {
     if (session.send(draft)) onSend();
   };
@@ -195,9 +213,36 @@ function Composer({
 
   return (
     <form
+      ref={setForm}
       onSubmit={submit}
-      className="shrink-0 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className={cn(
+        "shrink-0 border-t bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        flows.length > 0 ? "pt-1" : "pt-3",
+      )}
     >
+      {flows.length > 0 ? (
+        // Hidden, not removed, while a run goes (one run at a time), so the
+        // message box does not jump when it starts or ends.
+        <div
+          role="group"
+          aria-label="Start a flow"
+          aria-hidden={running || undefined}
+          className={cn("mx-auto flex h-11 w-full max-w-xl items-center gap-1", running && "invisible")}
+        >
+          {flows.map((flow) => (
+            <Button
+              key={flow.name}
+              type="button"
+              variant="ghost"
+              className="h-11 px-2.5 text-sm font-normal text-muted-foreground first:-ml-1"
+              title={flow.description}
+              onClick={() => onStart(flow)}
+            >
+              {flow.title}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <div className="mx-auto flex w-full max-w-xl items-end gap-2">
         <label htmlFor={id} className="sr-only">
           Message

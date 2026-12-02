@@ -17,8 +17,8 @@ import { UK_DEMO_ITINERARIES, ukDemoScript } from "./uk-demo-script.js";
 const fixture = loadGeoFixture();
 let t: TestServices;
 let tripId: string;
-const provider = new ScriptedProvider(ukDemoScript);
-const history: AgentMessage[] = [];
+const mainProvider = new ScriptedProvider(ukDemoScript);
+const mainHistory: AgentMessage[] = [];
 
 beforeAll(async () => {
   t = await createTestServices({
@@ -33,10 +33,17 @@ afterAll(async () => {
   await t?.cleanup();
 });
 
-/** One user message through the loop; the conversation carries on. */
-async function say(content: string) {
+interface Conversation {
+  tripId: string;
+  history: AgentMessage[];
+  provider: ScriptedProvider;
+}
+
+/** One user message through the loop; the conversation (by default the main one) carries on. */
+async function say(content: string, conversation?: Conversation) {
+  const { tripId: trip, history, provider } = conversation ?? { tripId, history: mainHistory, provider: mainProvider };
   history.push({ role: "user", content });
-  const { system, tail } = assistantPrompt({ today: "2026-12-02", trip: { id: tripId, title: "UK summer" } });
+  const { system, tail } = assistantPrompt({ today: "2026-12-02", trip: { id: trip, title: "UK summer" } });
   const events: AssistantEvent[] = [];
   for await (const event of runAssistant({ provider, services: t.services }, { system, systemTail: tail, history: [...history] })) {
     events.push(event);
@@ -114,7 +121,7 @@ describe("ukDemoScript through runAssistant", () => {
     ]);
     expect(events.filter((e) => e.type === "change")).toHaveLength(4);
     // No tool result was cut short: the script reads them whole.
-    const toolMessages = history.filter((m) => m.role === "tool");
+    const toolMessages = mainHistory.filter((m) => m.role === "tool");
     expect(toolMessages.some((m) => m.content.startsWith('{"truncated"'))).toBe(false);
 
     const itineraries = await t.services.itineraries.list(tripId, "full");
@@ -150,7 +157,42 @@ describe("ukDemoScript through runAssistant", () => {
   });
 
   it("is deterministic: the same conversation gives the same turns", () => {
-    const request = provider.requests[3]!;
+    const request = mainProvider.requests[3]!;
     expect(ukDemoScript(request)).toEqual(ukDemoScript(request));
+  });
+});
+
+describe("ukDemoScript after the brief interview", () => {
+  /** A new trip and conversation, through the interview up to the offer to generate options. */
+  async function interviewed(): Promise<Conversation> {
+    const trip = (await t.services.trips.create({ kind: "person", label: "Test" }, { title: "UK summer" })).trip.id;
+    const conversation = { tripId: trip, history: [], provider: new ScriptedProvider(ukDemoScript) };
+    await say(flowMessage("brief_interview", trip), conversation);
+    await say("Two or three nights.", conversation);
+    await say("Four hours.", conversation);
+    const offer = await say("Bath.", conversation);
+    expect(offer.text).toMatch(/Shall I generate a few itinerary options\?$/);
+    return conversation;
+  }
+
+  it.each(["Yes please", "yes", "Sure, go ahead.", "Generate options"])('takes "%s" as yes: it generates the options', async (reply) => {
+    const conversation = await interviewed();
+    const { calls, text } = await say(reply, conversation);
+    expect(calls).toEqual([
+      "get_trip",
+      ...Array<string>(4).fill("create_itinerary"),
+      ...Array<string>(4).fill("get_itinerary"),
+    ]);
+    expect(text).toMatch(/Here are 4 options/);
+    expect(await t.services.itineraries.list(conversation.tripId, "compact")).toHaveLength(4);
+  });
+
+  it("does nothing for any other reply, and a later yes is not taken as one", async () => {
+    const conversation = await interviewed();
+    const no = await say("No, not yet.", conversation);
+    expect(no.calls).toEqual([]);
+    const late = await say("Yes", conversation);
+    expect(late.calls).toEqual([]);
+    expect(await t.services.itineraries.list(conversation.tripId, "compact")).toHaveLength(0);
   });
 });

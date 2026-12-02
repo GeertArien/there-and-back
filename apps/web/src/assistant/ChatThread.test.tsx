@@ -94,6 +94,30 @@ describe("the chat thread", () => {
     expect(buttons()).toContain("Send");
   });
 
+  it("keeps the flows as quiet actions above the box in a conversation, hidden while a run goes", () => {
+    const actions = () => container.querySelector('[role="group"][aria-label="Start a flow"]');
+    // An empty thread has the large starters, and no second set.
+    expect(actions()).toBeNull();
+    expect(buttons().filter((b) => b === "Generate options")).toHaveLength(1);
+
+    act(() => button("Brief interview").click());
+    expect(actions()!.getAttribute("aria-hidden")).toBe("true");
+    push({ type: "text", delta: "Saved. Shall I generate a few itinerary options?" });
+    push({ type: "done", reason: "end" });
+    finish();
+
+    // The large starters are gone; the compact actions remain, one each.
+    expect(actions()!.getAttribute("aria-hidden")).toBeNull();
+    expect([...actions()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Brief interview", "Generate options"]);
+    expect(buttons().filter((b) => b === "Generate options")).toHaveLength(1);
+    // Above the message box, in the same form.
+    expect(actions()!.closest("form")).toBe(box().closest("form"));
+
+    act(() => button("Generate options").click());
+    expect(requests).toEqual([{ flow: "brief_interview" }, { flow: "generate_options" }]);
+    expect(actions()!.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("Enter sends from a keyboard, Shift+Enter does not", () => {
     type("Hello there");
     act(() => {
