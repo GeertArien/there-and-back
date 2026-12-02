@@ -241,3 +241,41 @@ export async function deleteConversation(conversationId: string): Promise<void> 
   const response = await apiFetch(`/chat/${seg(conversationId)}`, { method: "DELETE" });
   if (!response.ok && response.status !== 404) throw await errorFrom(response);
 }
+
+// --- Stops, ideas and places ---------------------------------------------------
+
+// Imports are hoisted; this one sits with the functions that use it.
+import type { AddIdeaResult, IdeaInput, IdeaPatch, MoveStopResult, PlaceMatch, StopInput, StopPatch } from "@/lib/stop-types";
+
+/** add_stop: appended unless a position is given. */
+export const addStop = (itineraryId: string, input: StopInput) =>
+  call<ItineraryMutationResult>("POST", `/itineraries/${seg(itineraryId)}/stops`, { body: input });
+
+/** update_stop: a new placeName without lat and lon is looked up again on the server. */
+export const updateStop = (stopId: string, patch: StopPatch) =>
+  call<ItineraryMutationResult>("PATCH", `/stops/${seg(stopId)}`, { body: patch });
+
+/** move_stop: position is 0-based in the target; without toItineraryId it stays in its itinerary. */
+export const moveStop = (stopId: string, input: { toItineraryId?: string; position: number }) =>
+  call<MoveStopResult>("POST", `/stops/${seg(stopId)}/move`, { body: input });
+
+/** remove_stop */
+export const removeStop = (stopId: string) => call<ItineraryMutationResult>("DELETE", `/stops/${seg(stopId)}`);
+
+/** add_idea */
+export const addIdea = (stopId: string, input: IdeaInput) =>
+  call<AddIdeaResult>("POST", `/stops/${seg(stopId)}/ideas`, { body: input });
+
+/** update_idea */
+export const updateIdea = (ideaId: string, patch: IdeaPatch) =>
+  call<ItineraryMutationResult>("PATCH", `/ideas/${seg(ideaId)}`, { body: patch });
+
+/** remove_idea */
+export const removeIdea = (ideaId: string) => call<ItineraryMutationResult>("DELETE", `/ideas/${seg(ideaId)}`);
+
+/** find_place: matches, best first; empty when nothing matches. */
+export const findPlace = (query: string, options: { country?: string; limit?: number; signal?: AbortSignal } = {}) =>
+  call<{ places: PlaceMatch[] }>("GET", "/places", {
+    query: { query, country: options.country, limit: options.limit },
+    signal: options.signal,
+  }).then((r) => r.places);

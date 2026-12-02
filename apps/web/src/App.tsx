@@ -8,6 +8,8 @@ import { BriefSection } from "@/screens/route/BriefSection";
 import { CompareSection } from "@/screens/route/CompareSection";
 import { MixSection } from "@/screens/route/MixSection";
 import { RouteView } from "@/screens/route/RouteView";
+import { BookAheadScreen } from "@/screens/stop/BookAheadScreen";
+import { StopScreen } from "@/screens/stop/StopScreen";
 
 /**
  * The screens. Every view of a trip lives under /trips/:tripId/<view>, and
@@ -28,6 +30,8 @@ export function App() {
             <Route path="compare" element={<CompareSection />} />
             <Route path="mix" element={<MixSection />} />
           </Route>
+          <Route path="route/stops/:stopId" element={<StopScreen />} />
+          <Route path="route/itineraries/:itineraryId/book-ahead" element={<BookAheadScreen />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

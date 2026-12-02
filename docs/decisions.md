@@ -353,3 +353,14 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     program `zod-to-json-schema`), which neither declared: the built server
     and stdio program failed to start, and so would the image. Both now list
     them, at core's versions; no new package entered the lockfile.
+32. **Mix layout.** Itineraries are side-by-side columns in a strip that
+    scrolls sideways and snaps; each column takes about 80% of a phone's width
+    so the next one peeks in. Only a stop's handle starts a drag, so swiping
+    elsewhere scrolls. Every move also exists in the stop's menu.
+33. **Nights stepper.** Taps are collected for a moment and sent as one
+    change, so three taps are one undoable change, not three.
+34. **Removing an idea asks no confirmation**; the notice offers Undo.
+35. **The assistant button is always shown.** Without an AI provider the
+    panel says in one sentence that the assistant is not set up.
+36. **Chats are kept in the browser tab only** (session storage) and in
+    server memory; nothing about a conversation is stored in the database.
