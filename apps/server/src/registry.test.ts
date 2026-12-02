@@ -227,6 +227,8 @@ function emptySchemas(value: unknown, path: string, out: string[]): string[] {
   return out;
 }
 
+const NON_TOOL_OPERATIONS = ["trip_events", "assistant_status", "chat", "delete_conversation"];
+
 describe("the OpenAPI document of the real registry", () => {
   let app: FastifyInstance;
   let doc: { paths: Record<string, Record<string, Record<string, unknown>>> };
@@ -248,10 +250,22 @@ describe("the OpenAPI document of the real registry", () => {
     );
   const operation = (id: string) => operations().find((o) => o.op.operationId === id)!.op;
 
-  it("lists all 21 tools, one operation each", () => {
+  it("lists all 22 tools, one operation each", () => {
     const ids = operations().map((o) => o.op.operationId).filter(Boolean);
-    expect(TOOLS).toHaveLength(21);
-    expect(ids.sort()).toEqual(TOOLS.map((t) => t.name).sort());
+    // 21 from stage 1, plus web_search (stage 2).
+    expect(TOOLS).toHaveLength(22);
+    expect(ids).toContain("web_search");
+    // Plus the live and assistant routes, which are not tools.
+    expect(ids.sort()).toEqual([...TOOLS.map((t) => t.name), ...NON_TOOL_OPERATIONS].sort());
+  });
+
+  it("documents the assistant endpoints and mentions both streams", () => {
+    expect(doc.paths["/api/assistant"]!.get).toMatchObject({ operationId: "assistant_status" });
+    expect(doc.paths["/api/chat/{conversationId}"]!.delete).toMatchObject({ operationId: "delete_conversation" });
+    const chat = doc.paths["/api/trips/{tripId}/chat"]!.post!;
+    expect(chat.description).toMatch(/text\/event-stream/);
+    expect(chat.requestBody).toBeDefined();
+    expect(doc.paths["/api/events"]!.get!.description).toMatch(/text\/event-stream/);
   });
 
   it("has no empty property schemas", () => {
