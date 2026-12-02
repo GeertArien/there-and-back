@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { LiveConnection, backoffDelay, liveHandler, myActorLabel, reactTo, toLiveEvent, type LiveEvent } from "./live";
+import { LiveConnection, backoffDelay, liveHandler, muteLiveNotices, myActorLabel, reactTo, toLiveEvent, type LiveEvent } from "./live";
 import { queryKeys } from "./queries/keys";
 import { settingsStore } from "./stores/settings";
 import { toast } from "./stores/toast";
@@ -100,6 +100,19 @@ describe("liveHandler: invalidation through the query client", () => {
     await idle();
     expect(fetched).toHaveLength(3);
     stops.forEach((s) => s());
+  });
+
+  it("keeps a muted notice quiet (the chat already lists it), and still refetches", async () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const info = vi.spyOn(toast, "info");
+    const unmute = muteLiveNotices((e) => e.type === "change" && e.actor.kind === "ai");
+    liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }), false);
+    expect(info).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalled();
+    unmute();
+    liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }), false);
+    expect(info).toHaveBeenCalledWith('Chose "Slow North"');
   });
 });
 

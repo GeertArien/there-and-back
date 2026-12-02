@@ -47,3 +47,36 @@ export function parseSse(buffer: string): { messages: SseMessage[]; rest: string
   }
   return { messages, rest: text.slice(end + 2) + hold };
 }
+
+/**
+ * Reads a whole SSE body and hands on each message as it completes. Resolves
+ * when the body ends (an unfinished last message is dropped); rejects when a
+ * read fails, e.g. the connection dropped. For streams that end on their own,
+ * such as the assistant's answer; the live stream keeps its own loop because
+ * it also watches for silence. Aborting `signal` cancels the body, so a
+ * pending read ends whatever the fetch implementation does with the abort.
+ */
+export async function readSse(
+  body: ReadableStream<Uint8Array>,
+  onMessage: (message: SseMessage) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const reader = body.getReader();
+  const hangUp = () => void reader.cancel().catch(() => {});
+  if (signal?.aborted) hangUp();
+  signal?.addEventListener("abort", hangUp, { once: true });
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      const parsed = parseSse(buffer + decoder.decode(value, { stream: true }));
+      buffer = parsed.rest;
+      for (const message of parsed.messages) onMessage(message);
+    }
+  } finally {
+    signal?.removeEventListener("abort", hangUp);
+    reader.releaseLock();
+  }
+}

@@ -221,12 +221,26 @@ export class LiveConnection {
   }
 }
 
+const mutes = new Set<(event: LiveEvent) => boolean>();
+
+/**
+ * Keeps the notice of matching events quiet (they still refetch), for a
+ * part of the page that already shows them: the assistant's chat lists the
+ * changes it makes. Returns the function that ends the mute.
+ */
+export function muteLiveNotices(test: (event: LiveEvent) => boolean): () => void {
+  mutes.add(test);
+  return () => {
+    mutes.delete(test);
+  };
+}
+
 /** The handler the page uses: refetch, and the quiet notice for someone else's change. */
 export function liveHandler(client: QueryClient, tripId: string) {
   return (event: LiveEvent, reconnected: boolean) => {
     const { invalidate, notice } = reactTo(event, { tripId, myName: settingsStore.state.name, reconnected });
     if (invalidate) void invalidateTrip(client, tripId);
-    if (notice) toast.info(notice);
+    if (notice && ![...mutes].some((muted) => muted(event))) toast.info(notice);
   };
 }
 
