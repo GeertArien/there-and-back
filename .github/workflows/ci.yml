@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    # A healthy run takes a few minutes; a stuck step should not hold the runner.
+    timeout-minutes: 15
     env:
       # Migrations and generation need a value; CI uses a throwaway SQLite file.
       DATABASE_URL: "file:./ci.db"
@@ -56,6 +58,7 @@ jobs:
   # before the release workflow publishes from main.
   docker-image:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
