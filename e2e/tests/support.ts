@@ -37,6 +37,18 @@ export async function guardNetwork(context: BrowserContext): Promise<void> {
   );
 }
 
+/**
+ * `E2E_CPU_THROTTLE=4` runs every page on a CPU four times slower (Chrome's
+ * own throttling), to shake out tests that only pass on a fast machine.
+ */
+const CPU_THROTTLE = Number(process.env.E2E_CPU_THROTTLE ?? 1);
+
+async function throttle(page: Page): Promise<void> {
+  if (CPU_THROTTLE <= 1) return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
+}
+
 /** Saves a name (and the token) in the page's storage before the app starts: no first-run sheet. */
 export async function signIn(context: BrowserContext, name: string): Promise<void> {
   await context.addInitScript(
@@ -61,7 +73,9 @@ export async function newPerson(browser: Browser, name: string): Promise<{ conte
   });
   await guardNetwork(context);
   await signIn(context, name);
-  return { context, page: await context.newPage() };
+  const page = await context.newPage();
+  await throttle(page);
+  return { context, page };
 }
 
 // --- The REST API ---------------------------------------------------------------
@@ -181,6 +195,10 @@ export const test = base.extend<{ noOutsideRequests: void }>({
   context: async ({ context }, use) => {
     await guardNetwork(context);
     await use(context);
+  },
+  page: async ({ page }, use) => {
+    await throttle(page);
+    await use(page);
   },
   // Every test, also those with their own contexts (newPerson): nothing left the test server.
   noOutsideRequests: [
