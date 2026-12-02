@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { placeNotFoundMessage } from "@there-and-back/core";
 import { ApiError } from "@/lib/api";
 import { itinerary, stop } from "@/lib/testing/fixtures";
 import { groupBookAhead, linkHost } from "./ideas";
-import { fieldError, lookupResult, placeNotFound } from "./places";
+import { fieldError, lookupResult, notFoundText, placeNotFound } from "./places";
 import { backTarget } from "./stop-paths";
 
 describe("link host display", () => {
@@ -55,6 +56,10 @@ describe("place lookups", () => {
     expect(lookupResult(york)).toEqual({ kind: "found", place: york[0] });
     const whitby = [place("Whitby, North Yorkshire", 54.486, -0.613), place("Whitby, Yorkshire", 54.484, -0.614), place("Whitby, Cheshire", 53.273, -2.905)];
     expect(lookupResult(whitby)).toEqual({ kind: "choose", places: [whitby[0], whitby[2]] });
+  });
+
+  it("says a place was not found in the same words as the server's first sentence", () => {
+    expect(placeNotFoundMessage("St Ive").startsWith(`${notFoundText("St Ive")} `)).toBe(true);
   });
 
   it("reads a place the server could not find, and a field's own message from zod's issues", () => {

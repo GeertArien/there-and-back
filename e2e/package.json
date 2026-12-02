@@ -1,0 +1,16 @@
+{
+  "name": "@there-and-back/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests (Playwright) against the built server, with the scripted assistant and the fixture providers. Run `pnpm build` first, then `pnpm e2e` from the root.",
+  "scripts": {
+    "e2e": "node scripts/run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.19.20",
+    "typescript": "^5.6.3"
+  }
+}

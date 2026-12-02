@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, errorMessage } from "@/lib/api";
 import { briefPatch, formValues, type BriefField, type BriefFormValues } from "@/lib/brief-form";
+import { notFoundText } from "@/lib/places";
 import type { BriefPatch, TripView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,7 @@ export function BriefForm({
   const originError =
     problems.originCountry ??
     (missingPlace !== null && triedOrigin === values.originName
-      ? `Could not find "${missingPlace}". Try another spelling or a nearby town, or add the country.`
+      ? notFoundText(missingPlace)
       : undefined);
   const otherError = error && missingPlace === null ? errorMessage(error) : null;
 

@@ -1,14 +1,26 @@
+import { useEffect, useId } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/stores/store";
 import { toast } from "@/lib/stores/toast";
 
-/** Quiet one-line notices, bottom-centre, above the phone's home indicator. */
+/** Space between the toasts and whatever they keep clear of. */
+const GAP_PX = 8;
+
+/**
+ * Quiet one-line notices, bottom-centre, above the phone's home indicator,
+ * at most three. While the assistant's message box or a bottom sheet is
+ * open, they sit just above it instead of over it (useKeepClearOfToasts).
+ */
 export function Toaster() {
-  const { items } = useStore(toast);
+  const { items, clearance } = useStore(toast);
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4",
+        clearance === 0 && "pb-[max(1rem,env(safe-area-inset-bottom))]",
+      )}
+      style={clearance > 0 ? { paddingBottom: clearance + GAP_PX } : undefined}
       aria-live="polite"
       aria-atomic="false"
     >
@@ -48,4 +60,45 @@ export function Toaster() {
       ))}
     </div>
   );
+}
+
+/**
+ * How much of the bottom of the visible screen `el` covers: from its top
+ * edge down, when it reaches the bottom (a sheet, the message box); 0 for
+ * anything that does not (a centred dialog).
+ */
+export function bottomCover(rect: { top: number; bottom: number }, viewportBottom: number): number {
+  return rect.bottom >= viewportBottom - 2 ? Math.max(0, viewportBottom - rect.top) : 0;
+}
+
+/**
+ * Keeps toasts clear of `el` while it is on screen: for things at the
+ * bottom of the screen that a toast must not cover, such as the assistant's
+ * message box or a sheet's action. Follows its size, the on-screen
+ * keyboard, and the end of its opening animation. Takes the element itself
+ * (from a callback ref), since dialogs mount their content only when open.
+ */
+export function useKeepClearOfToasts(el: HTMLElement | null): void {
+  const key = useId();
+  useEffect(() => {
+    if (!el) return;
+    const viewport = window.visualViewport;
+    const measure = () => {
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      toast.keepClear(key, bottomCover(el.getBoundingClientRect(), bottom));
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    el.addEventListener("animationend", measure);
+    viewport?.addEventListener("resize", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      el.removeEventListener("animationend", measure);
+      viewport?.removeEventListener("resize", measure);
+      window.removeEventListener("resize", measure);
+      toast.release(key);
+    };
+  }, [el, key]);
 }

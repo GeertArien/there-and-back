@@ -34,3 +34,7 @@ coverage/
 
 # Agent worktrees (local only)
 .claude/worktrees/
+
+# Browser tests (Playwright)
+e2e/test-results/
+e2e/playwright-report/

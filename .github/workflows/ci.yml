@@ -53,6 +53,53 @@ jobs:
       - name: Test
         run: pnpm test
 
+  # The browser tests (e2e/): the built server with the scripted assistant and
+  # the fixture providers, driven by Playwright in Chromium at phone size.
+  # No network beyond installing; map tiles are answered locally.
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Only for prisma generate; the tests start the server on a fresh
+      # temporary database of their own.
+      DATABASE_URL: "file:./ci.db"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Chromium
+        run: pnpm --filter @there-and-back/e2e exec playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: pnpm e2e
+
+      # The HTML report, and a trace and screenshot of every failed test.
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+
   # Build the production image and check it starts: migrations apply on boot
   # and /api/health answers. Catches Dockerfile and runtime breakage on PRs,
   # before the release workflow publishes from main.
