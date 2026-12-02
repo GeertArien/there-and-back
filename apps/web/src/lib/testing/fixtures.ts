@@ -1,0 +1,74 @@
+// Small API shapes for tests, in the server's format.
+import type { ItineraryView, StopView, TripDetail } from "@/lib/types";
+
+export function trip(extra: Partial<TripDetail> = {}): TripDetail {
+  return {
+    id: "t1",
+    title: "UK summer",
+    brief: "Slow, green, a few old towns.",
+    startDate: "2027-07-03",
+    origin: { name: "Antwerp", lat: 51.22, lon: 4.4 },
+    transportMode: "car",
+    totalNights: 5,
+    maxDriveHoursPerLeg: 4,
+    paceRules: "At least 2 nights per stop.",
+    interests: ["coast walks", "castles"],
+    constraints: ["no ferries at night"],
+    createdAt: "2026-11-01T10:00:00.000Z",
+    updatedAt: "2026-11-01T10:00:00.000Z",
+    itineraries: [],
+    ...extra,
+  };
+}
+
+export function stop(id: string, placeName: string, nights: number, extra: Partial<StopView> = {}): StopView {
+  return {
+    id,
+    itineraryId: "i1",
+    placeName,
+    lat: 51.28,
+    lon: 1.08,
+    nights,
+    position: 0,
+    reason: "",
+    arrivalDate: null,
+    departureDate: null,
+    ideas: [],
+    ...extra,
+  };
+}
+
+/** Antwerp → Canterbury (2) → Bath (3) → Antwerp, dated from 3 July 2027. */
+export function itinerary(extra: Partial<ItineraryView> = {}): ItineraryView {
+  const stops = [
+    stop("s1", "Canterbury", 2, { lat: 51.28, lon: 1.08, arrivalDate: "2027-07-03", departureDate: "2027-07-05" }),
+    stop("s2", "Bath", 3, { lat: 51.38, lon: -2.36, position: 1, arrivalDate: "2027-07-05", departureDate: "2027-07-08" }),
+  ];
+  return {
+    id: "i1",
+    tripId: "t1",
+    name: "Slow South",
+    theme: "Cathedral towns and hot springs.",
+    chosen: false,
+    copiedFromId: null,
+    createdBy: "ai",
+    position: 0,
+    createdAt: "2026-11-01T10:00:00.000Z",
+    stops,
+    summary: {
+      totalNights: 5,
+      endDate: "2027-07-08",
+      legs: [
+        { index: 0, fromStopId: null, toStopId: "s1", fromName: "Antwerp", toName: "Canterbury", distanceKm: 250.4, durationMinutes: 200, geometry: "_p~iF~ps|U_ulLnnqC" },
+        { index: 1, fromStopId: "s1", toStopId: "s2", fromName: "Canterbury", toName: "Bath", distanceKm: 300, durationMinutes: 250, geometry: null },
+        { index: 2, fromStopId: "s2", toStopId: null, fromName: "Bath", toName: "Antwerp", distanceKm: 540, durationMinutes: 420, geometry: null },
+      ],
+      totalDistanceKm: 1090.4,
+      totalDurationMinutes: 870,
+      longestLeg: { index: 2, durationMinutes: 420 },
+      bookAhead: [],
+    },
+    violations: [],
+    ...extra,
+  };
+}

@@ -1,0 +1,80 @@
+import { Link, NavLink, Outlet, useParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, Settings } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { AssistantSlot } from "@/components/AssistantSlot";
+import { LoadState } from "@/components/LoadState";
+import { ApiError } from "@/lib/api";
+import { useLiveUpdates } from "@/lib/live";
+import { tripQuery } from "@/lib/queries/trips";
+import { settingsStore } from "@/lib/stores/settings";
+import { cn } from "@/lib/utils";
+import { VIEWS, tripPath } from "@/lib/views";
+
+/**
+ * Every page of one trip: the header (back to the trips, the title, the
+ * assistant's slot, settings), the view switcher, and the view below. Keeps
+ * the trip live while shown (lib/live.ts).
+ */
+export function TripShell() {
+  const { tripId = "" } = useParams();
+  useLiveUpdates(tripId);
+  const trip = useQuery(tripQuery(tripId));
+
+  const missing = trip.error instanceof ApiError && trip.error.code === "not_found";
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-30 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
+          <Link to="/trips" aria-label="All trips" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "text-muted-foreground")}>
+            <ChevronLeft className="size-5" />
+          </Link>
+          <h1 className="min-w-0 flex-1 truncate font-display text-xl">{trip.data?.title ?? ""}</h1>
+          <AssistantSlot tripId={tripId} />
+          <Button variant="ghost" size="icon" aria-label="Settings" className="text-muted-foreground" onClick={() => settingsStore.openSheet()}>
+            <Settings className="size-5" />
+          </Button>
+        </div>
+        <ViewSwitcher tripId={tripId} />
+      </header>
+
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-5 pb-24">
+        {missing ? (
+          <div className="flex flex-col items-start gap-3 py-10">
+            <p>This trip does not exist (any more).</p>
+            <Link to="/trips" className={buttonVariants({ variant: "outline" })}>
+              All trips
+            </Link>
+          </div>
+        ) : trip.data ? (
+          <Outlet />
+        ) : (
+          <LoadState query={trip} what="the trip" />
+        )}
+      </main>
+    </div>
+  );
+}
+
+/** The trip's views (lib/views.ts); one entry for now, Route. */
+function ViewSwitcher({ tripId }: { tripId: string }) {
+  return (
+    <nav aria-label="Views" className="mx-auto flex w-full max-w-xl gap-6 px-5">
+      {VIEWS.map((view) => (
+        <NavLink
+          key={view.path}
+          to={tripPath(tripId, view.path)}
+          className={({ isActive }) =>
+            cn(
+              "-mb-px flex h-11 items-center border-b-2 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isActive ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+            )
+          }
+        >
+          {view.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

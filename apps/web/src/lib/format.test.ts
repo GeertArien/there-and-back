@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { distanceKm, duration, hours, nights, parsePlainDate, shortDate } from "./format";
+
+describe("formatting", () => {
+  it("pluralises nights", () => {
+    expect(nights(1)).toBe("1 night");
+    expect(nights(0)).toBe("0 nights");
+    expect(nights(21)).toBe("21 nights");
+  });
+
+  it("rounds distances to whole kilometres", () => {
+    expect(distanceKm(250.4)).toBe("250 km");
+    expect(distanceKm(1240.6)).toBe("1,241 km");
+    expect(distanceKm(null)).toBe("–");
+  });
+
+  it('writes durations as "3 h 40"', () => {
+    expect(duration(220)).toBe("3 h 40");
+    expect(duration(185)).toBe("3 h 05");
+    expect(duration(180)).toBe("3 h");
+    expect(duration(45)).toBe("45 min");
+    expect(duration(59.6)).toBe("1 h");
+    expect(duration(null)).toBe("–");
+    expect(hours(3.5)).toBe("3 h 30");
+  });
+
+  it("shows plain dates as short dates on the same day in every time zone", () => {
+    expect(shortDate("2027-07-03", { locale: "en-GB" })).toBe("Sat 3 Jul");
+    expect(shortDate("2027-07-03", { locale: "en-GB", year: true })).toBe("Sat, 3 Jul 2027");
+    expect(shortDate("not a date")).toBe("not a date");
+  });
+
+  it("reads only real plain dates", () => {
+    expect(parsePlainDate("2027-02-29")).toBeNull();
+    expect(parsePlainDate("2028-02-29")?.toISOString()).toBe("2028-02-29T00:00:00.000Z");
+  });
+});
