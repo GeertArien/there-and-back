@@ -1,0 +1,12 @@
+import { changeTools } from "./change-tools.js";
+import { itineraryTools } from "./itinerary-tools.js";
+import { stopTools } from "./stop-tools.js";
+import { tripTools } from "./trip-tools.js";
+import type { ToolDef } from "./types.js";
+
+/**
+ * The tool registry: the whole API surface. REST registers one route per
+ * entry from `rest`, MCP one tool per entry, and the in-app assistant hands
+ * the same entries to the model. `web_search` joins in stage 2.
+ */
+export const TOOLS: ToolDef[] = [...tripTools, ...itineraryTools, ...stopTools, ...changeTools];

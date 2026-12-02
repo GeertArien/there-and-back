@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { GeoUnavailableError } from "../geo/types.js";
+import type { Services } from "../services/types.js";
 import { runTool, ToolError, type ToolContext, type ToolDef } from "./types.js";
 
-const ctx: ToolContext = { services: {}, actor: { kind: "person", label: "Test" } };
+// These tests never reach a service.
+const ctx: ToolContext = { services: {} as Services, actor: { kind: "person", label: "Test" } };
 
 function tool(run: ToolDef["run"]): ToolDef {
   return {

@@ -2,3 +2,13 @@ export { prisma, type PrismaClient } from "./db/client.js";
 export * from "./geo/types.js";
 export * from "./tools/types.js";
 export type { Services } from "./services/types.js";
+
+// Core domain: services, the tool registry and the flows.
+export { createServices, type CreateServicesOptions } from "./services/create-services.js";
+export * from "./services/events.js";
+export * from "./services/validation.js";
+export type { ItineraryView, ItinerarySummary, StopView, IdeaView, ViewOptions } from "./services/itinerary-view.js";
+export type { TripView, TripDetail, TripListItem, ItineraryCompact, BriefInput } from "./services/trip-service.js";
+export type { ChangeView, UndoOutcome } from "./services/change-log.js";
+export { TOOLS } from "./tools/index.js";
+export { FLOWS, type Flow } from "./flows/index.js";
