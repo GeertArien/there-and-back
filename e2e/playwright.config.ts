@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { BASE_URL, PORT, TOKEN } from "./env";
+import { BASE_URL, FAKE_AI_KEY, FAKE_AI_PORT, PORT, TOKEN } from "./env";
 
 // Browser tests against the built app, as it runs in the container: the
 // server from apps/server/dist serving apps/web/dist, with the scripted
@@ -54,6 +54,9 @@ export default defineConfig({
       ROUTING_PROVIDER: "fixture",
       GEOCODING_PROVIDER: "fixture",
       SEARCH_PROVIDER: "fixture",
+      // The fake endpoint the Settings → AI test talks to (scripts/start-server.ts).
+      E2E_FAKE_AI_PORT: String(FAKE_AI_PORT),
+      E2E_FAKE_AI_KEY: FAKE_AI_KEY,
     },
   },
 });
