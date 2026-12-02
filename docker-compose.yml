@@ -9,6 +9,9 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         GIT_TAG: "${GIT_TAG:-}"
     image: there-and-back:latest
+    # A fixed name, so an MCP client can start the stdio program with
+    # `docker exec -i there-and-back node packages/mcp/dist/index.js`.
+    container_name: there-and-back
     ports:
       - "3000:3000"
     environment:
@@ -20,6 +23,19 @@ services:
       # Set this (in your shell or a .env file next to this one) to require a
       # bearer token. Left empty, the API is open: only do that on your own machine.
       API_AUTH_TOKEN: "${API_AUTH_TOKEN:-}"
+      # Routing (drive/cycle legs) and geocoding (place names). Empty: with
+      # ORS_API_KEY set both use openrouteservice, without it neither works
+      # and legs report "routing unavailable". See .env.example for the rest.
+      # openrouteservice | osrm | fixture | none
+      ROUTING_PROVIDER: "${ROUTING_PROVIDER:-}"
+      # openrouteservice | nominatim | fixture | none
+      GEOCODING_PROVIDER: "${GEOCODING_PROVIDER:-}"
+      # The openrouteservice API key (free at openrouteservice.org).
+      ORS_API_KEY: "${ORS_API_KEY:-}"
+      # For ROUTING_PROVIDER=osrm, e.g. http://osrm:5000 for your own OSRM.
+      OSRM_BASE_URL: "${OSRM_BASE_URL:-}"
+      # For GEOCODING_PROVIDER=nominatim; empty means the public server.
+      NOMINATIM_BASE_URL: "${NOMINATIM_BASE_URL:-}"
     volumes:
       - there-and-back-data:/data
     restart: unless-stopped
