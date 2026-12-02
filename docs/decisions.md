@@ -209,9 +209,10 @@ too.
 
 ### Flows
 
-`packages/core/src/flows` defines `brief_interview` and `generate_options`
-once (name, title, description, a `tripId` argument, and the prompt text).
-MCP exposes them as prompts; the in-app chat as starting actions.
+`packages/core/src/flows` defines `brief_interview`, `generate_options` and
+`mix_options` once (name, title, description, a `tripId` argument, and the
+prompt text; `mix_options` also takes an optional `request`). MCP exposes
+them as prompts; the in-app chat as starting actions (decision 42).
 
 ## Decision log
 
@@ -393,3 +394,21 @@ MCP exposes them as prompts; the in-app chat as starting actions.
     for an unknown place is one sentence for people (the web app shows the
     same sentence next to the field) followed by the hint for models to call
     `find_place`; `details.place` names the place.
+42. **Mixing is something the assistant does.** The owner clarified that
+    "mixing" means: the assistant creates a new plan by mixing two existing
+    plans, based on what the people say. So there is a third flow,
+    `mix_options` (optional `request` text; without it the assistant asks one
+    question naming the itineraries), and `create_itinerary` and `add_stop`
+    accept a stop as `{ copyFromStopId, nights?, reason? }` instead of
+    `{ placeName, … }`. A copy is a new stop with a new id; it takes the
+    source's place name, coordinates (no geocoding), nights, reason and ideas
+    (new idea ids, links and bookAhead kept); `nights`/`reason` given replace
+    the source's, `ideas` given come after the copied ones; lat/lon/country
+    are refused with a copy. The source is never touched, and only stops of
+    the same trip can be copied. Both fields are optional in the schema so it
+    stays a plain object for MCP, OpenAPI and the model; the service checks
+    that exactly one is given, with a message that says what to do. The
+    source is read inside the change's transaction. The system prompt names
+    mixing in one line so a plain request works without the flow. The Mix
+    screen stays as the manual editing surface until the owner says
+    otherwise.

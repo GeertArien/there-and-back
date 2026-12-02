@@ -38,9 +38,13 @@ works as long as the chat app on it can use your MCP connection.
       drive is now too long, and offers to fix it.
 - [ ] **Undo.** Say: *"Undo that."* Expect: Keswick is back, with the same
       nights as before.
-- [ ] **Mix.** Say: *"Copy the Wales option and call it Our mix. Move York from
-      the northern option into it after Ludlow."* Expect: the copy exists, York
-      has moved, and you get the new drive times around it.
+- [ ] **Mix.** Start the prompt **Mix options** and say: *"Take the coast from
+      the south coast option and Wales from the Wales option, and call it Our
+      mix."* Expect: one new route built from both, the two originals
+      unchanged, nights that add up to 21, no drive over 4.5 hours, and a short
+      summary of what came from which option, with the routing service's
+      figures. Without what to mix, it first asks one short question naming
+      the options.
 - [ ] **Choose.** Say: *"Mark Our mix as the chosen one."* Then ask *"Which
       option is chosen?"* Expect: only Our mix.
 - [ ] **Dates.** Say: *"We leave on 3 July."* then *"Show me Our mix with
