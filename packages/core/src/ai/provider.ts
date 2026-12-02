@@ -77,3 +77,14 @@ export interface AiProvider {
   /** One model turn, streamed, with tool calling. The agent loop drives the turns. */
   assistantTurn(request: AssistantTurnRequest): AsyncIterable<AssistantTurnEvent>;
 }
+
+/** A failed provider call, with the HTTP status when the provider answered one. */
+export class AiProviderError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = "AiProviderError";
+  }
+}

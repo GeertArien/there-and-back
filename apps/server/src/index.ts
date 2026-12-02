@@ -11,18 +11,21 @@ try {
   wiring = createAppServices();
 } catch (err) {
   // A misconfigured provider (say ROUTING_PROVIDER=osrm without
-  // OSRM_BASE_URL, or AI_PROVIDER=anthropic without AI_API_KEY): the message
-  // names the variable to fix.
+  // OSRM_BASE_URL): the message names the variable to fix.
   console.error((err as Error).message);
   process.exit(1);
 }
 const { geo, ai, search, services } = wiring;
-// Which routing, geocoding, AI and search services are in use (hosts and
-// models, never keys).
+// The AI settings live in the database (Settings → AI). Warnings first: an
+// old AI_* variable that is still set, a missing SECRETS_KEY, saved keys
+// that cannot be used. Then which routing, geocoding, AI and search services
+// are in use (names, hosts and models; never a key or the secret).
+const aiStart = await ai.start();
+for (const line of aiStart.warnings) console.warn(`warning: ${line}`);
 console.log(geo.describe());
-console.log(ai.describe());
+console.log(aiStart.info);
 console.log(search.describe());
-const app = await buildApp({ config, services, ai: ai.provider });
+const app = await buildApp({ config, services, aiSettings: ai });
 
 try {
   await app.listen({ port: config.port, host: config.host });

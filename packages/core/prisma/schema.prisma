@@ -152,3 +152,35 @@ model Change {
 
   @@index([tripId, seq])
 }
+
+// An AI provider for the assistant, added and edited in Settings → AI
+// (decision 42). `apiKey` is the key in its stored form only: encrypted with
+// the server's SECRETS_KEY behind a format marker (`enc1:…`, see
+// src/secrets/box.ts). Never the key itself, and never returned by the API.
+model AiProviderConfig {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  // "anthropic" | "openai-compatible"
+  kind      String
+  // Required for openai-compatible; for anthropic only to go through a proxy.
+  baseUrl   String?
+  apiKey    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assistant AiAssistantSetting[]
+}
+
+// Which provider and model the assistant uses: one row (id "assistant"), or
+// none, which means the assistant is off. clock-compass's AiJobSetting for
+// our only job. Deleting the provider deletes this row with it, so the
+// assistant is off rather than pointing at nothing.
+model AiAssistantSetting {
+  id         String           @id @default("assistant")
+  providerId String
+  provider   AiProviderConfig @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  model      String
+  // A cap per model turn; null means the provider's own default.
+  maxTokens  Int?
+  updatedAt  DateTime         @updatedAt
+}

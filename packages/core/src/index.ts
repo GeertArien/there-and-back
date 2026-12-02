@@ -19,4 +19,37 @@ export * from "./ai/index.js";
 export * from "./search/index.js";
 export * from "./assistant/index.js";
 export { SEARCH_NOTICE } from "./tools/search-tools.js";
+
+// Settings → AI: stored providers with encrypted keys. Not in the tool
+// registry and not in `Services`, so no tool (MCP or the assistant) reaches it.
+export {
+  AiSettingsError,
+  AiSettingsService,
+  type AiSettingsErrorCode,
+  type AiSettingsView,
+  type AssistantInput,
+  type ProbeInput,
+  type ProbeResult,
+  type ProviderInput,
+  type ProviderView,
+} from "./services/ai-settings-service.js";
+export {
+  PrismaAiSettingsRepository,
+  type AiSettingsRepository,
+  type StoredAssistant,
+  type StoredProvider,
+} from "./repositories/ai-settings-repository.js";
+export {
+  SecretsUnavailableError,
+  UNREADABLE_KEY,
+  parseSecretsKey,
+  providerKeyPlace,
+  secretsBox,
+  secretsNotice,
+  type Opened,
+  type SecretsBox,
+  type SecretsKeyState,
+  type Unreadable,
+} from "./secrets/box.js";
+export { secretsReport } from "./secrets/report.js";
 export { placeNotFoundMessage } from "./services/places.js";
