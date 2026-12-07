@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
-import { distanceKm, duration, nights, shortDate } from "@/lib/format";
+import { crossingsNote, distanceKm, duration, nights, shortDate } from "@/lib/format";
 import { routeShape, type OriginPoint } from "@/lib/route-shape";
 import type { ItineraryView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -60,6 +60,9 @@ export function ItineraryCard({
   const hasOrigin = Boolean(origin && origin.lat !== null && origin.lon !== null);
   const longest = summary.longestLeg ? summary.legs[summary.longestLeg.index] : undefined;
   const travel = transportMode === "bicycle" ? "riding" : "driving";
+  // False only when the route is known but its crossings are not.
+  const driving = summary.totalDrivingMinutes !== null || summary.totalDurationMinutes === null;
+  const crossings = crossingsNote(summary.totalCrossingMinutes, summary.crossingsCount);
   const mapLabel = `Map of the route: ${[
     ...(hasOrigin && origin ? [origin.name] : []),
     ...stops.map((s) => s.placeName),
@@ -156,13 +159,19 @@ export function ItineraryCard({
           <p>
             {nights(summary.totalNights)}
             <span className="text-muted-foreground"> · </span>
-            {distanceKm(summary.totalDistanceKm)}
+            {/* Driving without ferries and shuttle trains; while those are
+                unknown, the whole route, said as such. */}
+            {driving ? distanceKm(summary.totalDrivingDistanceKm) : distanceKm(summary.totalDistanceKm)}
             <span className="text-muted-foreground"> · </span>
-            {duration(summary.totalDurationMinutes)} {travel}
+            {driving ? `${duration(summary.totalDrivingMinutes)} ${travel}` : `${duration(summary.totalDurationMinutes)} in total`}
           </p>
+          {crossings ? <p className="text-muted-foreground">{crossings}</p> : null}
           {longest && summary.longestLeg ? (
             <p className="text-muted-foreground">
-              Longest leg: {longest.fromName} to {longest.toName}, {duration(summary.longestLeg.durationMinutes)}
+              Longest leg: {longest.fromName} to {longest.toName},{" "}
+              {summary.longestLeg.drivingMinutes !== null
+                ? `${duration(summary.longestLeg.drivingMinutes)} ${travel}`
+                : duration(summary.longestLeg.durationMinutes)}
             </p>
           ) : null}
         </section>

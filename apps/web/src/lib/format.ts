@@ -23,6 +23,15 @@ export function duration(minutes: number | null | undefined): string {
   return `${h} h ${String(m).padStart(2, "0")}`;
 }
 
+/**
+ * Ferry and shuttle-train time next to the driving figures, e.g. "plus 1 h 30
+ * on 2 crossings"; empty when there are none (or it is not known).
+ */
+export function crossingsNote(minutes: number | null | undefined, count: number | null | undefined): string {
+  if (!count || minutes === null || minutes === undefined || !Number.isFinite(minutes)) return "";
+  return `plus ${duration(minutes)} on ${count === 1 ? "1 crossing" : `${count} crossings`}`;
+}
+
 /** Hours as the brief states them: 4 → "4 h", 3.5 → "3 h 30". */
 export function hours(h: number): string {
   return duration(h * 60);

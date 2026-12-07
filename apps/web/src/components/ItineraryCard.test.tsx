@@ -46,7 +46,41 @@ describe("the itinerary card on Compare", () => {
   it("shows the totals and the longest leg", () => {
     const { text } = render(itinerary());
     expect(text).toContain("5 nights · 1,090 km · 14 h 30 driving");
-    expect(text).toContain("Longest leg: Bath to Antwerp, 7 h");
+    expect(text).toContain("Longest leg: Bath to Antwerp, 7 h driving");
+    expect(text).not.toContain("crossing");
+  });
+
+  it("counts only driving as driving, with the crossings in one quiet line", () => {
+    const it = itinerary();
+    // Antwerp → Canterbury by the tunnel, 35 of its 200 minutes and 58.5 of its 250.4 km.
+    it.summary = {
+      ...it.summary,
+      totalDrivingDistanceKm: 1031.9,
+      totalDrivingMinutes: 835,
+      totalCrossingDistanceKm: 58.5,
+      totalCrossingMinutes: 35,
+      crossingsCount: 1,
+    };
+    const { text } = render(it);
+    expect(text).toContain("5 nights · 1,032 km · 13 h 55 driving");
+    expect(text).toContain("plus 35 min on 1 crossing");
+  });
+
+  it("says 'in total' while the crossings are unknown", () => {
+    const it = itinerary();
+    it.summary = {
+      ...it.summary,
+      totalDrivingDistanceKm: null,
+      totalDrivingMinutes: null,
+      totalCrossingDistanceKm: null,
+      totalCrossingMinutes: null,
+      crossingsCount: null,
+      longestLeg: { index: 2, durationMinutes: 420, drivingMinutes: null },
+    };
+    const { text } = render(it);
+    expect(text).toContain("5 nights · 1,090 km · 14 h 30 in total");
+    expect(text).toContain("Longest leg: Bath to Antwerp, 7 h Choose");
+    expect(text).not.toContain("driving");
   });
 
   it("says violations in plain sentences, next to the stop they concern or under the totals", () => {
