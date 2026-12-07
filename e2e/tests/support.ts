@@ -92,10 +92,23 @@ export async function newPerson(browser: Browser, name: string): Promise<{ conte
 export interface Stop {
   id: string;
   itineraryId: string;
+  placeId: string;
   placeName: string;
+  description: string;
+  starred: boolean;
+  commentsCount: number;
   nights: number;
   position: number;
   ideas: Array<{ id: string; title: string; link: string | null; bookAhead: boolean }>;
+}
+/** A place of the trip as get_place answers it, the parts the tests read. */
+export interface Place {
+  id: string;
+  name: string;
+  description: string;
+  starred: boolean;
+  usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
+  comments: Array<{ author: { kind: string; label: string }; text: string }>;
 }
 export interface Itinerary {
   id: string;
@@ -194,6 +207,10 @@ export class Api {
   /** The trip's change log, newest first. */
   async changes(tripId: string): Promise<Array<{ action: string; summary: string; undone: boolean }>> {
     return (await this.call<{ changes: Array<{ action: string; summary: string; undone: boolean }> }>("GET", `trips/${tripId}/changes?limit=100`)).changes;
+  }
+
+  async place(placeId: string): Promise<Place> {
+    return this.call<Place>("GET", `places/${placeId}`);
   }
 
   async setNights(stopId: string, nights: number): Promise<void> {
