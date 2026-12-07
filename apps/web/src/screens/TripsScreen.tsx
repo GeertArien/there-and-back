@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus, Settings } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { LoadState } from "@/components/LoadState";
 import { nights, shortDate } from "@/lib/format";
 import { createTripMutation, tripsQuery } from "@/lib/queries/trips";
 import { SETTINGS_PATH } from "@/lib/settings-nav";
+import { sharingLine } from "@/lib/sharing";
 import type { TripListItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { tripPath } from "@/lib/views";
@@ -29,6 +30,9 @@ export function tripLine(trip: TripListItem): string {
  */
 export function TripsScreen({ redirectSingle = false }: { redirectSingle?: boolean }) {
   const trips = useQuery(tripsQuery);
+  // Why the app came here by itself, e.g. a trip that was open is no longer
+  // shared with me (lib/access.ts): one calm sentence above the list.
+  const notice = (useLocation().state as { notice?: unknown } | null)?.notice;
 
   if (redirectSingle && trips.data?.length === 1) {
     return <Navigate to={tripPath(trips.data[0]!.id)} replace />;
@@ -52,6 +56,12 @@ export function TripsScreen({ redirectSingle = false }: { redirectSingle?: boole
         </Link>
       </header>
 
+      {typeof notice === "string" && notice ? (
+        <p role="status" className="-mb-2 rounded-md border border-input bg-card p-3">
+          {notice}
+        </p>
+      ) : null}
+
       {trips.data ? (
         <>
           {trips.data.length > 0 ? (
@@ -64,6 +74,7 @@ export function TripsScreen({ redirectSingle = false }: { redirectSingle?: boole
                   >
                     <span className="font-display text-xl">{trip.title}</span>
                     <span className="text-sm text-muted-foreground">{tripLine(trip)}</span>
+                    {sharingLine(trip) ? <span className="text-sm text-muted-foreground">{sharingLine(trip)}</span> : null}
                   </Link>
                 </li>
               ))}

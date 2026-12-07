@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { AI_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-nav";
+import { AccessWatcher } from "@/components/AccessWatcher";
 import { FirstRunSheet } from "@/components/FirstRunSheet";
 import { Toaster } from "@/components/ui/toaster";
 import { authStore } from "@/lib/stores/auth";
@@ -27,6 +28,7 @@ const ItineraryScreen = lazy(() => import("@/screens/route/ItineraryScreen").the
 const LegScreen = lazy(() => import("@/screens/route/LegScreen").then((m) => ({ default: m.LegScreen })));
 const StopScreen = lazy(() => import("@/screens/stop/StopScreen").then((m) => ({ default: m.StopScreen })));
 const BookAheadScreen = lazy(() => import("@/screens/stop/BookAheadScreen").then((m) => ({ default: m.BookAheadScreen })));
+const SharingScreen = lazy(() => import("@/screens/SharingScreen").then((m) => ({ default: m.SharingScreen })));
 const SettingsScreen = lazy(() => import("@/screens/SettingsScreen").then((m) => ({ default: m.SettingsScreen })));
 
 /**
@@ -62,6 +64,8 @@ export function App() {
           <Route path="route/itineraries/:itineraryId/legs/:legIndex" element={<LegScreen />} />
           <Route path="route/stops/:stopId" element={<StopScreen />} />
           <Route path="route/itineraries/:itineraryId/book-ahead" element={<BookAheadScreen />} />
+          {/* Who the trip is shared with (sign-in mode); under Route, so its tab stays marked like the brief it is opened from. */}
+          <Route path="route/sharing" element={<SharingScreen />} />
         </Route>
         {/* One page; /settings/ai opens it at the AI section. */}
         <Route
@@ -83,6 +87,7 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       <FirstRunSheet />
+      {auth.mode === "oidc" ? <AccessWatcher /> : null}
       <Toaster />
     </>
   );

@@ -1,5 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { ApiError, errorMessage } from "@/lib/api";
+import { ApiError, errorMessage, getTrip } from "@/lib/api";
+import { checkLostTrip } from "@/lib/access";
+import { authStore } from "@/lib/stores/auth";
 import { toast } from "@/lib/stores/toast";
 
 /**
@@ -31,18 +33,34 @@ const isUnauthorized = (err: unknown) => err instanceof ApiError && err.code ===
  *   offline (networkMode "always");
  * - a failed load with nothing on screen is the screen's own message; a
  *   failed refresh with data on screen keeps the data and is one toast;
- * - a failed mutation is a toast, unless the screen shows it inline.
+ * - a failed mutation is a toast, unless the screen shows it inline;
+ * - signed in, a trip that answers 404 on a refresh is one that is no
+ *   longer shared with me: no error, the calm way of lib/access.ts.
  */
 export function createQueryClient(): QueryClient {
   let lastRefreshToast = 0;
-  return new QueryClient({
+  const refreshFailed = (err: unknown) => {
+    const now = Date.now();
+    if (now - lastRefreshToast < REFRESH_TOAST_EVERY_MS) return;
+    lastRefreshToast = now;
+    toast.error(errorMessage(err, "Could not refresh; showing what was loaded."));
+  };
+  const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (err, query) => {
         if (query.state.data === undefined || isUnauthorized(err)) return;
-        const now = Date.now();
-        if (now - lastRefreshToast < REFRESH_TOAST_EVERY_MS) return;
-        lastRefreshToast = now;
-        toast.error(errorMessage(err, "Could not refresh; showing what was loaded."));
+        const [scope, tripId, part] = query.queryKey;
+        if (
+          authStore.state.mode === "oidc" &&
+          err instanceof ApiError &&
+          err.code === "not_found" &&
+          scope === "trip" &&
+          typeof tripId === "string"
+        ) {
+          void checkLostTrip(client, tripId, part === "detail", (id) => getTrip(id), () => refreshFailed(err));
+          return;
+        }
+        refreshFailed(err);
       },
     }),
     mutationCache: new MutationCache({
@@ -62,6 +80,7 @@ export function createQueryClient(): QueryClient {
       mutations: { networkMode: "always", retry: false },
     },
   });
+  return client;
 }
 
 export const queryClient = createQueryClient();

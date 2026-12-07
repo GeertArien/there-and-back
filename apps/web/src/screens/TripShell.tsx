@@ -9,6 +9,8 @@ import { ApiError } from "@/lib/api";
 import { useLiveUpdates } from "@/lib/live";
 import { tripQuery } from "@/lib/queries/trips";
 import { SETTINGS_PATH, settingsFrom } from "@/lib/settings-nav";
+import { authStore } from "@/lib/stores/auth";
+import { useStore } from "@/lib/stores/store";
 import { cn } from "@/lib/utils";
 import { VIEWS, tripPath } from "@/lib/views";
 
@@ -24,6 +26,8 @@ export function TripShell() {
   const trip = useQuery(tripQuery(tripId));
 
   const missing = trip.error instanceof ApiError && trip.error.code === "not_found";
+  // Signed in, a trip of someone else's answers 404 too (decision 51).
+  const signedIn = useStore(authStore, (s) => s.mode === "oidc");
 
   return (
     // The header's height (h-14, the view switcher's h-11 and its border), for
@@ -51,7 +55,7 @@ export function TripShell() {
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-5 pb-24">
         {missing ? (
           <div className="flex flex-col items-start gap-3 py-10">
-            <p>This trip does not exist (any more).</p>
+            <p>{signedIn ? "This trip does not exist, or it is not shared with you." : "This trip does not exist (any more)."}</p>
             <Link to="/trips" className={buttonVariants({ variant: "outline" })}>
               All trips
             </Link>
