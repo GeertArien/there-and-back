@@ -11,3 +11,17 @@ export const BASE_URL = `http://127.0.0.1:${PORT}`;
 export const FAKE_AI_PORT = PORT + 1;
 export const FAKE_AI_URL = `http://127.0.0.1:${FAKE_AI_PORT}/v1`;
 export const FAKE_AI_KEY = "e2e-fake-endpoint-key";
+
+/**
+ * The second server, in sign-in mode (decision 51), with its own database,
+ * and the fake OpenID Connect provider it signs people in with. Test values,
+ * not secrets.
+ */
+export const SIGNIN_PORT = PORT + 2;
+export const SIGNIN_URL = `http://127.0.0.1:${SIGNIN_PORT}`;
+export const OIDC_PORT = PORT + 3;
+export const OIDC_URL = `http://127.0.0.1:${OIDC_PORT}`;
+export const OIDC_CLIENT_ID = "there-and-back-e2e";
+export const OIDC_CLIENT_SECRET = "e2e-fake-client-secret";
+/** The trip in the sign-in server's database from before users: the first to sign in gets it. */
+export const OLD_TRIP_TITLE = "From before sign-in";
