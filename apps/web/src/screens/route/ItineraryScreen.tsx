@@ -6,13 +6,13 @@ import { ItineraryPage } from "@/components/itinerary/ItineraryPage";
 import { LoadState } from "@/components/LoadState";
 import { itinerariesQuery } from "@/lib/queries/itineraries";
 import { tripQuery } from "@/lib/queries/trips";
-import { tripPath } from "@/lib/views";
+import { itinerariesPath } from "@/lib/stop-paths";
 import { BackLink } from "@/screens/stop/BackLink";
 
 /**
  * An itinerary's own page, `/trips/:tripId/route/itineraries/:itineraryId`,
- * reached from its Options card. Read from the trip's itineraries (the query
- * Options uses), so it follows live changes; once the itinerary is gone
+ * reached from its card on Itineraries. Read from the trip's itineraries (the query
+ * Itineraries uses), so it follows live changes; once the itinerary is gone
  * (deleted, or its creation undone elsewhere) the page says so.
  */
 export function ItineraryScreen() {
@@ -42,8 +42,8 @@ export function ItineraryScreen() {
       ) : (
         <div className="flex flex-col items-start gap-3 py-6">
           <p>This itinerary does not exist any more. It was deleted, or a change was undone.</p>
-          <Link to={tripPath(tripId, "route", "options")} className={buttonVariants({ variant: "outline" })}>
-            Back to Options
+          <Link to={itinerariesPath(tripId)} className={buttonVariants({ variant: "outline" })}>
+            Back to Itineraries
           </Link>
         </div>
       )}

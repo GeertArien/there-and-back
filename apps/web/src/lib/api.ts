@@ -330,12 +330,15 @@ export const listAiModels = (input: AiProbeInput) =>
 // --- Stops, ideas and places ---------------------------------------------------
 
 // Imports are hoisted; this one sits with the functions that use it.
-import type { PlaceMutationResult } from "@/lib/types";
+import type { PlaceDetail, PlaceMutationResult, PlaceSummary } from "@/lib/types";
 import type {
+  AddCommentResult,
   AddIdeaResult,
+  DeletePlaceResult,
   IdeaInput,
   IdeaPatch,
   MoveStopResult,
+  PlaceInput,
   PlaceMatch,
   PlacePatch,
   StopInput,
@@ -357,9 +360,34 @@ export const moveStop = (stopId: string, input: { position: number }) =>
 /** remove_stop */
 export const removeStop = (stopId: string) => call<ItineraryMutationResult>("DELETE", `/stops/${seg(stopId)}`);
 
+/** list_places: starred first, then by name, each with where it is used. */
+export const listPlaces = (tripId: string, signal?: AbortSignal) =>
+  call<{ places: PlaceSummary[] }>("GET", `/trips/${seg(tripId)}/places`, { signal }).then((r) => r.places);
+
+/** get_place: with its ideas and comments. */
+export const getPlace = (placeId: string, signal?: AbortSignal) => call<PlaceDetail>("GET", `/places/${seg(placeId)}`, { signal });
+
+/** create_place: a place collected for later; refused (conflict, `details.placeId`) when the trip has it. */
+export const createPlace = (tripId: string, input: PlaceInput) =>
+  call<PlaceMutationResult>("POST", `/trips/${seg(tripId)}/places`, { body: input });
+
 /** update_place: the place's name, coordinates, description or star, in every itinerary that uses it. */
 export const updatePlace = (placeId: string, patch: PlacePatch) =>
   call<PlaceMutationResult>("PATCH", `/places/${seg(placeId)}`, { body: patch });
+
+/** delete_place: only a place no itinerary uses (else conflict). */
+export const deletePlace = (placeId: string) => call<DeletePlaceResult>("DELETE", `/places/${seg(placeId)}`);
+
+/** add_place_comment, written by whoever X-Actor names. */
+export const addPlaceComment = (placeId: string, text: string) =>
+  call<AddCommentResult>("POST", `/places/${seg(placeId)}/comments`, { body: { text } });
+
+/** update_place_comment: new text; the author stays. */
+export const updatePlaceComment = (commentId: string, text: string) =>
+  call<PlaceMutationResult>("PATCH", `/comments/${seg(commentId)}`, { body: { text } });
+
+/** remove_place_comment */
+export const removePlaceComment = (commentId: string) => call<PlaceMutationResult>("DELETE", `/comments/${seg(commentId)}`);
 
 /** add_idea, at a place. */
 export const addIdea = (placeId: string, input: IdeaInput) =>

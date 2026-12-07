@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crossingsNote, distanceKm, duration, hours, nights, parsePlainDate, shortDate, shortRange } from "./format";
+import { distanceKm, duration, hours, momentText, nights, parsePlainDate, shortDate, shortRange } from "./format";
 
 describe("formatting", () => {
   it("pluralises nights", () => {
@@ -24,11 +24,13 @@ describe("formatting", () => {
     expect(hours(3.5)).toBe("3 h 30");
   });
 
-  it("says crossings apart from the driving, and nothing when there are none", () => {
-    expect(crossingsNote(90, 2)).toBe("plus 1 h 30 on 2 crossings");
-    expect(crossingsNote(35, 1)).toBe("plus 35 min on 1 crossing");
-    expect(crossingsNote(0, 0)).toBe("");
-    expect(crossingsNote(null, null)).toBe("");
+  it("says when a comment was written: the time today, the day and time this year, the year otherwise", () => {
+    const now = new Date(2026, 11, 7, 18, 0);
+    const opts = { locale: "en-GB", now };
+    expect(momentText(new Date(2026, 11, 7, 9, 5).toISOString(), opts)).toBe("today 09:05");
+    expect(momentText(new Date(2026, 10, 30, 21, 40).toISOString(), opts)).toBe("30 Nov, 21:40");
+    expect(momentText(new Date(2025, 6, 3, 8, 0).toISOString(), opts)).toBe("3 Jul 2025");
+    expect(momentText("not a date", opts)).toBe("");
   });
 
   it("shows plain dates as short dates on the same day in every time zone", () => {

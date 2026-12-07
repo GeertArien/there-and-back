@@ -29,7 +29,7 @@ test("a wrong token: the sheet asks for it again, and the right one gets in", as
   expect(errors).toEqual([]);
 });
 
-test("a reload keeps the place: stop, itinerary and leg pages open straight from their links; old sections redirect", async ({ page, context }) => {
+test("a reload keeps the page: stop, itinerary, leg and place pages open straight from their links; old sections redirect", async ({ page, context }) => {
   const api = await Api.as("Setup");
   const tripId = await api.ukTrip("Deep links");
   const bath = (await api.itinerary(tripId, "Southern Coasts")).stops.find((s) => s.placeName === "Bath")!;
@@ -38,7 +38,7 @@ test("a reload keeps the place: stop, itinerary and leg pages open straight from
   // Straight onto the stop's page: the server answers the app for any path outside /api.
   await page.goto(`/trips/${tripId}/route/stops/${bath.id}`);
   await expect(page.getByRole("heading", { level: 2, name: "Bath" })).toBeVisible();
-  await expect(page.getByText("In “Southern Coasts” · 2 nights")).toBeVisible();
+  await expect(page.getByText(/^Stop \d+ of \d+ in “Southern Coasts” · 2 nights$/)).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 2, name: "Bath" })).toBeVisible();
@@ -55,12 +55,18 @@ test("a reload keeps the place: stop, itinerary and leg pages open straight from
   await expect(page.getByRole("heading", { level: 2, name: "Antwerp to Rye" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Slow Heart of England" })).toBeVisible();
 
-  // The sections that moved: Compare is called Options, and Mix is gone.
-  for (const old of ["compare", "mix?hide=x"]) {
+  // A place's page.
+  await page.goto(`/trips/${tripId}/route/places/${bath.placeId}`);
+  await expect(page.getByRole("heading", { level: 2, name: "Bath" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 3, name: "Comments" })).toBeVisible();
+
+  // The sections that moved: Compare, then Options, is called Itineraries, and Mix is gone.
+  for (const old of ["compare", "options", "mix?hide=x"]) {
     await page.goto(`/trips/${tripId}/route/${old}`);
-    await expect(page).toHaveURL(new RegExp(`/trips/${tripId}/route/options$`));
+    await expect(page).toHaveURL(new RegExp(`/trips/${tripId}/route/itineraries$`));
     await expect(page.getByRole("article")).toHaveCount(4);
   }
-  await expect(page.getByRole("navigation", { name: "Route" }).getByRole("link")).toHaveText(["Brief", "Options"]);
+  await expect(page.getByRole("navigation", { name: "Route" }).getByRole("link")).toHaveText(["Brief", "Itineraries", "Places"]);
   await api.dispose();
 });

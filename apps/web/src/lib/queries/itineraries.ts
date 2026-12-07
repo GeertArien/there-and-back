@@ -54,7 +54,7 @@ export const chooseMutation = mutationOptions({
   onSuccess: (_r, vars, _ctx, { client }) => refresh(client, vars),
 });
 
-/** copy_itinerary, under the given name; the notice offers Undo. Used by Options and the itinerary's page. */
+/** copy_itinerary, under the given name; the notice offers Undo. Used by Itineraries and the itinerary's page. */
 export const copyMutation = mutationOptions({
   mutationKey: ["copy_itinerary"],
   mutationFn: ({ itineraryId, name }: Target & { name: string }) => copyItinerary(itineraryId, name),

@@ -1,5 +1,5 @@
 // Changing one itinerary by hand on its own page: reached from its card on
-// Options, read first, then "Edit stops" for Move up / Move down, nights,
+// Itineraries, read first, then "Edit stops" for Move up / Move down, nights,
 // adding and removing (with Undo), and the legs as links to their own page.
 // Everything is checked through the REST API.
 import { Api, expect, openItinerary, placesOf, shownPlaces, signIn, stopList, stopMenu, stopRow, test } from "./support";
@@ -14,10 +14,10 @@ test.afterEach(async () => {
   await api.dispose();
 });
 
-test("from its card on Options to its page and back; the legs open their own page", async ({ page }) => {
+test("from its card on Itineraries to its page and back; the legs open their own page", async ({ page }) => {
   const tripId = await api.ukTrip("Itinerary page");
   const slow = await api.itinerary(tripId, slowName);
-  await page.goto(`/trips/${tripId}/route/options`);
+  await page.goto(`/trips/${tripId}/route/itineraries`);
   const card = page.getByRole("article", { name: slowName });
 
   await test.step("the card's name opens the page to read", async () => {
@@ -41,13 +41,13 @@ test("from its card on Options to its page and back; the legs open their own pag
     await expect(page).toHaveURL(new RegExp(`/route/itineraries/${slow.id}$`));
   });
 
-  await test.step("a stop's page goes back to the itinerary, the itinerary back to Options", async () => {
+  await test.step("a stop's page goes back to the itinerary, the itinerary back to Itineraries", async () => {
     await page.getByRole("link", { name: "Oxford", exact: true }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Oxford" })).toBeVisible();
     await page.getByRole("link", { name: slowName }).click();
     await expect(page.getByRole("heading", { level: 2, name: slowName })).toBeVisible();
-    await page.getByRole("link", { name: "Options" }).first().click();
-    await expect(page).toHaveURL(/\/route\/options$/);
+    await page.getByRole("link", { name: "Itineraries", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/route\/itineraries$/);
   });
 
   await test.step('"Edit stops" on the card opens the page ready to edit', async () => {
@@ -56,6 +56,49 @@ test("from its card on Options to its page and back; the legs open their own pag
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
     // While editing, the legs are figures, not links.
     await expect(page.getByRole("link", { name: /^Drive from / })).toHaveCount(0);
+  });
+});
+
+test("a leg with the car shuttle train: driving and the crossing apart, on the itinerary and on the leg's page", async ({ page }) => {
+  const tripId = await api.ukTrip("Leg detail");
+  const slow = await api.itinerary(tripId, slowName);
+  await openItinerary(page, api, tripId, slowName);
+
+  await test.step("the leg line says driving, and the train after it", async () => {
+    const line = page.getByRole("link", { name: /^Drive from Antwerp to Rye:/ });
+    await expect(line).toContainText(/\d h \d\d driving · \d+ km/);
+    await expect(line).toContainText("+ car shuttle train 35 min");
+    // The totals: driving, the crossings on their own line, and door to door.
+    const totals = page.getByRole("region", { name: "Totals" });
+    await expect(totals).toContainText(/Driving\s*\d+ h/);
+    await expect(totals).toContainText(/\d crossings?\s*\d/);
+    await expect(totals).toContainText("Door to door");
+  });
+
+  await test.step("the leg's page breaks it down and measures the driving against the limit", async () => {
+    await page.getByRole("link", { name: /^Drive from Antwerp to Rye:/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/route/itineraries/${slow.id}/legs/0$`));
+    await expect(page.getByRole("heading", { level: 2, name: "Antwerp to Rye" })).toBeVisible();
+    const breakdown = page.getByRole("region", { name: "What the leg consists of" });
+    await expect(breakdown.getByRole("term")).toHaveText(["Driving", /^Car shuttle train\s*Le Shuttle$/, "Door to door"]);
+    await expect(breakdown.getByRole("definition").nth(1)).toHaveText(/35 min · \d+ km/);
+    // \s: the durations in this sentence hold no-break spaces, so they never wrap apart.
+    await expect(breakdown).toContainText(/The limit is 4\sh\s30 of driving per leg; this leg's \d\sh\s\d\d is within it\. The crossing does not count\./);
+    await expect(page.getByRole("img", { name: "Map of the leg from Antwerp to Rye." })).toBeVisible();
+  });
+
+  await test.step("next and previous legs; the stop page links to its legs", async () => {
+    await page.getByRole("link", { name: /^Next leg/ }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Rye to Oxford" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What the leg consists of" })).toContainText("No ferry or car shuttle train on this leg.");
+    await page.getByRole("link", { name: /^Previous leg/ }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Antwerp to Rye" })).toBeVisible();
+
+    const rye = slow.stops.find((s) => s.placeName === "Rye")!;
+    await page.goto(`/trips/${tripId}/route/stops/${rye.id}`);
+    await expect(page.getByRole("link", { name: /^Drive from Antwerp to Rye:/ })).toHaveAttribute("href", new RegExp(`/legs/0$`));
+    await page.getByRole("link", { name: /^Drive from Rye to Oxford:/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/route/itineraries/${slow.id}/legs/1$`));
   });
 });
 

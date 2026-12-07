@@ -51,22 +51,22 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
     await expect(page.getByText("Longest drive per leg").locator("..")).toContainText(/4\.5 h|4½ h|4 h 30/);
   });
 
-  await test.step("generate options: four itineraries on Options", async () => {
+  await test.step("generate options: four itineraries on Itineraries", async () => {
     const panel = await openAssistant(page);
     // The thread is not empty any more: the flows stay as quiet actions above the message box.
     await panel.getByRole("group", { name: "Start a flow" }).getByRole("button", { name: "Generate options" }).click();
     await reply(panel, "Here are 4 options");
     await closeAssistant(page);
 
-    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Options" }).click();
+    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Itineraries", exact: true }).click();
     const cards = page.getByRole("article");
     await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) {
       await expect(card.getByRole("region", { name: "Stops" }).getByRole("listitem").nth(1)).toBeVisible();
       await expect(card.getByRole("region", { name: "Totals" })).toContainText(/\d km/);
-      await expect(card.getByRole("region", { name: "Totals" })).toContainText(/Longest leg: .+ to .+, \d+ h/);
+      await expect(card.getByRole("region", { name: "Totals" })).toContainText(/Longest drive: .+ to .+, \d+ h/);
       // The Channel Tunnel is a crossing, said apart from the driving.
-      await expect(card.getByRole("region", { name: "Totals" })).toContainText(/driving.*plus \d.* on \d crossings/);
+      await expect(card.getByRole("region", { name: "Totals" })).toContainText(/Driving\s*\d+ h.*\d crossings?\s*\d.*Door to door\s*\d+ h/);
       await expect(card.getByRole("img", { name: /^Map of the route: Antwerp, / })).toBeVisible();
     }
     for (const it of await api.itineraries(tripId)) {
@@ -93,7 +93,7 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
     expect(mixed.summary.totalNights).toBe(21);
   });
 
-  await test.step('copy "Coast and Wales" as "Our mix" on Options', async () => {
+  await test.step('copy "Coast and Wales" as "Our mix" on Itineraries', async () => {
     await page.getByRole("button", { name: "Actions for Coast and Wales" }).click();
     await page.getByRole("menuitem", { name: "Copy" }).click();
     const dialog = page.getByRole("dialog", { name: "Copy itinerary" });
@@ -135,7 +135,7 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
     await page.getByRole("button", { name: "Choose this route" }).click();
     await expect(page.getByText("This is the route you will travel.")).toBeVisible();
     await expect.poll(async () => (await api.itineraries(tripId)).filter((it) => it.chosen).map((it) => it.name)).toEqual(["Our mix"]);
-    await page.getByRole("link", { name: "Options" }).click();
+    await page.getByRole("link", { name: "Itineraries", exact: true }).click();
     await expect(page.getByRole("article", { name: "Our mix" })).toContainText("This is the route you will travel.");
     await expect(page.getByText("This is the route you will travel.")).toHaveCount(1);
     await expect(page.getByRole("article", { name: "Grand North" }).getByRole("button", { name: "Choose this route" })).toBeVisible();

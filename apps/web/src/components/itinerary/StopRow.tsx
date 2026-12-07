@@ -12,9 +12,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sentences, TEXT_LINK } from "@/components/ItineraryCard";
+import { StarMark } from "@/components/place/StarMark";
 import { nights, shortDate, shortRange } from "@/lib/format";
 import type { StopView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { ViolationContext } from "@/lib/violations";
 import { NightsStepper } from "./NightsStepper";
 
 export interface StopRowActions {
@@ -26,7 +28,7 @@ export interface StopRowActions {
 }
 
 /**
- * "Sat 3 Jul to Mon 5 Jul", as on the Options card and the stop's page; while
+ * "Sat 3 Jul to Mon 5 Jul", as on the Itineraries card and the stop's page; while
  * editing, where the stepper and menu take room, "3–5 Jul" on one line.
  */
 export function stayText(dates: { arrival: string; departure: string } | null, short = false): string | null {
@@ -50,6 +52,7 @@ export function StopRow({
   editing,
   dates,
   violations,
+  violationContext,
   nightsValue,
   nightsPending,
   href,
@@ -64,6 +67,8 @@ export function StopRow({
   editing: boolean;
   dates: { arrival: string; departure: string } | null;
   violations: Violation[] | undefined;
+  /** The itinerary's legs and the transport mode, for the sentences (lib/violations.ts). */
+  violationContext?: ViolationContext;
   nightsValue: number;
   nightsPending: boolean;
   href: string;
@@ -106,9 +111,12 @@ export function StopRow({
           </button>
         ) : null}
         <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 py-1.5">
-          <Link to={href} state={linkState} className={cn(TEXT_LINK, "self-start text-[17px] leading-snug")}>
-            {stop.placeName}
-          </Link>
+          <span className="flex min-w-0 items-baseline gap-1.5 self-start">
+            <Link to={href} state={linkState} className={cn(TEXT_LINK, "text-[17px] leading-snug")}>
+              {stop.placeName}
+            </Link>
+            <StarMark starred={stop.starred} />
+          </span>
           {stay ? <p className="text-sm text-muted-foreground">{stay}</p> : null}
         </div>
         {editing ? (
@@ -146,7 +154,7 @@ export function StopRow({
       {/* Under the whole row, aligned with the name: a sentence needs the width the controls would take. */}
       {violations && violations.length > 0 ? (
         <div className={cn("pb-1.5", editing && "pl-9", isDragging && "invisible")}>
-          <Sentences violations={violations} />
+          <Sentences violations={violations} context={violationContext} />
         </div>
       ) : null}
     </li>

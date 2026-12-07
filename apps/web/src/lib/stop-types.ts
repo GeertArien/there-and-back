@@ -14,6 +14,27 @@ export interface AddIdeaResult extends PlaceMutationResult {
   ideaId: string;
 }
 
+/** `add_place_comment` answers the place and the new comment's id. */
+export interface AddCommentResult extends PlaceMutationResult {
+  commentId: string;
+}
+
+/** `delete_place` */
+export interface DeletePlaceResult {
+  changeId: string;
+  tripId: string;
+  deletedPlaceId: string;
+}
+
+/** The `create_place` input, less the trip. Without lat and lon the server looks the name up. */
+export interface PlaceInput {
+  name: string;
+  lat?: number;
+  lon?: number;
+  country?: string;
+  description?: string;
+}
+
 /** A `find_place` match: a name looked up in the world. */
 export interface PlaceMatch {
   name: string;

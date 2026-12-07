@@ -7,16 +7,15 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { PromptDialog } from "@/components/PromptDialog";
 import { AddStopSheet } from "@/components/stop/AddStopSheet";
-import { EditStopSheet } from "@/components/stop/EditStopSheet";
+import { EditPlaceSheet } from "@/components/place/EditPlaceSheet";
 import { NightsBatcher } from "@/lib/nights-batcher";
 import { chooseMutation, copyMutation, deleteMutation, renameMutation } from "@/lib/queries/itineraries";
 import { moveStopMutation, removeStopMutation, stopNightsMutation } from "@/lib/queries/stops";
 import { orderOf, sameOrder, shownOrder, stopsById, type Order, type StopMove } from "@/lib/reorder";
 import { routeShape } from "@/lib/route-shape";
-import { bookAheadPath, itineraryPath, legPath, stopPath, type ItineraryLinkState } from "@/lib/stop-paths";
+import { bookAheadPath, itinerariesPath, itineraryPath, legPath, stopPath, type ItineraryLinkState } from "@/lib/stop-paths";
 import type { ItineraryView, StopView, TripDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { tripPath } from "@/lib/views";
 import { placeViolations } from "@/lib/violations";
 import { ItineraryHeader } from "./ItineraryHeader";
 import { ItineraryTotals } from "./ItineraryTotals";
@@ -177,6 +176,7 @@ export function ItineraryPage({
           transportMode={trip.transportMode}
           editing={editing}
           violations={current ? placed : null}
+          violationContext={{ legs: itinerary.summary.legs, mode: trip.transportMode }}
           nightsOf={nightsOf}
           stopHref={(stopId) => stopPath(tripId, stopId)}
           legHref={(from, to) => {
@@ -207,13 +207,18 @@ export function ItineraryPage({
         violations={placed.general}
       />
 
-      <EditStopSheet open={open && dialog?.kind === "edit-stop"} onOpenChange={close} tripId={tripId} stop={dialogStop} />
+      <EditPlaceSheet
+        open={open && dialog?.kind === "edit-stop"}
+        onOpenChange={close}
+        tripId={tripId}
+        place={dialogStop ? { id: dialogStop.placeId, name: dialogStop.placeName, description: dialogStop.description } : null}
+      />
       <AddStopSheet open={open && dialog?.kind === "add-stop"} onOpenChange={close} tripId={tripId} itinerary={itinerary} />
       <ConfirmDialog
         open={open && dialog?.kind === "remove-stop"}
         onOpenChange={close}
         title={dialogStop ? `Remove ${dialogStop.placeName}?` : "Remove?"}
-        description="Its ideas go with it. You can undo this right after."
+        description="The place stays in Places, with its ideas and comments. You can undo this right after."
         confirmLabel="Remove"
         destructive
         onConfirm={() => dialogStop && removeStop.mutate({ tripId, stopId: dialogStop.id, placeName: dialogStop.placeName })}
@@ -222,7 +227,7 @@ export function ItineraryPage({
         open={open && dialog?.kind === "copy"}
         onOpenChange={close}
         title="Copy itinerary"
-        description="The copy has the same stops and ideas, so you can change it and keep the original. It opens here."
+        description="The copy has the same stops at the same places, so you can change it and keep the original. It opens here."
         label="Name of the copy"
         initial={`${itinerary.name} (copy)`}
         submitLabel="Copy"
@@ -232,7 +237,7 @@ export function ItineraryPage({
             {
               onSuccess: (result) =>
                 void navigate(itineraryPath(tripId, result.itinerary.id), {
-                  state: { from: tripPath(tripId, "route", "options"), edit: editing } satisfies ItineraryLinkState,
+                  state: { from: itinerariesPath(tripId), edit: editing } satisfies ItineraryLinkState,
                 }),
             },
           )
@@ -253,14 +258,14 @@ export function ItineraryPage({
         open={open && dialog?.kind === "delete"}
         onOpenChange={close}
         title={`Delete "${itinerary.name}"?`}
-        description="Its stops and ideas go with it. You can undo this right after."
+        description="Its stops go with it; their places stay in Places. You can undo this right after."
         confirmLabel="Delete"
         destructive
         onConfirm={() => {
-          // To Options at once: this page is about to have nothing to show. The
+          // To Itineraries at once: this page is about to have nothing to show. The
           // notice with Undo comes from the mutation, which outlives the page.
           remove.mutate({ tripId, itineraryId: itinerary.id, name: itinerary.name });
-          void navigate(tripPath(tripId, "route", "options"), { replace: true });
+          void navigate(itinerariesPath(tripId), { replace: true });
         }}
       />
     </article>

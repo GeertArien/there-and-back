@@ -21,7 +21,7 @@ test("toasts: at most three, repeats collapse, clear of the message box and a sh
   const robot = await Api.as("Robot");
   const coasts = (await api.itinerary(tripId, "Southern Coasts")).id;
   const ben = await newPerson(browser, "Ben");
-  await ben.page.goto(`/trips/${tripId}/route/options`);
+  await ben.page.goto(`/trips/${tripId}/route/itineraries`);
   await expect(ben.page.getByRole("article")).toHaveCount(4);
 
   await test.step("the same change twice in a row is one toast", async () => {
