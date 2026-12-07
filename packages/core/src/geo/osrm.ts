@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { osrmCrossings } from "./crossings.js";
 import { detail, geoRequest, parseJson, type HttpOptions } from "./http.js";
 import {
   GeoUnavailableError,
@@ -15,6 +16,12 @@ import {
 // request with a car route. So which profiles a server really has is
 // configuration, and asking for any other one fails loudly instead of
 // returning car times for a bike trip.
+//
+// Crossings come from the route's steps (`steps=true`): a step's `mode` is
+// "ferry" or "train" for the parts that are not driving. The public server
+// reports the Channel Tunnel as mode "ferry" named "Le Shuttle", so the kind
+// is also read from the name (see crossings.ts). Steps make the answer about
+// ten times longer; only their mode, name and figures are kept.
 
 export interface OsrmOptions extends HttpOptions {
   baseUrl: string;
@@ -34,6 +41,12 @@ export function defaultOsrmProfiles(baseUrl: string): RouteProfile[] {
   return ["driving", "cycling"];
 }
 
+const step = z.object({
+  mode: z.string(),
+  name: z.string().optional(),
+  distance: z.number(),
+  duration: z.number(),
+});
 const okAnswer = z.object({
   code: z.literal("Ok"),
   routes: z.array(
@@ -41,6 +54,8 @@ const okAnswer = z.object({
       distance: z.number(),
       duration: z.number(),
       geometry: z.string().optional(),
+      // Without steps (a server that ignores steps=true) crossings are unknown.
+      legs: z.array(z.object({ steps: z.array(step).optional() })).optional(),
     }),
   ),
 });
@@ -68,7 +83,7 @@ export class OsrmRouting implements RoutingProvider {
       );
     }
     const coords = `${from.lon},${from.lat};${to.lon},${to.lat}`;
-    const url = `${this.baseUrl}/route/v1/${profile}/${coords}?overview=simplified&geometries=polyline`;
+    const url = `${this.baseUrl}/route/v1/${profile}/${coords}?overview=simplified&geometries=polyline&steps=true`;
     const answer = await geoRequest({ url, service: "OSRM" }, this.options);
     return parseOsrmRoute(answer.status, answer.text);
   }
@@ -85,6 +100,7 @@ export function parseOsrmRoute(status: number, text: string): RouteResult | null
       distanceMeters: route.distance,
       durationSeconds: route.duration,
       geometry: route.geometry ?? null,
+      crossings: osrmCrossings(route.legs),
     };
   }
   const coded = codeAnswer.safeParse(body);

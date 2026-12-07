@@ -4,6 +4,7 @@ export { createGeo, type Geo, type GeoDeps } from "./factory.js";
 export { CachedLegService, UnconfiguredLegService, type CachedLegServiceOptions } from "./leg-service.js";
 export {
   InMemoryLegCacheRepository,
+  LEG_DETAIL,
   type CachedLeg,
   type LegCacheRepository,
   type LegKey,

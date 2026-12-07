@@ -1,0 +1,582 @@
+{
+  "code": "Ok",
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 101,
+                "bearing_before": 0,
+                "location": [
+                  -1.090761,
+                  50.799433
+                ],
+                "modifier": "left",
+                "type": "depart"
+              },
+              "name": "Surrey Street",
+              "mode": "driving",
+              "weight": 16.4,
+              "duration": 16.4,
+              "distance": 103.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 272,
+                "bearing_before": 188,
+                "location": [
+                  -1.09011,
+                  50.79889
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "name": "Station Street",
+              "mode": "driving",
+              "weight": 17,
+              "duration": 17,
+              "distance": 76.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 188,
+                "bearing_before": 271,
+                "location": [
+                  -1.091187,
+                  50.798921
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Commercial Road",
+              "mode": "driving",
+              "weight": 11.3,
+              "duration": 11.3,
+              "distance": 65.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 189,
+                "bearing_before": 192,
+                "location": [
+                  -1.091374,
+                  50.798341
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Isambard Brunel Road",
+              "mode": "driving",
+              "weight": 57.3,
+              "duration": 57.3,
+              "distance": 420.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 105,
+                "bearing_before": 185,
+                "location": [
+                  -1.088709,
+                  50.795547
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "ref": "A2030",
+              "name": "Winston Churchill Avenue",
+              "mode": "driving",
+              "weight": 6.3,
+              "duration": 6.3,
+              "distance": 66.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 271,
+                "bearing_before": 305,
+                "location": [
+                  -1.088913,
+                  50.795268
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "ref": "A2030",
+              "name": "Winston Churchill Avenue",
+              "mode": "driving",
+              "weight": 39.1,
+              "duration": 39.1,
+              "distance": 375.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 239,
+                "bearing_before": 253,
+                "location": [
+                  -1.094183,
+                  50.795488
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A3",
+              "name": "",
+              "mode": "driving",
+              "weight": 16.9,
+              "duration": 16.9,
+              "distance": 148.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 285,
+                "bearing_before": 206,
+                "location": [
+                  -1.095562,
+                  50.794526
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "ref": "A3",
+              "name": "",
+              "mode": "driving",
+              "weight": 2.3,
+              "duration": 2.3,
+              "distance": 24.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 319,
+                "bearing_before": 285,
+                "location": [
+                  -1.095852,
+                  50.794579
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "ref": "A3",
+              "name": "Cambridge Road",
+              "mode": "driving",
+              "weight": 39.7,
+              "duration": 39.7,
+              "distance": 361.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 125,
+                "bearing_before": 206,
+                "location": [
+                  -1.0994,
+                  50.792813
+                ],
+                "modifier": "left",
+                "type": "rotary"
+              },
+              "rotary_name": "Cambridge Junction",
+              "ref": "B2154",
+              "name": "St George's Road",
+              "mode": "driving",
+              "weight": 11.6,
+              "duration": 11.6,
+              "distance": 82.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 302,
+                "bearing_before": 19,
+                "location": [
+                  -1.099822,
+                  50.792745
+                ],
+                "modifier": "left",
+                "type": "exit rotary"
+              },
+              "ref": "B2154",
+              "name": "St George's Road",
+              "mode": "driving",
+              "weight": 31.5,
+              "duration": 31.5,
+              "distance": 293.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 260,
+                "bearing_before": 285,
+                "location": [
+                  -1.102928,
+                  50.794482
+                ],
+                "modifier": "slight left",
+                "type": "new name"
+              },
+              "name": "Gunwharf Road",
+              "mode": "driving",
+              "weight": 30.5,
+              "duration": 30.5,
+              "distance": 301.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 270,
+                "bearing_before": 180,
+                "location": [
+                  -1.104473,
+                  50.792429
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 55.2,
+              "duration": 55.2,
+              "distance": 181.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 277,
+                "bearing_before": 0,
+                "location": [
+                  -1.10604,
+                  50.792878
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 3.4,
+              "duration": 3.4,
+              "distance": 12.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 270,
+                "bearing_before": 278,
+                "location": [
+                  -1.106213,
+                  50.792894
+                ],
+                "modifier": "straight",
+                "type": "turn"
+              },
+              "name": "Wightlink: Fishbourne - Portsmouth",
+              "mode": "ferry",
+              "weight": 7898.3,
+              "duration": 2399.4,
+              "distance": 10969.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 216,
+                "bearing_before": 219,
+                "location": [
+                  -1.213414,
+                  50.734348
+                ],
+                "modifier": "straight",
+                "type": "notification"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 97.2,
+              "duration": 83.1,
+              "distance": 295.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 232,
+                "bearing_before": 171,
+                "location": [
+                  -1.212791,
+                  50.73209
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "ref": "B3331",
+              "name": "Fishbourne Lane",
+              "mode": "driving",
+              "weight": 73.3,
+              "duration": 73.3,
+              "distance": 719.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 73,
+                "bearing_before": 154,
+                "location": [
+                  -1.213692,
+                  50.726593
+                ],
+                "modifier": "left",
+                "type": "end of road"
+              },
+              "ref": "A3054",
+              "name": "Elenors Grove",
+              "mode": "driving",
+              "weight": 61.9,
+              "duration": 61.9,
+              "distance": 857.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 91,
+                "bearing_before": 92,
+                "location": [
+                  -1.202011,
+                  50.727576
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A3054",
+              "name": "Quarr Hill",
+              "mode": "driving",
+              "weight": 62.3,
+              "duration": 62.3,
+              "distance": 800.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 85,
+                "bearing_before": 98,
+                "location": [
+                  -1.190712,
+                  50.727103
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A3054",
+              "name": "Binstead Hill",
+              "mode": "driving",
+              "weight": 42.9,
+              "duration": 42.9,
+              "distance": 418.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 82,
+                "bearing_before": 82,
+                "location": [
+                  -1.184808,
+                  50.727422
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A3054",
+              "name": "Binstead Road",
+              "mode": "driving",
+              "weight": 86.9,
+              "duration": 86.9,
+              "distance": 910.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 156,
+                "bearing_before": 154,
+                "location": [
+                  -1.173148,
+                  50.727291
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A3054",
+              "name": "Pellhurst Road",
+              "mode": "driving",
+              "weight": 21.4,
+              "duration": 21.4,
+              "distance": 138.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 71,
+                "bearing_before": 154,
+                "location": [
+                  -1.172323,
+                  50.726164
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Argyll Street",
+              "mode": "driving",
+              "weight": 43.9,
+              "duration": 43.9,
+              "distance": 430.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 101,
+                "bearing_before": 92,
+                "location": [
+                  -1.166356,
+                  50.726727
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Green Street",
+              "mode": "driving",
+              "weight": 40.1,
+              "duration": 40.1,
+              "distance": 348.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 2,
+                "bearing_before": 81,
+                "location": [
+                  -1.161662,
+                  50.725839
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Warwick Street",
+              "mode": "driving",
+              "weight": 21.8,
+              "duration": 21.8,
+              "distance": 187.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 288,
+                "bearing_before": 9,
+                "location": [
+                  -1.161355,
+                  50.727504
+                ],
+                "modifier": "left",
+                "type": "end of road"
+              },
+              "name": "Star Street",
+              "mode": "driving",
+              "weight": 4.9,
+              "duration": 4.9,
+              "distance": 35.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 9,
+                "bearing_before": 285,
+                "location": [
+                  -1.161839,
+                  50.727603
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "George Street",
+              "mode": "driving",
+              "weight": 38.2,
+              "duration": 38.2,
+              "distance": 253.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 98,
+                "bearing_before": 11,
+                "location": [
+                  -1.161098,
+                  50.729835
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "ref": "B3326",
+              "name": "Melville Street",
+              "mode": "driving",
+              "weight": 4.5,
+              "duration": 4.5,
+              "distance": 48.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 0,
+                "bearing_before": 99,
+                "location": [
+                  -1.160423,
+                  50.72977
+                ],
+                "modifier": "left",
+                "type": "arrive"
+              },
+              "ref": "B3326",
+              "name": "Melville Street",
+              "mode": "driving",
+              "weight": 0,
+              "duration": 0,
+              "distance": 0
+            }
+          ],
+          "weight": 8836.1,
+          "summary": "Wightlink: Fishbourne - Portsmouth, Binstead Road",
+          "duration": 3323.1,
+          "distance": 18928.5
+        }
+      ],
+      "weight_name": "routability",
+      "geometry": "mw`uHf`tEjBaCzDfG`CqLxKaCo@xa@pGlX|HhGeK|SnAhHtJtAaElb@bEnAlj@k[bg@xOzbAhpBrsCbuLh~@dfBhKkEbQzPfOgKiH{i@bEmeBmIewApDmOvIsGyBy^zDea@sWkG",
+      "weight": 8836.1,
+      "duration": 3323.1,
+      "distance": 18928.5
+    }
+  ],
+  "waypoints": [
+    {
+      "location": [
+        -1.090761,
+        50.799433
+      ],
+      "name": "Surrey Street",
+      "distance": 67.37660953
+    },
+    {
+      "location": [
+        -1.160423,
+        50.72977
+      ],
+      "name": "Melville Street",
+      "distance": 24.75794952
+    }
+  ]
+}

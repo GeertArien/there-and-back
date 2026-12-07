@@ -30,10 +30,18 @@ const place = z.object({
   lon: z.number(),
   country: z.string().optional(),
 });
+const crossing = z.object({
+  kind: z.enum(["ferry", "train"]),
+  distanceMeters: z.number(),
+  durationSeconds: z.number(),
+  name: z.string().optional(),
+});
 const routeResult = z.object({
   distanceMeters: z.number(),
   durationSeconds: z.number(),
   geometry: z.string().nullable(),
+  // A fixture recorded before crossings existed has none: unknown.
+  crossings: z.array(crossing).nullable().default(null),
 });
 export const geoFixtureSchema = z.object({
   description: z.string().optional(),
@@ -116,7 +124,7 @@ export class FixtureRouting implements RoutingProvider {
     const key = routeKey(profile, from, to);
     if (this.routes.has(key)) {
       const recorded = this.routes.get(key);
-      return recorded ? { ...recorded } : null;
+      return recorded ? { ...recorded, crossings: recorded.crossings?.map((c) => ({ ...c })) ?? null } : null;
     }
     return estimateRoute(from, to, profile);
   }
@@ -124,12 +132,14 @@ export class FixtureRouting implements RoutingProvider {
 
 /**
  * A deterministic stand-in for pairs that were never recorded, so a test
- * that drags a stop somewhere new still gets plausible figures.
+ * that drags a stop somewhere new still gets plausible figures. A straight
+ * line may well cross the sea, so whether the leg has crossings is unknown
+ * (null), never "all driving".
  */
 export function estimateRoute(from: LatLon, to: LatLon, profile: RouteProfile): RouteResult {
   const a = roundPoint(from);
   const b = roundPoint(to);
   const distanceMeters = Math.round(greatCircleMeters(a, b) * ESTIMATE_DETOUR);
   const durationSeconds = Math.round(distanceMeters / ((ESTIMATE_SPEED_KMH[profile] * 1000) / 3600));
-  return { distanceMeters, durationSeconds, geometry: encodePolyline([a, b]) };
+  return { distanceMeters, durationSeconds, geometry: encodePolyline([a, b]), crossings: null };
 }

@@ -1,4 +1,11 @@
-import { GeoUnavailableError, type LatLon, type LegService, type RouteProfile, type RouteResult } from "../geo/types.js";
+import {
+  GeoUnavailableError,
+  type Crossing,
+  type LatLon,
+  type LegService,
+  type RouteProfile,
+  type RouteResult,
+} from "../geo/types.js";
 
 const EARTH_RADIUS_M = 6_371_000;
 
@@ -56,6 +63,7 @@ export class FakeLegService implements LegService {
   /** When true, `legs` throws GeoUnavailableError. */
   unavailable = false;
   private readonly unroutable = new Set<string>();
+  private readonly crossings = new Map<string, Crossing[] | null>();
   private readonly detour: number;
   private readonly speed: Record<RouteProfile, number>;
 
@@ -69,12 +77,31 @@ export class FakeLegService implements LegService {
     this.unroutable.add(key(from, to));
   }
 
+  /**
+   * The leg between these points (this direction) includes these crossings,
+   * on top of its driving figures; null makes its crossings unknown. Without
+   * this a leg is all driving.
+   */
+  setCrossings(from: LatLon, to: LatLon, crossings: Crossing[] | null): void {
+    this.crossings.set(key(from, to), crossings);
+  }
+
   /** The answer for one pair, as `legs` gives it. */
   route(from: LatLon, to: LatLon, profile: RouteProfile): RouteResult | null {
     if (this.unroutable.has(key(from, to))) return null;
-    const distanceMeters = Math.round(haversineMeters(from, to) * this.detour);
-    const durationSeconds = Math.round((distanceMeters / 1000 / this.speed[profile]) * 3600);
-    return { distanceMeters, durationSeconds, geometry: encodePolyline([from, to]) };
+    const crossings = this.crossings.has(key(from, to)) ? this.crossings.get(key(from, to))! : [];
+    let distanceMeters = Math.round(haversineMeters(from, to) * this.detour);
+    let durationSeconds = Math.round((distanceMeters / 1000 / this.speed[profile]) * 3600);
+    for (const c of crossings ?? []) {
+      distanceMeters += c.distanceMeters;
+      durationSeconds += c.durationSeconds;
+    }
+    return {
+      distanceMeters,
+      durationSeconds,
+      geometry: encodePolyline([from, to]),
+      crossings: crossings === null ? null : crossings.map((c) => ({ ...c })),
+    };
   }
 
   async legs(points: LatLon[], profile: RouteProfile): Promise<(RouteResult | null)[]> {

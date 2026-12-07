@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryLegCacheRepository, type LegCacheRepository } from "./leg-cache.js";
+import { InMemoryLegCacheRepository, LEG_DETAIL, type LegCacheRepository } from "./leg-cache.js";
 import { CachedLegService, UnconfiguredLegService } from "./leg-service.js";
 import {
   GeoUnavailableError,
@@ -27,6 +27,7 @@ class FakeProvider implements RoutingProvider {
       distanceMeters: Math.round(Math.abs(from.lon - to.lon) * 70_000),
       durationSeconds: 60,
       geometry: null,
+      crossings: [],
     }),
     private readonly gated = false,
   ) {}
@@ -137,7 +138,7 @@ describe("CachedLegService", () => {
     const provider = new FakeProvider();
     const service = new CachedLegService(provider, new InMemoryLegCacheRepository());
     expect(await service.legs([ANTWERP, ANTWERP], "driving")).toEqual([
-      { distanceMeters: 0, durationSeconds: 0, geometry: null },
+      { distanceMeters: 0, durationSeconds: 0, geometry: null, crossings: [] },
     ]);
     expect(provider.calls).toHaveLength(0);
   });
@@ -145,11 +146,38 @@ describe("CachedLegService", () => {
   it("ignores cached legs from another provider and replaces them", async () => {
     const cache = new InMemoryLegCacheRepository();
     await new CachedLegService(new FakeProvider("fixture"), cache).legs([ANTWERP, CANTERBURY], "driving");
-    const real = new FakeProvider("osrm", () => ({ distanceMeters: 1, durationSeconds: 2, geometry: "x" }));
+    const real = new FakeProvider("osrm", () => ({ distanceMeters: 1, durationSeconds: 2, geometry: "x", crossings: [] }));
     const legs = await new CachedLegService(real, cache).legs([ANTWERP, CANTERBURY], "driving");
     expect(real.calls).toHaveLength(1);
-    expect(legs[0]).toEqual({ distanceMeters: 1, durationSeconds: 2, geometry: "x" });
+    expect(legs[0]).toEqual({ distanceMeters: 1, durationSeconds: 2, geometry: "x", crossings: [] });
     expect([...cache.rows.values()].map((r) => r.provider)).toEqual(["osrm"]);
+  });
+
+  it("fetches again a row cached before legs had crossings, and stores the new one", async () => {
+    const cache = new InMemoryLegCacheRepository();
+    const key = { profile: "driving" as const, fromLat: ANTWERP.lat, fromLon: ANTWERP.lon, toLat: CANTERBURY.lat, toLon: CANTERBURY.lon };
+    // What a row from before the migration reads as: detail 0, no crossings.
+    await cache.save({ ...key, distanceMeters: 295_774, durationSeconds: 12_807, geometry: "old", crossings: null, provider: "osrm", detail: 0 });
+    const tunnel = { kind: "train" as const, distanceMeters: 58_480.5, durationSeconds: 2114.8, name: "Le Shuttle" };
+    const provider = new FakeProvider("osrm", () => ({ distanceMeters: 295_774.2, durationSeconds: 12_806.7, geometry: "new", crossings: [tunnel] }));
+    const service = new CachedLegService(provider, cache);
+    const [leg] = await service.legs([ANTWERP, CANTERBURY], "driving");
+    expect(provider.calls).toHaveLength(1);
+    expect(leg!.crossings).toEqual([tunnel]);
+    expect([...cache.rows.values()][0]).toMatchObject({ detail: LEG_DETAIL, crossings: [tunnel], geometry: "new" });
+    // Now current: served from the cache.
+    await service.legs([ANTWERP, CANTERBURY], "driving");
+    expect(provider.calls).toHaveLength(1);
+  });
+
+  it("stores 'crossings unknown' as it is and does not ask again", async () => {
+    const cache = new InMemoryLegCacheRepository();
+    const provider = new FakeProvider("fixture", () => ({ distanceMeters: 5, durationSeconds: 5, geometry: null, crossings: null }));
+    const service = new CachedLegService(provider, cache);
+    expect((await service.legs([ANTWERP, CANTERBURY], "driving"))[0]!.crossings).toBeNull();
+    expect((await service.legs([ANTWERP, CANTERBURY], "driving"))[0]!.crossings).toBeNull();
+    expect(provider.calls).toHaveLength(1);
+    expect([...cache.rows.values()][0]).toMatchObject({ crossings: null, detail: LEG_DETAIL });
   });
 
   it("does not store 'no route', remembers it briefly, and asks again after the TTL", async () => {
@@ -200,7 +228,7 @@ describe("CachedLegService", () => {
 
   it("propagates GeoUnavailableError, keeps what was fetched, and skips the rest", async () => {
     const down = new GeoUnavailableError("OSRM is not working right now");
-    const provider = new FakeProvider("fake", (_f, _t, n) => (n === 2 ? down : { distanceMeters: n, durationSeconds: n, geometry: null }));
+    const provider = new FakeProvider("fake", (_f, _t, n) => (n === 2 ? down : { distanceMeters: n, durationSeconds: n, geometry: null, crossings: [] }));
     const cache = new InMemoryLegCacheRepository();
     const service = new CachedLegService(provider, cache, { concurrency: 1 });
     await expect(service.legs([ANTWERP, CANTERBURY, RYE, BATH, ANTWERP], "driving")).rejects.toBe(down);

@@ -1,0 +1,462 @@
+{
+  "code": "Ok",
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 286,
+                "bearing_before": 0,
+                "location": [
+                  -5.472405,
+                  56.411951
+                ],
+                "modifier": "right",
+                "type": "depart"
+              },
+              "ref": "A85",
+              "name": "Argyll Square",
+              "mode": "driving",
+              "weight": 4,
+              "duration": 4,
+              "distance": 39.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 39,
+                "bearing_before": 66,
+                "location": [
+                  -5.472447,
+                  56.412198
+                ],
+                "modifier": "slight left",
+                "type": "exit rotary"
+              },
+              "ref": "A85",
+              "name": "Aird's Place",
+              "mode": "driving",
+              "weight": 6.3,
+              "duration": 6.3,
+              "distance": 63.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 347,
+                "bearing_before": 25,
+                "location": [
+                  -5.471879,
+                  56.41267
+                ],
+                "modifier": "slight left",
+                "type": "new name"
+              },
+              "ref": "A85",
+              "name": "George Street",
+              "mode": "driving",
+              "weight": 21.4,
+              "duration": 21.4,
+              "distance": 225.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 303,
+                "bearing_before": 348,
+                "location": [
+                  -5.4726,
+                  56.414654
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A85",
+              "name": "Corran Esplanade",
+              "mode": "driving",
+              "weight": 43.8,
+              "duration": 43.8,
+              "distance": 468.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 289,
+                "bearing_before": 324,
+                "location": [
+                  -5.475738,
+                  56.41825
+                ],
+                "modifier": "slight left",
+                "type": "roundabout"
+              },
+              "ref": "A85",
+              "name": "",
+              "mode": "driving",
+              "weight": 4.3,
+              "duration": 4.3,
+              "distance": 37
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 37,
+                "bearing_before": 90,
+                "location": [
+                  -5.475665,
+                  56.418459
+                ],
+                "modifier": "left",
+                "type": "exit roundabout"
+              },
+              "ref": "A85",
+              "name": "",
+              "mode": "driving",
+              "weight": 9.1,
+              "duration": 9.1,
+              "distance": 93.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 2,
+                "bearing_before": 52,
+                "location": [
+                  -5.474564,
+                  56.419013
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "destinations": "Crianlarich, Fort William, Airport",
+              "ref": "A85",
+              "name": "Dunollie Road",
+              "mode": "driving",
+              "weight": 380.4,
+              "duration": 380.4,
+              "distance": 7008.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 118,
+                "bearing_before": 29,
+                "location": [
+                  -5.394919,
+                  56.453976
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "ref": "A828",
+              "name": "",
+              "mode": "driving",
+              "weight": 886.4,
+              "duration": 834.1,
+              "distance": 14509.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 331,
+                "bearing_before": 64,
+                "location": [
+                  -5.293199,
+                  56.544191
+                ],
+                "modifier": "straight",
+                "type": "roundabout turn"
+              },
+              "ref": "A828",
+              "name": "",
+              "mode": "driving",
+              "weight": 42.9,
+              "duration": 42.9,
+              "distance": 780.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 219,
+                "bearing_before": 286,
+                "location": [
+                  -5.292405,
+                  56.550176
+                ],
+                "modifier": "left",
+                "type": "roundabout turn"
+              },
+              "ref": "A828",
+              "name": "",
+              "mode": "driving",
+              "weight": 1413.9,
+              "duration": 1413.9,
+              "distance": 26678.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 143,
+                "bearing_before": 161,
+                "location": [
+                  -5.17386,
+                  56.684724
+                ],
+                "modifier": "straight",
+                "type": "roundabout"
+              },
+              "ref": "A82",
+              "name": "",
+              "mode": "driving",
+              "weight": 2.9,
+              "duration": 2.9,
+              "distance": 58.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 305,
+                "bearing_before": 309,
+                "location": [
+                  -5.174315,
+                  56.684506
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A82",
+              "name": "",
+              "mode": "driving",
+              "weight": 430.2,
+              "duration": 430.2,
+              "distance": 7355.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 250,
+                "bearing_before": 354,
+                "location": [
+                  -5.232332,
+                  56.722364
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A861",
+              "name": "",
+              "mode": "driving",
+              "weight": 12.9,
+              "duration": 12.9,
+              "distance": 274.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 295,
+                "bearing_before": 272,
+                "location": [
+                  -5.235501,
+                  56.721496
+                ],
+                "modifier": "slight right",
+                "type": "notification"
+              },
+              "name": "Corran Ferry",
+              "mode": "ferry",
+              "weight": 374.4,
+              "duration": 300,
+              "distance": 520
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 254,
+                "bearing_before": 247,
+                "location": [
+                  -5.243101,
+                  56.722713
+                ],
+                "modifier": "straight",
+                "type": "notification"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 15.4,
+              "duration": 15.4,
+              "distance": 35.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 132,
+                "bearing_before": 246,
+                "location": [
+                  -5.243645,
+                  56.722621
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A861",
+              "name": "",
+              "mode": "driving",
+              "weight": 1057.4,
+              "duration": 1030,
+              "distance": 20206.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 182,
+                "bearing_before": 253,
+                "location": [
+                  -5.531631,
+                  56.689937
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A884",
+              "name": "",
+              "mode": "driving",
+              "weight": 3138.4,
+              "duration": 1570.5,
+              "distance": 29468.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 82,
+                "bearing_before": 174,
+                "location": [
+                  -5.776434,
+                  56.534998
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A884",
+              "name": "",
+              "mode": "driving",
+              "weight": 32.4,
+              "duration": 32.4,
+              "distance": 231.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 42,
+                "bearing_before": 37,
+                "location": [
+                  -5.775191,
+                  56.536694
+                ],
+                "modifier": "straight",
+                "type": "notification"
+              },
+              "name": "Lochaline - Fishnish",
+              "mode": "ferry",
+              "weight": 2615.8,
+              "duration": 1200,
+              "distance": 3633
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 160,
+                "bearing_before": 161,
+                "location": [
+                  -5.810126,
+                  56.514998
+                ],
+                "modifier": "straight",
+                "type": "notification"
+              },
+              "ref": "A884",
+              "name": "",
+              "mode": "driving",
+              "weight": 176.9,
+              "duration": 91.1,
+              "distance": 1414.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 97,
+                "bearing_before": 187,
+                "location": [
+                  -5.803192,
+                  56.505734
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A849",
+              "name": "",
+              "mode": "driving",
+              "weight": 441.7,
+              "duration": 441.7,
+              "distance": 7969.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 0,
+                "bearing_before": 125,
+                "location": [
+                  -5.701175,
+                  56.468406
+                ],
+                "type": "arrive"
+              },
+              "ref": "A849",
+              "name": "",
+              "mode": "driving",
+              "weight": 0,
+              "duration": 0,
+              "distance": 0
+            }
+          ],
+          "weight": 11110.9,
+          "summary": "A828, A884",
+          "duration": 7887.3,
+          "distance": 121071.5
+        }
+      ],
+      "weight_name": "routability",
+      "geometry": "u}hwIpyk`@ig@rTysA{bCku@_f@sx@_~BkDkaDcTqeAu_E`xA}cCkeBqk@wyBsu@eeIitB}tAc^}kAwYpFaHd`D}j@h|Eyj@|a@ii@~}BqpA{t@mSjRiyA_{Ac|DuwI{RyaBge@u_A{`B}~B}xA_|@}nAinCyMueGdTgu@oMhr@qrApJwS`{GsbAyO}p@pb@w@jeArN`Br{@dnF_Lp~Bn|Af|BpkBbaHac@j`GgJdsOgSbgDrEjx@rb@dTtOzyKp\\jm@vJzyAfdB|bB`q@iNtlAihBbAvkBf]~jAx`FrmClh@f~@f@rtJvnAllA`aAi@huCpvCrfA_Ut|AxaF~Vwv@ji@rF|Qs}BxxAmnBfg@cmEfsAk`E",
+      "weight": 11110.9,
+      "duration": 7887.3,
+      "distance": 121071.5
+    }
+  ],
+  "waypoints": [
+    {
+      "location": [
+        -5.472405,
+        56.411951
+      ],
+      "name": "Argyll Square",
+      "distance": 7.980895641
+    },
+    {
+      "location": [
+        -5.701175,
+        56.468406
+      ],
+      "name": "",
+      "distance": 0.5415947109
+    }
+  ]
+}

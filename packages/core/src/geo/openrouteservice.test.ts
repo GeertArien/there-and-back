@@ -5,6 +5,8 @@ import {
   parseOrsDirections,
   parseOrsGeocode,
 } from "./openrouteservice.js";
+import { greatCircleMeters } from "./math.js";
+import { encodePolyline } from "./polyline.js";
 import { fakeClock, fakeFetch } from "./test-helpers.js";
 import { GeoUnavailableError } from "./types.js";
 
@@ -74,7 +76,8 @@ describe("OpenRouteServiceRouting", () => {
   it("posts the coordinates with the key in the header and parses the summary", async () => {
     const { provider, fetch } = routing([{ status: 200, body: directionsOk }]);
     const result = await provider.route(A, B, "driving");
-    expect(result).toEqual({ distanceMeters: 330123.4, durationSeconds: 14123.5, geometry: "u{~vHfpyE_ulLnnqC" });
+    // Without the waytype extra in the answer, crossings are unknown.
+    expect(result).toEqual({ distanceMeters: 330123.4, durationSeconds: 14123.5, geometry: "u{~vHfpyE_ulLnnqC", crossings: null });
     const call = fetch.calls[0]!;
     expect(call.url).toBe("https://api.openrouteservice.org/v2/directions/driving-car");
     expect(call.url).not.toContain(KEY);
@@ -85,6 +88,8 @@ describe("OpenRouteServiceRouting", () => {
         [A.lon, A.lat],
         [B.lon, B.lat],
       ],
+      instructions: true,
+      extra_info: ["waytype"],
     });
   });
 
@@ -101,7 +106,7 @@ describe("OpenRouteServiceRouting", () => {
 
   it("treats a zero-length route (summary without figures) as 0", () => {
     const zero = { routes: [{ summary: {}, geometry: "" }] };
-    expect(parseOrsDirections(200, JSON.stringify(zero))).toEqual({ distanceMeters: 0, durationSeconds: 0, geometry: "" });
+    expect(parseOrsDirections(200, JSON.stringify(zero))).toEqual({ distanceMeters: 0, durationSeconds: 0, geometry: "", crossings: null });
   });
 
   it("throws on other ORS errors, naming the code", () => {
@@ -171,5 +176,125 @@ describe("OpenRouteServiceGeocoder", () => {
       /ORS_API_KEY/,
     );
     expect(() => parseOrsGeocode(JSON.stringify({ nope: true }))).toThrow(GeoUnavailableError);
+  });
+});
+
+// Crossings, from answers shaped as the documentation describes them (the
+// `waytype` extra: [from, to, value] ranges over the geometry's points, with
+// way type 9 = ferry, and a per-value summary; steps with way_points). Not
+// recorded from the live service.
+describe("openrouteservice crossings", () => {
+  // Portsmouth → Gunwharf terminal → mid-Solent → Fishbourne → Ryde.
+  const line = [
+    { lat: 50.7989, lon: -1.0912 },
+    { lat: 50.7953, lon: -1.1076 },
+    { lat: 50.766, lon: -1.155 },
+    { lat: 50.7333, lon: -1.205 },
+    { lat: 50.7299, lon: -1.1614 },
+  ];
+  const length = (from: number, to: number) => {
+    let m = 0;
+    for (let i = from; i < to; i++) m += greatCircleMeters(line[i]!, line[i + 1]!);
+    return m;
+  };
+  const step = (from: number, to: number, duration: number, name: string) => ({
+    distance: Math.round(length(from, to)),
+    duration,
+    type: 6,
+    instruction: `Continue onto ${name}`,
+    name,
+    way_points: [from, to],
+  });
+  function answer(options: {
+    values: Array<[number, number, number]>;
+    ferryMeters?: number;
+    steps: ReturnType<typeof step>[];
+    key?: "waytypes" | "waytype";
+    geometry?: string | null;
+  }) {
+    const summaryByValue = new Map<number, number>();
+    for (const [a, b, v] of options.values) summaryByValue.set(v, (summaryByValue.get(v) ?? 0) + length(a, b));
+    if (options.ferryMeters !== undefined) summaryByValue.set(9, options.ferryMeters);
+    const extra = {
+      values: options.values,
+      summary: [...summaryByValue].map(([value, distance]) => ({ value, distance, amount: 0 })),
+    };
+    return JSON.stringify({
+      routes: [
+        {
+          summary: { distance: 18_720.2, duration: 3291 },
+          segments: [{ distance: 18_720.2, duration: 3291, steps: [...options.steps, { ...step(4, 4, 0, "-"), type: 10 }] }],
+          ...(options.geometry === null ? {} : { geometry: options.geometry ?? encodePolyline(line) }),
+          way_points: [0, 4],
+          extras: { [options.key ?? "waytypes"]: extra },
+        },
+      ],
+    });
+  }
+
+  it("reports a ferry: distance from the extra's summary, duration and name from its step", () => {
+    const text = answer({
+      values: [
+        [0, 1, 3],
+        [1, 3, 9],
+        [3, 4, 2],
+      ],
+      ferryMeters: 10_969.8,
+      steps: [step(0, 1, 120, "Gunwharf Road"), step(1, 3, 2399.4, "Wightlink: Fishbourne - Portsmouth"), step(3, 4, 300, "A3054")],
+    });
+    expect(parseOrsDirections(200, text)!.crossings).toEqual([
+      { kind: "ferry", distanceMeters: 10_969.8, durationSeconds: 2399.4, name: "Wightlink: Fishbourne - Portsmouth" },
+    ]);
+  });
+
+  it("estimates the duration in proportion when a step runs on past the ferry", () => {
+    const text = answer({
+      values: [
+        [0, 1, 3],
+        [1, 3, 9],
+        [3, 4, 2],
+      ],
+      steps: [step(0, 1, 120, "Gunwharf Road"), step(1, 4, 3000, "Wightlink")],
+    });
+    const [ferry] = parseOrsDirections(200, text)!.crossings!;
+    expect(ferry!.durationSeconds).toBeCloseTo((3000 * length(1, 3)) / length(1, 4), 0);
+    expect(ferry!.distanceMeters).toBeCloseTo(length(1, 3), 0);
+    expect(ferry!.name).toBe("Wightlink");
+  });
+
+  it("merges touching ferry ranges and keeps separate ones apart, sharing out the stated distance", () => {
+    const text = answer({
+      values: [
+        [0, 1, 9],
+        [1, 2, 9],
+        [2, 3, 3],
+        [3, 4, 9],
+      ],
+      ferryMeters: 20_000,
+      steps: [step(0, 2, 600, "Corran Ferry"), step(2, 3, 900, "A861"), step(3, 4, 1200, "Lochaline - Fishnish")],
+    });
+    const crossings = parseOrsDirections(200, text)!.crossings!;
+    expect(crossings.map((c) => [c.name, c.durationSeconds])).toEqual([
+      ["Corran Ferry", 600],
+      ["Lochaline - Fishnish", 1200],
+    ]);
+    expect(crossings[0]!.distanceMeters + crossings[1]!.distanceMeters).toBeCloseTo(20_000, 0);
+    expect(crossings[0]!.distanceMeters / crossings[1]!.distanceMeters).toBeCloseTo(length(0, 2) / length(3, 4), 2);
+  });
+
+  it("calls a ferry way named as a shuttle train a train", () => {
+    const text = answer({ values: [[0, 4, 9]], steps: [step(0, 4, 2114.8, "Le Shuttle")], key: "waytype" });
+    expect(parseOrsDirections(200, text)!.crossings).toMatchObject([{ kind: "train", name: "Le Shuttle", durationSeconds: 2114.8 }]);
+  });
+
+  it("answers [] without ferry ranges, and null when it cannot tell", () => {
+    const steps = [step(0, 4, 1000, "A3")];
+    expect(parseOrsDirections(200, answer({ values: [[0, 4, 3]], steps }))!.crossings).toEqual([]);
+    // A ferry range but no geometry to place it on.
+    expect(parseOrsDirections(200, answer({ values: [[0, 4, 9]], steps, geometry: null }))!.crossings).toBeNull();
+    // An unnamed ferry ("-") has no name.
+    expect(parseOrsDirections(200, answer({ values: [[0, 4, 9]], steps: [step(0, 4, 50, "-")] }))!.crossings).toEqual([
+      { kind: "ferry", distanceMeters: Math.round(length(0, 4) * 10) / 10, durationSeconds: 50 },
+    ]);
   });
 });

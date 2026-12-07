@@ -1,4 +1,4 @@
-import { legKeyString, type LegCacheRepository, type LegKey } from "./leg-cache.js";
+import { LEG_DETAIL, legKeyString, type LegCacheRepository, type LegKey } from "./leg-cache.js";
 import { round5 } from "./math.js";
 import {
   GeoUnavailableError,
@@ -20,6 +20,11 @@ import {
 //   providers (or leaving fixture estimates behind after a test run against a
 //   real database) then refreshes legs as they are read, instead of mixing
 //   two services' figures in one itinerary.
+// - The same goes for a row written before legs carried what they carry now
+//   (its `detail` is below LEG_DETAIL; rows from before crossings are 0): it
+//   is fetched again when read, so an existing installation gains crossings
+//   without anyone clearing the cache. The provider's answer may still be
+//   "crossings unknown" (null); that is stored as it is and not asked again.
 // - "No route" is not written to the database: the table only holds figures,
 //   and a made-up figure (0 km) would be read as a real leg. It is remembered
 //   in memory for a short while (default 10 minutes), so re-reading an
@@ -34,7 +39,8 @@ import {
 //   one) and legs not yet started are skipped, but
 //   what was fetched is kept: the next read continues where this one stopped,
 //   which is how a first load survives a throttled free plan.
-// - A leg from a point to the same point is 0 km / 0 min without a request.
+// - A leg from a point to the same point is 0 km / 0 min, all driving,
+//   without a request.
 
 export interface CachedLegServiceOptions {
   /** Provider calls in flight at once. Default 2. */
@@ -116,7 +122,7 @@ export class CachedLegService implements LegService {
       const s = legKeyString(k);
       if (results.has(s) || toLookUp.has(s)) continue;
       if (k.fromLat === k.toLat && k.fromLon === k.toLon) {
-        results.set(s, { distanceMeters: 0, durationSeconds: 0, geometry: null });
+        results.set(s, { distanceMeters: 0, durationSeconds: 0, geometry: null, crossings: [] });
       } else if ((this.noRouteUntil.get(s) ?? 0) > this.now()) {
         results.set(s, null);
       } else {
@@ -127,13 +133,14 @@ export class CachedLegService implements LegService {
     if (toLookUp.size > 0) {
       const rows = await this.cache.findMany([...toLookUp.values()]);
       for (const row of rows) {
-        if (row.provider !== this.provider.id) continue;
+        if (row.provider !== this.provider.id || row.detail < LEG_DETAIL) continue;
         const s = legKeyString(row);
         if (!toLookUp.has(s)) continue;
         results.set(s, {
           distanceMeters: row.distanceMeters,
           durationSeconds: row.durationSeconds,
           geometry: row.geometry,
+          crossings: row.crossings,
         });
         toLookUp.delete(s);
       }
@@ -180,7 +187,7 @@ export class CachedLegService implements LegService {
           }
           if (result) {
             this.noRouteUntil.delete(s);
-            await this.cache.save({ ...k, ...result, provider: this.provider.id });
+            await this.cache.save({ ...k, ...result, provider: this.provider.id, detail: LEG_DETAIL });
           } else {
             this.noRouteUntil.set(s, this.now() + this.noRouteTtlMs);
           }

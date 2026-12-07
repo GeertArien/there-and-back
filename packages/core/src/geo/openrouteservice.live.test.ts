@@ -26,6 +26,26 @@ describe.skipIf(!apiKey)("openrouteservice live", () => {
     expect(result!.durationSeconds / 3600).toBeGreaterThan(3);
     expect(result!.durationSeconds / 3600).toBeLessThan(5.5);
     expect(result!.geometry).toMatch(/^\S+$/);
+    // All driving: no crossings, and known to be none.
+    expect(result!.crossings).toEqual([]);
+  }, 60_000);
+
+  it("reports the Solent ferry on Portsmouth to Ryde (Isle of Wight)", async () => {
+    const result = await new OpenRouteServiceRouting(options).route(
+      { lat: 50.7989, lon: -1.0912 },
+      { lat: 50.7299, lon: -1.1614 },
+      "driving",
+    );
+    expect(result).not.toBeNull();
+    expect(result!.crossings).not.toBeNull();
+    const ferries = result!.crossings!.filter((c) => c.kind === "ferry");
+    expect(ferries.length).toBeGreaterThan(0);
+    const ferry = ferries[0]!;
+    // Portsmouth–Fishbourne is about 11 km; Portsmouth–Ryde (fast cat) about 8.
+    expect(ferry.distanceMeters / 1000).toBeGreaterThan(4);
+    expect(ferry.distanceMeters / 1000).toBeLessThan(20);
+    expect(ferry.durationSeconds).toBeGreaterThan(5 * 60);
+    expect(ferry.durationSeconds).toBeLessThan(result!.durationSeconds);
   }, 60_000);
 
   it("geocodes Canterbury in the UK", async () => {
