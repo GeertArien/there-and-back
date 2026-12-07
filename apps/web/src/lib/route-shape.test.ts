@@ -24,7 +24,7 @@ describe("routeShape", () => {
 
   it("without an origin: only the stops, and no bounds when there is nothing", () => {
     const noOrigin = itinerary({
-      summary: { ...itinerary().summary, legs: [{ index: 0, fromStopId: "s1", toStopId: "s2", fromName: "Canterbury", toName: "Bath", distanceKm: null, durationMinutes: null, geometry: null }] },
+      summary: { ...itinerary().summary, legs: [{ index: 0, fromStopId: "s1", toStopId: "s2", fromName: "Canterbury", toName: "Bath", distanceKm: null, durationMinutes: null, crossings: null, drivingDistanceKm: null, drivingMinutes: null, geometry: null }] },
     });
     const shape = routeShape(noOrigin, null);
     expect(shape.markers.map((m) => m.kind)).toEqual(["stop", "stop"]);

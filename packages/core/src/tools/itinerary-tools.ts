@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { SHAPE, copyFromStopId, country, id, ideaInput, lat, lon, newPlaceName, queryBoolean, stopNights } from "./schemas.js";
+import { LEG_FIGURES, SHAPE, copyFromStopId, country, id, ideaInput, lat, lon, newPlaceName, queryBoolean, stopNights } from "./schemas.js";
 
 const stopInput = z.object({
   placeName: newPlaceName(),
@@ -41,7 +41,7 @@ export const itineraryTools = [
   defineTool({
     name: "get_itinerary",
     title: "Get an itinerary",
-    description: `Returns ${SHAPE}. Use it to check an itinerary after changing it; every distance and driving time you mention must come from here. Leg geometry is left out unless includeGeometry is true.`,
+    description: `Returns ${SHAPE}. ${LEG_FIGURES} Use it to check an itinerary after changing it; every distance, driving time and crossing you mention must come from here. Leg geometry is left out unless includeGeometry is true.`,
     input: z.object({
       itineraryId: id("itinerary"),
       includeGeometry: queryBoolean().optional().describe("Include each leg's encoded polyline (long). Default false."),

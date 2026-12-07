@@ -75,4 +75,8 @@ export const ideaInput = () =>
 
 /** How the get_itinerary shape is described in tool descriptions. */
 export const SHAPE =
-  "the itinerary with its stops (ideas, and arrival/departure dates when the trip has a start date), a summary (total nights, end date, legs with distance and duration from the routing service, totals, longest leg, book-ahead ideas) and violations to fix";
+  "the itinerary with its stops (ideas, and arrival/departure dates when the trip has a start date), a summary (total nights, end date, legs and totals split into driving and crossings, longest leg by driving time, book-ahead ideas) and violations to fix";
+
+/** What get_itinerary's figures mean; in its description. */
+export const LEG_FIGURES =
+  "Each leg has distanceKm/durationMinutes for the whole leg door to door, its crossings (ferries and car shuttle trains such as the Channel Tunnel, each with distanceKm and durationMinutes) and drivingDistanceKm/drivingMinutes without them; the summary's totals are split the same way. A crossing is never driving: report it apart, e.g. \"240 km of driving plus a 58 km shuttle train (35 min)\". crossings null means unknown; then say the driving share is unknown. The per-leg drive limit applies to drivingMinutes.";

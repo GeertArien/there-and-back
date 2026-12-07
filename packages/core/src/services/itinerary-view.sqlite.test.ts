@@ -85,7 +85,16 @@ describe("legs and summary", () => {
     expect(it.summary.totalDurationMinutes).toBe(expected.reduce((a, b) => a + b, 0));
     expect(it.summary.totalDistanceKm).toBeCloseTo(legs.reduce((a, l) => a + l.distanceKm!, 0), 5);
     const longest = Math.max(...expected);
-    expect(it.summary.longestLeg).toEqual({ index: expected.indexOf(longest), durationMinutes: longest });
+    expect(it.summary.longestLeg).toEqual({ index: expected.indexOf(longest), durationMinutes: longest, drivingMinutes: longest });
+    // All driving: the driving figures are the totals, and there are no crossings.
+    expect(legs.every((l) => l.crossings?.length === 0 && l.drivingMinutes === l.durationMinutes && l.drivingDistanceKm === l.distanceKm)).toBe(true);
+    expect(it.summary).toMatchObject({
+      totalDrivingDistanceKm: it.summary.totalDistanceKm,
+      totalDrivingMinutes: it.summary.totalDurationMinutes,
+      totalCrossingDistanceKm: 0,
+      totalCrossingMinutes: 0,
+      crossingsCount: 0,
+    });
     expect(legs.every((l) => l.geometry === null)).toBe(true);
   });
 
@@ -105,6 +114,72 @@ describe("legs and summary", () => {
     ]);
     expect(t.legs.calls.at(-1)!.profile).toBe("cycling");
     expect(it.summary.legs[0]!.durationMinutes).toBe(minutesBetween(at(BATH), at(YORK), "cycling"));
+  });
+});
+
+describe("crossings", () => {
+  // Places of their own, so the crossings set here touch no other test.
+  const CALAIS = { name: "Calais", lat: 50.95129, lon: 1.85869 };
+  const DOVER = { placeName: "Dover", lat: 51.12598, lon: 1.31257 };
+  const HOLYHEAD = { placeName: "Holyhead", lat: 53.30937, lon: -4.63252 };
+  const DUBLIN = { placeName: "Dublin", lat: 53.34981, lon: -6.26031 };
+  // Real figures from the OSRM demo server: Le Shuttle and Holyhead–Dublin.
+  const tunnel = { kind: "train" as const, distanceMeters: 58_480.5, durationSeconds: 2114.8, name: "Le Shuttle" };
+  const irishSea = { kind: "ferry" as const, distanceMeters: 109_865, durationSeconds: 11_700, name: "Dublin - Holyhead" };
+  const tenthsOf = (km: number | null) => Math.round(km! * 10);
+
+  it("splits each leg and the totals into driving and crossings, adding up exactly", async () => {
+    t.legs.setCrossings(at(CALAIS), at(DOVER), [tunnel]);
+    t.legs.setCrossings(at(HOLYHEAD), at(DUBLIN), [irishSea]);
+    const tripId = await trip({ origin: CALAIS, totalNights: 3, maxDriveHoursPerLeg: 4 });
+    const it = await itinerary(tripId, [
+      { ...DOVER, nights: 1 },
+      { ...HOLYHEAD, nights: 1 },
+      { ...DUBLIN, nights: 1 },
+    ]);
+    const [toDover, toHolyhead, toDublin] = it.summary.legs;
+    expect(toDover!.crossings).toEqual([{ kind: "train", name: "Le Shuttle", distanceKm: 58.5, durationMinutes: 35 }]);
+    expect(toHolyhead!.crossings).toEqual([]);
+    expect(toHolyhead!.drivingMinutes).toBe(toHolyhead!.durationMinutes);
+    expect(toDublin!.crossings).toEqual([{ kind: "ferry", name: "Dublin - Holyhead", distanceKm: 109.9, durationMinutes: 195 }]);
+    for (const l of it.summary.legs) {
+      const crossings = l.crossings ?? [];
+      expect(l.drivingMinutes! + crossings.reduce((s, c) => s + c.durationMinutes, 0)).toBe(l.durationMinutes);
+      expect(tenthsOf(l.drivingDistanceKm) + crossings.reduce((s, c) => s + tenthsOf(c.distanceKm), 0)).toBe(tenthsOf(l.distanceKm));
+    }
+    const s = it.summary;
+    expect(s.crossingsCount).toBe(2);
+    expect(s.totalCrossingMinutes).toBe(35 + 195);
+    expect(s.totalCrossingDistanceKm).toBe(168.4);
+    expect(s.totalDrivingMinutes! + s.totalCrossingMinutes!).toBe(s.totalDurationMinutes);
+    expect(tenthsOf(s.totalDrivingDistanceKm) + tenthsOf(s.totalCrossingDistanceKm)).toBe(tenthsOf(s.totalDistanceKm));
+    // The ferry leg is the longest door to door, but not by driving.
+    const byDriving = it.summary.legs.reduce((a, b) => (b.drivingMinutes! > a.drivingMinutes! ? b : a));
+    expect(s.longestLeg).toEqual({ index: byDriving.index, durationMinutes: byDriving.durationMinutes, drivingMinutes: byDriving.drivingMinutes });
+    expect(s.longestLeg!.index).not.toBe(toDublin!.index);
+    // Holyhead → Dublin is over 4 h door to door but under it in driving.
+    expect(toDublin!.durationMinutes).toBeGreaterThan(240);
+    expect(it.violations.filter((v) => v.code === "leg_too_long" && v.legIndex === toDublin!.index)).toEqual([]);
+  });
+
+  it("leaves the driving figures null when a leg's crossings are unknown", async () => {
+    t.legs.setCrossings(at(DOVER), at(CALAIS), null);
+    const tripId = await trip({ origin: CALAIS, totalNights: 1, maxDriveHoursPerLeg: 0.5 });
+    const it = await itinerary(tripId, [{ ...DOVER, nights: 1 }]);
+    const [out, back] = it.summary.legs;
+    expect(back).toMatchObject({ crossings: null, drivingDistanceKm: null, drivingMinutes: null });
+    expect(back!.durationMinutes).not.toBeNull();
+    expect(it.summary).toMatchObject({
+      totalDrivingDistanceKm: null,
+      totalDrivingMinutes: null,
+      totalCrossingDistanceKm: null,
+      totalCrossingMinutes: null,
+      crossingsCount: null,
+    });
+    expect(it.summary.totalDurationMinutes).toBe(out!.durationMinutes! + back!.durationMinutes!);
+    // The unknown leg is checked with its whole duration.
+    const v = it.violations.find((x) => x.code === "leg_too_long" && x.legIndex === 1)!;
+    expect(v.details).toMatchObject({ crossingsKnown: false, actualMinutes: back!.durationMinutes });
   });
 });
 
@@ -158,7 +233,7 @@ describe("violations", () => {
         allowedMinutes: 120,
       },
     });
-    expect(tooLong[1]!.message).toMatch(/Bath to York.*120-minute/);
+    expect(tooLong[1]!.message).toMatch(/Bath to York takes \d+ h( \d\d)? of driving, over the 2 h limit/);
   });
 
   it("leg_unroutable for a leg without a route", async () => {

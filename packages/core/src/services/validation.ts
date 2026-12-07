@@ -4,6 +4,14 @@
 // these.
 import type { ItineraryRecord, StopRecord, TripRecord } from "../repositories/types.js";
 
+/** A ferry or car shuttle train on a leg (decision 45). */
+export interface LegCrossing {
+  kind: "ferry" | "train";
+  name: string | null;
+  distanceKm: number;
+  durationMinutes: number;
+}
+
 export interface Leg {
   index: number;
   /** null = the trip's origin. */
@@ -11,8 +19,18 @@ export interface Leg {
   toStopId: string | null;
   fromName: string;
   toName: string;
+  /** The whole leg, door to door, crossings included. */
   distanceKm: number | null;
   durationMinutes: number | null;
+  /** In route order; [] = all driving; null = unknown (or no route). */
+  crossings: LegCrossing[] | null;
+  /**
+   * The leg without its crossings; equal to the totals when it has none,
+   * null when the crossings are unknown. Rounded so that driving plus the
+   * crossings is exactly the total.
+   */
+  drivingDistanceKm: number | null;
+  drivingMinutes: number | null;
   /** Encoded polyline, precision 5. Left out (null) unless asked for. */
   geometry: string | null;
 }
@@ -87,22 +105,61 @@ export const nightsTotalMismatch: ItineraryValidator = ({ trip, stops }) => {
   ];
 };
 
+/** Minutes as "5 h 10", "4 h", "45 min". */
+export function hoursAndMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
+}
+
+/** "by ferry", "by shuttle train", or both. */
+function crossingMeans(crossings: LegCrossing[]): string {
+  const kinds = new Set(crossings.map((c) => c.kind));
+  if (kinds.size > 1) return "by ferry and shuttle train";
+  return kinds.has("train") ? "by shuttle train" : "by ferry";
+}
+
+/**
+ * The per-leg limit is on driving (decision 45): ferry and shuttle-train
+ * time does not count. When a leg's crossings are unknown, the whole duration
+ * is compared, and the violation says so.
+ */
 export const legTooLong: ItineraryValidator = ({ trip, legs }) => {
   if (trip.maxDriveHoursPerLeg === null) return [];
   const allowedMinutes = Math.round(trip.maxDriveHoursPerLeg * 60);
   return legs.flatMap((leg): Violation[] => {
-    if (leg.durationMinutes === null || leg.durationMinutes <= allowedMinutes) return [];
+    if (leg.durationMinutes === null) return [];
+    const known = leg.crossings !== null && leg.drivingMinutes !== null;
+    const actualMinutes = known ? leg.drivingMinutes! : leg.durationMinutes;
+    if (actualMinutes <= allowedMinutes) return [];
+    const crossings = leg.crossings ?? [];
+    const crossingMinutes = known ? crossings.reduce((sum, c) => sum + c.durationMinutes, 0) : null;
+    const limit = hoursAndMinutes(allowedMinutes);
+    const takes = !known
+      ? `takes ${hoursAndMinutes(actualMinutes)} in total, over the ${limit} driving limit (whether a ferry or shuttle train is part of it is unknown)`
+      : crossings.length > 0
+        ? `takes ${hoursAndMinutes(actualMinutes)} of driving (plus ${hoursAndMinutes(crossingMinutes!)} ${crossingMeans(crossings)}), over the ${limit} limit`
+        : `takes ${hoursAndMinutes(actualMinutes)} of driving, over the ${limit} limit`;
     return [
       {
         code: "leg_too_long",
         severity: "error",
-        message: `The leg from ${leg.fromName} to ${leg.toName} takes ${leg.durationMinutes} minutes, over the ${allowedMinutes}-minute limit; add a stop in between or replace one of the stops.`,
+        message: `The leg from ${leg.fromName} to ${leg.toName} ${takes}; add a stop in between or replace one of the stops.`,
         legIndex: leg.index,
         ...(leg.toStopId ? { stopId: leg.toStopId } : {}),
         details: {
           leg: { index: leg.index, fromName: leg.fromName, toName: leg.toName, fromStopId: leg.fromStopId, toStopId: leg.toStopId },
-          actualMinutes: leg.durationMinutes,
+          /** What was compared with the limit: driving, or the whole leg when crossings are unknown. */
+          actualMinutes,
           allowedMinutes,
+          drivingMinutes: known ? leg.drivingMinutes : null,
+          crossingMinutes,
+          durationMinutes: leg.durationMinutes,
+          crossingsKnown: known,
+          ...(known
+            ? {}
+            : { note: "This leg's crossings are unknown, so its whole duration was compared with the driving limit." }),
         },
       },
     ];

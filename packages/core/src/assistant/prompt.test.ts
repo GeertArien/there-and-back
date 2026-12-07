@@ -20,6 +20,8 @@ describe("the assistant's prompt", () => {
       /Ask before deleting an itinerary/,
       /undo button/,
       /mix itineraries.*copyFromStopId.*leave the originals untouched/,
+      /crossings: a ferry, or a car shuttle train.*They are not driving/,
+      /limits driving time only/,
     ]) {
       expect(ASSISTANT_SYSTEM_PROMPT).toMatch(rule);
     }

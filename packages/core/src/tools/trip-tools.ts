@@ -27,7 +27,7 @@ const briefFields = {
     .positive()
     .nullable()
     .optional()
-    .describe("The longest acceptable drive (or ride) between two stops, in hours."),
+    .describe("The longest acceptable drive (or ride) between two stops, in hours. Ferry and shuttle-train time does not count."),
   paceRules: z
     .string()
     .optional()

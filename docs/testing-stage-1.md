@@ -67,6 +67,4 @@ crossing; the longest drive in any of the five is Glencoe to Keswick at
 
 ## Known limits
 
-- A long ferry (Hull, Newcastle) counts as driving time, so it breaks the
-  "longest drive" rule.
 - The web screens and the built-in assistant come in stage 2.

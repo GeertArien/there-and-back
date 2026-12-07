@@ -26,6 +26,16 @@ describe("FLOWS", () => {
     }
   });
 
+  it("keeps ferries and shuttle trains out of driving, and the drive limit on driving", () => {
+    const generate = FLOWS.find((f) => f.name === "generate_options")!.render({ tripId: "t" });
+    expect(generate).toMatch(/"X km of driving plus a Y km ferry", never count a ferry or shuttle train as driving/);
+    expect(generate).toMatch(/leg_too_long: .* The limit is on driving time; ferries and shuttle trains do not count\./);
+    const mix = mixOptions.render({ tripId: "t" });
+    expect(mix).toMatch(/Report driving and crossings \(ferries, shuttle trains\) apart; a crossing is never driving/);
+    expect(mix).toMatch(/leg_too_long: .* The limit is on driving time; crossings do not count\./);
+    expect(FLOWS[0]!.render({ tripId: "t" })).toMatch(/Time on a ferry or the Channel Tunnel shuttle does not count/);
+  });
+
   it("refuses to render without a trip id", () => {
     for (const flow of FLOWS) expect(() => flow.render({})).toThrow(/tripId/);
   });
