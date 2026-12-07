@@ -46,10 +46,26 @@ export function usePlaceStep() {
     return {};
   };
 
+  /**
+   * Like `check`, for update_place, which takes coordinates and does not look
+   * names up: one place found gives its coordinates, "none" that nothing
+   * matched, and an empty object that the lookup itself failed.
+   */
+  const locate = async (name: string, country?: string): Promise<{ lat?: number; lon?: number } | "none" | null> => {
+    setLooking(true);
+    const result = await lookup(name, country);
+    setLooking(false);
+    setChoices(result?.kind === "choose" ? { name, places: result.places } : null);
+    if (result?.kind === "choose") return null;
+    if (result?.kind === "found") return { lat: result.place.lat, lon: result.place.lon };
+    return result?.kind === "none" ? "none" : {};
+  };
+
   return {
     choices,
     looking,
     check,
+    locate,
     /** The typed name changed: earlier choices no longer apply. */
     reset: () => setChoices(null),
     coordinatesOf: (place: PlaceMatch) => ({ lat: place.lat, lon: place.lon }),

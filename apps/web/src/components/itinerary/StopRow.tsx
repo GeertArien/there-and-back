@@ -129,7 +129,7 @@ export function StopRow({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={actions.onEdit}>
-                  <Pencil /> Edit name and reason
+                  <Pencil /> Edit name and description
                 </DropdownMenuItem>
                 <DropdownMenuItem variant="destructive" onSelect={actions.onRemove}>
                   <Trash2 className="text-destructive" /> Remove…

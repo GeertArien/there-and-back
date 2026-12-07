@@ -330,13 +330,23 @@ export const listAiModels = (input: AiProbeInput) =>
 // --- Stops, ideas and places ---------------------------------------------------
 
 // Imports are hoisted; this one sits with the functions that use it.
-import type { AddIdeaResult, IdeaInput, IdeaPatch, MoveStopResult, PlaceMatch, StopInput, StopPatch } from "@/lib/stop-types";
+import type { PlaceMutationResult } from "@/lib/types";
+import type {
+  AddIdeaResult,
+  IdeaInput,
+  IdeaPatch,
+  MoveStopResult,
+  PlaceMatch,
+  PlacePatch,
+  StopInput,
+  StopPatch,
+} from "@/lib/stop-types";
 
 /** add_stop: appended unless a position is given. */
 export const addStop = (itineraryId: string, input: StopInput) =>
   call<ItineraryMutationResult>("POST", `/itineraries/${seg(itineraryId)}/stops`, { body: input });
 
-/** update_stop: a new placeName without lat and lon is looked up again on the server. */
+/** update_stop: nights, or another place for the stop. */
 export const updateStop = (stopId: string, patch: StopPatch) =>
   call<ItineraryMutationResult>("PATCH", `/stops/${seg(stopId)}`, { body: patch });
 
@@ -347,20 +357,24 @@ export const moveStop = (stopId: string, input: { position: number }) =>
 /** remove_stop */
 export const removeStop = (stopId: string) => call<ItineraryMutationResult>("DELETE", `/stops/${seg(stopId)}`);
 
-/** add_idea */
-export const addIdea = (stopId: string, input: IdeaInput) =>
-  call<AddIdeaResult>("POST", `/stops/${seg(stopId)}/ideas`, { body: input });
+/** update_place: the place's name, coordinates, description or star, in every itinerary that uses it. */
+export const updatePlace = (placeId: string, patch: PlacePatch) =>
+  call<PlaceMutationResult>("PATCH", `/places/${seg(placeId)}`, { body: patch });
+
+/** add_idea, at a place. */
+export const addIdea = (placeId: string, input: IdeaInput) =>
+  call<AddIdeaResult>("POST", "/ideas", { body: { placeId, ...input } });
 
 /** update_idea */
 export const updateIdea = (ideaId: string, patch: IdeaPatch) =>
-  call<ItineraryMutationResult>("PATCH", `/ideas/${seg(ideaId)}`, { body: patch });
+  call<PlaceMutationResult>("PATCH", `/ideas/${seg(ideaId)}`, { body: patch });
 
 /** remove_idea */
-export const removeIdea = (ideaId: string) => call<ItineraryMutationResult>("DELETE", `/ideas/${seg(ideaId)}`);
+export const removeIdea = (ideaId: string) => call<PlaceMutationResult>("DELETE", `/ideas/${seg(ideaId)}`);
 
-/** find_place: matches, best first; empty when nothing matches. */
+/** find_place: a name looked up in the world, matches best first; empty when nothing matches. */
 export const findPlace = (query: string, options: { country?: string; limit?: number; signal?: AbortSignal } = {}) =>
-  call<{ places: PlaceMatch[] }>("GET", "/places", {
+  call<{ places: PlaceMatch[] }>("GET", "/geocode", {
     query: { query, country: options.country, limit: options.limit },
     signal: options.signal,
   }).then((r) => r.places);

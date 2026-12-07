@@ -1,11 +1,11 @@
 import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
-import { addIdea, addStop, findPlace, moveStop, removeIdea, removeStop, updateIdea, updateStop } from "@/lib/api";
+import { addIdea, addStop, findPlace, moveStop, removeIdea, removeStop, updateIdea, updatePlace, updateStop } from "@/lib/api";
 import { nights } from "@/lib/format";
-import type { IdeaInput, IdeaPatch, StopInput, StopPatch } from "@/lib/stop-types";
+import type { IdeaInput, IdeaPatch, PlacePatch, StopInput } from "@/lib/stop-types";
 import { invalidateTrip } from "./keys";
 import { offerUndo } from "./undo";
 
-// Stops and ideas. Like every mutation in the app, each one refetches the
+// Stops, their places and ideas. Like every mutation in the app, each one refetches the
 // trip when it succeeds (the server is the truth; the refetch brings the new
 // legs, totals and violations) and only then resolves, so a screen showing
 // a temporary order can keep it until the real one is there. Its notice
@@ -55,14 +55,18 @@ export const stopNightsMutation = mutationOptions({
     done(client, vars.tripId, `${vars.placeName}: ${nights(vars.nights)}.`, result.changeId),
 });
 
-/** update_stop from the stop's sheet: name (looked up again on the server) and reason. Errors show in the sheet. */
-export const updateStopMutation = mutationOptions({
-  mutationKey: ["update_stop"],
-  mutationFn: ({ stopId, patch }: Trip & { stopId: string; placeName: string; patch: StopPatch }) =>
-    updateStop(stopId, patch),
+/**
+ * update_place from the stop's sheet: the place's name (with its looked-up
+ * coordinates) and description. The place is shared, so this changes it in
+ * every itinerary that uses it. Errors show in the sheet.
+ */
+export const updatePlaceMutation = mutationOptions({
+  mutationKey: ["update_place"],
+  mutationFn: ({ placeId, patch }: Trip & { placeId: string; placeName: string; patch: PlacePatch }) =>
+    updatePlace(placeId, patch),
   meta: { inlineErrors: true },
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(client, vars.tripId, `Saved ${vars.patch.placeName ?? vars.placeName}.`, result.changeId),
+    done(client, vars.tripId, `Saved ${vars.patch.name ?? vars.placeName}.`, result.changeId),
 });
 
 /** add_stop, appended. Errors show in the form. */
@@ -82,10 +86,10 @@ export const removeStopMutation = mutationOptions({
   onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, `Removed ${vars.placeName}.`, result.changeId),
 });
 
-/** add_idea. Errors show in the form (a link that is not http(s) belongs next to the link). */
+/** add_idea, at the stop's place. Errors show in the form (a link that is not http(s) belongs next to the link). */
 export const addIdeaMutation = mutationOptions({
   mutationKey: ["add_idea"],
-  mutationFn: ({ stopId, input }: Trip & { stopId: string; input: IdeaInput }) => addIdea(stopId, input),
+  mutationFn: ({ placeId, input }: Trip & { placeId: string; input: IdeaInput }) => addIdea(placeId, input),
   meta: { inlineErrors: true },
   onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, `Added "${vars.input.title}".`, result.changeId),
 });

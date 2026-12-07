@@ -17,6 +17,7 @@ export function trip(extra: Partial<TripDetail> = {}): TripDetail {
     createdAt: "2026-11-01T10:00:00.000Z",
     updatedAt: "2026-11-01T10:00:00.000Z",
     itineraries: [],
+    places: [],
     ...extra,
   };
 }
@@ -30,7 +31,11 @@ export function stop(id: string, placeName: string, nights: number, extra: Parti
     lon: 1.08,
     nights,
     position: 0,
+    placeId: `p-${id}`,
+    description: "",
     reason: "",
+    starred: false,
+    commentsCount: 0,
     arrivalDate: null,
     departureDate: null,
     ideas: [],
