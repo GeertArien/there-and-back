@@ -31,27 +31,19 @@ export const placesQuery = (query: string, country?: string) =>
 export interface MoveVars extends Trip {
   stopId: string;
   placeName: string;
-  /** Left out (or the same as fromItineraryId) to reorder within the itinerary. */
-  toItineraryId?: string;
-  /** The target's name, for the notice; only when it changes itinerary. */
-  toItineraryName?: string;
   position: number;
 }
 
-/** move_stop: the same stop (same id), to a 0-based position in the target. */
+/**
+ * move_stop within the stop's itinerary: the same stop (same id), to a 0-based
+ * position. Moving a stop into another itinerary is the assistant's to do
+ * (it mixes); by hand, the web app only reorders.
+ */
 export const moveStopMutation = mutationOptions({
   mutationKey: ["move_stop"],
-  mutationFn: ({ stopId, toItineraryId, position }: MoveVars) =>
-    moveStop(stopId, { ...(toItineraryId ? { toItineraryId } : {}), position }),
+  mutationFn: ({ stopId, position }: MoveVars) => moveStop(stopId, { position }),
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(
-      client,
-      vars.tripId,
-      vars.toItineraryName
-        ? `Moved ${vars.placeName} to "${vars.toItineraryName}".`
-        : `Moved ${vars.placeName} to stop ${vars.position + 1}.`,
-      result.changeId,
-    ),
+    done(client, vars.tripId, `Moved ${vars.placeName} to stop ${vars.position + 1}.`, result.changeId),
 });
 
 /** update_stop with only the nights: the stepper's requests. Errors are a toast. */

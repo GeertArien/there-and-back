@@ -8,7 +8,7 @@ test("the assistant mixes two options into a new one and leaves them untouched",
   const tripId = await api.ukTrip("Mix with the assistant");
   const before = await api.itineraries(tripId);
   await signIn(context, "Anna");
-  await page.goto(`/trips/${tripId}/route/compare`);
+  await page.goto(`/trips/${tripId}/route/options`);
   await expect(page.getByRole("article")).toHaveCount(4);
 
   await test.step("start Mix options from an empty thread: one question naming the options", async () => {
@@ -39,7 +39,7 @@ test("the assistant mixes two options into a new one and leaves them untouched",
     await closeAssistant(page);
   });
 
-  await test.step("a fifth card on Compare, with no errors", async () => {
+  await test.step("a fifth card on Options, with no errors", async () => {
     await expect(page.getByRole("article")).toHaveCount(5);
     const card = page.getByRole("article", { name: "Coast and Wales" });
     await expect(card.getByRole("region", { name: "Totals" })).toContainText(/\d km/);

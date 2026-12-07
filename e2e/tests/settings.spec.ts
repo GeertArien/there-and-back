@@ -24,11 +24,11 @@ test("the gear opens the Settings page, and back returns to where you were", asy
   const api = await Api.as("Setup");
   const tripId = await api.createTrip("Settings and back");
   await signIn(context, "Anna");
-  const compare = `/trips/${tripId}/route/compare`;
+  const options = `/trips/${tripId}/route/options`;
 
   await test.step("from a trip's section: a page, not a dialog", async () => {
-    await page.goto(compare);
-    await expect(page.getByRole("heading", { level: 2, name: "Compare" })).toBeAttached();
+    await page.goto(options);
+    await expect(page.getByRole("heading", { level: 2, name: "Options" })).toBeAttached();
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(settingsHeading(page)).toBeVisible();
@@ -37,7 +37,7 @@ test("the gear opens the Settings page, and back returns to where you were", asy
       await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     }
     await back(page).click();
-    await expect(page).toHaveURL(new RegExp(`${compare}$`));
+    await expect(page).toHaveURL(new RegExp(`${options}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Settings and back" })).toBeVisible();
   });
 
@@ -47,7 +47,7 @@ test("the gear opens the Settings page, and back returns to where you were", asy
     await page.reload();
     await expect(settingsHeading(page)).toBeVisible();
     await back(page).click();
-    await expect(page).toHaveURL(new RegExp(`${compare}$`));
+    await expect(page).toHaveURL(new RegExp(`${options}$`));
   });
 
   await test.step("from the trips: back to the trips", async () => {

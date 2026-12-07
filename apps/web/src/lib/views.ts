@@ -22,8 +22,7 @@ export const VIEWS: TripViewDef[] = [
     label: "Route",
     sections: [
       { path: "brief", label: "Brief" },
-      { path: "compare", label: "Compare" },
-      { path: "mix", label: "Mix" },
+      { path: "options", label: "Options" },
     ],
   },
 ];

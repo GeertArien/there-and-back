@@ -3,7 +3,7 @@ import { settingsBackTo, settingsFrom } from "./settings-nav";
 
 describe("Settings' way back", () => {
   it("returns to the page it was opened from, query included", () => {
-    expect(settingsBackTo(settingsFrom({ pathname: "/trips/t1/route/compare", search: "?hide=i2" }))).toBe("/trips/t1/route/compare?hide=i2");
+    expect(settingsBackTo(settingsFrom({ pathname: "/trips/t1/route/options", search: "?x=1" }))).toBe("/trips/t1/route/options?x=1");
   });
 
   it("goes to the trips on a direct visit or with anything unexpected", () => {

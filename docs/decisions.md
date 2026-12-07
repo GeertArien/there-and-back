@@ -224,7 +224,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
    has no UI, so this can still be changed cheaply before stage 2 lands.
 2. **Not copied from clock-compass:** `assistant-catalog` (A2UI screens),
    `web-client` as a separate package, PWA/push, generated API keys, AI
-   settings stored in the database (since added, decision 42), Codex sign-in. Two people on a private
+   settings stored in the database (since added, decision 43), Codex sign-in. Two people on a private
    network need one bearer token and env config.
 3. **The origin is implicit, not a stop.** A route always starts and ends at
    the trip's origin, so "starts and ends at the origin" holds by construction
@@ -250,7 +250,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
    REST calls are `person` with the name from an `X-Actor` header (the web app
    asks once and remembers), MCP calls are `ai` labelled with the client's
    name, the in-app assistant is `ai` / "Assistant".
-9. *Superseded by decision 42 on the owner's request:* the AI provider is
+9. *Superseded by decision 43 on the owner's request:* the AI provider is
    configured in the app (Settings → AI), no longer with `AI_*` variables.
 10. **Git flow.** `main` starts with this document; every piece of work is a
     branch and a pull request, merged by the lead after review and green CI.
@@ -283,7 +283,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
     `GEO_FIXTURE_PATH`, and the image does not depend on core's sources.
 19. **The compose container is named `there-and-back`,** so the stdio command
     in the README (`docker exec -i there-and-back …`) works as written.
-20. **Assistant providers** (how they are chosen changed with decision 42;
+20. **Assistant providers** (how they are chosen changed with decision 43;
     the provider behaviour below still holds). `AI_PROVIDER` is `anthropic` (official SDK,
     default model `claude-opus-5-5`, prompt caching of tools and the fixed
     system prompt), `openai-compatible` (plain fetch to `/chat/completions`;
@@ -358,6 +358,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
     scrolls sideways and snaps; each column takes about 80% of a phone's width
     so the next one peeks in. Only a stop's handle starts a drag, so swiping
     elsewhere scrolls. Every move also exists in the stop's menu.
+    *Superseded by decision 46: the Mix screen is gone.*
 33. **Nights stepper.** Taps are collected for a moment and sent as one
     change, so three taps are one undoable change, not three.
 34. **Removing an idea asks no confirmation**; the notice offers Undo.
@@ -411,7 +412,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     source is read inside the change's transaction. The system prompt names
     mixing in one line so a plain request works without the flow. The Mix
     screen stays as the manual editing surface until the owner says
-    otherwise.
+    otherwise. *That note is superseded by decision 46: the owner said
+    otherwise; editing by hand is on an itinerary's own page.*
 43. **AI providers are configured in the app, Settings → AI** (the owner's
     request, "like clock-compass"; replaces decision 9). Ported from
     clock-compass and cut down to one job, the assistant:
@@ -479,3 +481,39 @@ them as prompts; the in-app chat as starting actions (decision 42).
     token when the server refuses it). A sheet never leads into a page. The
     first-run sheet and the Settings page share the same name and token
     fields and wording. Replaces the web part of decision 43.
+46. **Mix is gone; one itinerary is edited by hand on its own page.** The
+    owner's feedback: mixing itineraries is what the assistant does (Mix
+    options, decision 42), not a UI feature; the Mix screen "looks
+    horrible" and should go; but reordering, removing and adding stops
+    must still be possible by hand. So:
+    - **Removed:** the Mix section, its side-by-side columns, the "Shown"
+      toggles and `?hide=`, and every manual move of a stop into another
+      itinerary (drag between lists, "Move to…"). `/route/mix` redirects.
+      `move_stop` keeps its between-itineraries ability in core for the
+      assistant; the web app only reorders within one itinerary.
+    - **Options** is the new name of Compare ("it is more a list of
+      options"): the tab, back links and docs; `/route/options`, with
+      `/route/compare` redirecting. Its cards stay read-only summaries; the
+      name and a quiet "Edit stops" link open the itinerary's page.
+    - **The itinerary's page** (`/route/itineraries/:id`) is the detailed
+      overview of one option: header (chosen, name, theme, the card's menu,
+      Choose, To book ahead), a larger map, the stops as one full-width
+      list from the origin and back with the leg between each pair, nights,
+      dates and violations, then the totals. It reads as an itinerary;
+      **Edit stops** turns on the controls (a handle, a − / + stepper where
+      "2 nights" was, a menu with Move up / Move down / Edit / Remove, and
+      Add a stop) and Done turns them off. The mode is kept in the page's
+      history entry, so a reload or coming back keeps it. Rejected: controls
+      always shown (what made Mix busy) and nights in a per-stop sheet (one
+      tap more for the most frequent change).
+    - **dnd-kit stays** for the one list: it gives touch, mouse and keyboard
+      dragging with screen-reader announcements and auto-scroll; a
+      hand-made version would not be noticeably simpler.
+    - **Dates per stop** on the page are worked out in the browser from the
+      trip's start date and the nights shown, so they follow a stepper tap
+      or a dropped stop at once; the server's dates are the same rule.
+    - **Legs are links** while reading, to a leg page
+      (`/route/itineraries/:id/legs/:index`) with from and to, time,
+      distance and a map of that leg, a placeholder until the server
+      reports what a leg consists of (driving, ferry). While editing they
+      are plain lines.

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SHEET_CLASSES } from "@/components/SettingsSheet";
+import { SHEET_CLASSES } from "@/components/ui/sheet";
 import { errorMessage } from "@/lib/api";
 import { notFoundText, placeNotFound } from "@/lib/places";
 import { addStopMutation } from "@/lib/queries/stops";

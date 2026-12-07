@@ -138,8 +138,8 @@ describe("the Settings page", () => {
   });
 
   it("goes back to where it was opened from, or to the trips", async () => {
-    await mount({ pathname: "/settings", state: { from: "/trips/t1/route/compare" } });
-    expect(container.querySelector('a[aria-label="Back"]')!.getAttribute("href")).toBe("/trips/t1/route/compare");
+    await mount({ pathname: "/settings", state: { from: "/trips/t1/route/options" } });
+    expect(container.querySelector('a[aria-label="Back"]')!.getAttribute("href")).toBe("/trips/t1/route/options");
     act(() => root.unmount());
     root = createRoot(container);
     await mount({ pathname: "/settings" });

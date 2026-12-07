@@ -49,16 +49,10 @@ const mutationRequests = (sent: SentRequest[]) =>
 describe("stop and idea mutations send what the tools take", () => {
   it.each([
     [
-      "move within",
+      "move",
       moveStopMutation,
       { tripId: "t1", stopId: "s2", placeName: "Bath", position: 0 },
       { method: "POST", url: "/api/stops/s2/move", body: { position: 0 } },
-    ],
-    [
-      "move between",
-      moveStopMutation,
-      { tripId: "t1", stopId: "s2", placeName: "Bath", position: 3, toItineraryId: "i2", toItineraryName: "North" },
-      { method: "POST", url: "/api/stops/s2/move", body: { toItineraryId: "i2", position: 3 } },
     ],
     [
       "nights",
@@ -125,8 +119,8 @@ describe("after a change", () => {
   it("the notice offers Undo for exactly that change", async () => {
     const { sent } = server();
     const info = vi.spyOn(toast, "info");
-    await run(client, moveStopMutation, { tripId: "t1", stopId: "s2", placeName: "Bath", position: 3, toItineraryId: "i2", toItineraryName: "North" });
-    expect(info).toHaveBeenCalledWith('Moved Bath to "North".', expect.objectContaining({ label: "Undo" }));
+    await run(client, moveStopMutation, { tripId: "t1", stopId: "s2", placeName: "Bath", position: 0 });
+    expect(info).toHaveBeenCalledWith("Moved Bath to stop 1.", expect.objectContaining({ label: "Undo" }));
     info.mock.calls[0]![1]!.run();
     await vi.waitFor(() => expect(sent.some((r) => r.url === "/api/trips/t1/undo")).toBe(true));
     expect(sent.find((r) => r.url === "/api/trips/t1/undo")!.body).toEqual({ changeId: "c5" });
@@ -147,7 +141,7 @@ describe("after a change", () => {
     await vi.waitFor(() => expect(error).toHaveBeenCalledWith("A later change touched the same itinerary."));
   });
 
-  it("copying an itinerary (Compare and Mix) offers Undo too", async () => {
+  it("copying an itinerary (Options and the itinerary's page) offers Undo too", async () => {
     server();
     const info = vi.spyOn(toast, "info");
     await run(client, copyMutation, { tripId: "t1", itineraryId: "i1", name: "Slow South (copy)" });

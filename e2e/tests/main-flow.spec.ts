@@ -1,9 +1,10 @@
 // The acceptance flow, start to finish, as two people would use it on a
 // phone: first run, a trip, the brief through the assistant's interview,
-// four options, a copy mixed by hand, the chosen route, researched ideas
+// four options, a new option the assistant mixes from two of them, a copy
+// of it adjusted by hand on its own page, the chosen route, researched ideas
 // from the assistant, and undoing one of its changes from the chat.
 import { TOKEN } from "../env";
-import { Api, closeAssistant, expect, findStop, openAssistant, reply, send, test } from "./support";
+import { Api, closeAssistant, expect, openAssistant, placesOf, reply, send, shownPlaces, stopMenu, stopRow, test } from "./support";
 
 test("plan a trip from the first run to researched ideas", async ({ page }) => {
   const api = await Api.as("Checker");
@@ -50,14 +51,14 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
     await expect(page.getByText("Longest drive per leg").locator("..")).toContainText(/4\.5 h|4½ h|4 h 30/);
   });
 
-  await test.step("generate options: four itineraries on Compare", async () => {
+  await test.step("generate options: four itineraries on Options", async () => {
     const panel = await openAssistant(page);
     // The thread is not empty any more: the flows stay as quiet actions above the message box.
     await panel.getByRole("group", { name: "Start a flow" }).getByRole("button", { name: "Generate options" }).click();
     await reply(panel, "Here are 4 options");
     await closeAssistant(page);
 
-    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Compare" }).click();
+    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Options" }).click();
     const cards = page.getByRole("article");
     await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) {
@@ -71,67 +72,71 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
     }
   });
 
-  await test.step('copy "Southern Coasts" as "Our mix"', async () => {
-    await page.getByRole("button", { name: "Actions for Southern Coasts" }).click();
+  await test.step("Mix options: the assistant builds one route from two options", async () => {
+    const panel = await openAssistant(page);
+    await panel.getByRole("group", { name: "Start a flow" }).getByRole("button", { name: "Mix options" }).click();
+    await reply(panel, "Which two shall I mix");
+    await send(panel, "Take the coast from Southern Coasts and Wales from Wales and the Marches");
+    await reply(panel, "Shall I choose it?");
+    await expect(panel.getByRole("group", { name: /^Change: Created "Coast and Wales"/ })).toHaveCount(1);
+    await closeAssistant(page);
+    await expect(page.getByRole("article", { name: "Coast and Wales" })).toBeVisible();
+
+    // Stops from another option are in it: Tenby comes from "Wales and the Marches", as a copy (a new id).
+    const wales = await api.itinerary(tripId, "Wales and the Marches");
+    const mixed = await api.itinerary(tripId, "Coast and Wales");
+    const tenby = mixed.stops.find((s) => s.placeName === "Tenby")!;
+    expect(wales.stops.map((s) => s.placeName)).toContain("Tenby");
+    expect(wales.stops.map((s) => s.id)).not.toContain(tenby.id);
+    expect(mixed.summary.totalNights).toBe(21);
+  });
+
+  await test.step('copy "Coast and Wales" as "Our mix" on Options', async () => {
+    await page.getByRole("button", { name: "Actions for Coast and Wales" }).click();
     await page.getByRole("menuitem", { name: "Copy" }).click();
     const dialog = page.getByRole("dialog", { name: "Copy itinerary" });
     await dialog.getByRole("textbox", { name: "Name of the copy" }).fill("Our mix");
     await dialog.getByRole("button", { name: "Copy" }).click();
     await expect(page.getByRole("article", { name: "Our mix" })).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(5);
+    await expect(page.getByRole("article")).toHaveCount(6);
+    expect(await placesOf(api, tripId, "Our mix")).toEqual(await placesOf(api, tripId, "Coast and Wales"));
   });
 
-  await test.step("on Mix, swap a stop in from another option and make the nights work", async () => {
-    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Mix" }).click();
-    const mix = page.getByRole("region", { name: "Our mix", exact: true });
-    const slow = page.getByRole("region", { name: "Slow Heart of England", exact: true });
-    const campden = (await api.itinerary(tripId, "Slow Heart of England")).stops.find((s) => s.placeName === "Chipping Campden")!;
+  await test.step('adjust "Our mix" by hand on its page: a stop moved, nights shifted', async () => {
+    await page.getByRole("article", { name: "Our mix" }).getByRole("link", { name: "Edit stops" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Our mix" })).toBeVisible();
+    const before = await placesOf(api, tripId, "Our mix");
 
-    // Chipping Campden (4 nights) moves from "Slow Heart of England" into "Our mix", before Rye.
-    await slow.getByRole("button", { name: "Actions for Chipping Campden" }).click();
-    await page.getByRole("menuitem", { name: "Move to…" }).click();
-    const moveTo = page.getByRole("dialog", { name: "Move Chipping Campden to…" });
-    await moveTo.getByRole("combobox", { name: "Itinerary" }).selectOption({ label: "Our mix" });
-    await moveTo.getByRole("combobox", { name: "Where" }).selectOption({ label: "Before Rye" });
-    await moveTo.getByRole("button", { name: "Move" }).click();
-    await expect(mix.getByRole("listitem", { name: "Chipping Campden" })).toBeVisible();
-    await expect(slow.getByRole("listitem", { name: "Chipping Campden" })).toHaveCount(0);
+    // St Davids before Tenby.
+    await stopMenu(page, "St Davids", "Move up");
+    const at = before.indexOf("Tenby");
+    const moved = [...before.slice(0, at), "St Davids", "Tenby", ...before.slice(at + 2)];
+    expect(before[at + 1]).toBe("St Davids");
+    await expect.poll(() => placesOf(api, tripId, "Our mix")).toEqual(moved);
+    await expect.poll(() => shownPlaces(page, "Our mix")).toEqual(moved);
+    // The legs follow the new order, with figures from the routing service.
+    await expect(stopRow(page, "Our mix", "Tenby").getByText("Drive from St Davids to Tenby:").locator("..")).toContainText(/\d+ km/);
 
-    // The same stop, not a new one: same id, now in "Our mix".
-    await expect.poll(async () => (await findStop(api, tripId, campden.id))?.itinerary).toBe("Our mix");
-    expect(await findStop(api, tripId, campden.id)).toMatchObject({ position: 7, stop: { nights: 4 } });
-
-    // 25 nights now: Oxford (3 nights) goes, and one night less in Chipping Campden makes 21.
-    await expect(mix.getByRole("region", { name: "Totals of Our mix" })).toContainText("25 of 21 nights");
-    await mix.getByRole("button", { name: "Actions for Oxford" }).click();
-    await page.getByRole("menuitem", { name: "Remove…" }).click();
-    await page.getByRole("alertdialog", { name: "Remove Oxford?" }).getByRole("button", { name: "Remove" }).click();
-    await expect(mix.getByRole("listitem", { name: "Oxford" })).toHaveCount(0);
-    await mix.getByRole("group", { name: "Nights in Chipping Campden" }).getByRole("button", { name: "One night less in Chipping Campden" }).click();
-    await expect(mix.getByRole("region", { name: "Totals of Our mix" })).toContainText("21 of 21 nights");
-    await expect.poll(async () => (await findStop(api, tripId, campden.id))?.stop.nights).toBe(3);
-
-    // The legs follow the new order: Lyme Regis → Chipping Campden → Rye, with figures.
-    const campdenRow = mix.getByRole("listitem", { name: "Chipping Campden" });
-    await expect(campdenRow.getByText("Drive from Lyme Regis to Chipping Campden:").locator("..")).toContainText(/\d+ h \d+ · \d+ km|\d+ min · \d+ km/);
-    const ryeRow = mix.getByRole("listitem", { name: "Rye" });
-    await expect(ryeRow.getByText("Drive from Chipping Campden to Rye:").locator("..")).toContainText(/\d+ h \d+ · \d+ km/);
-    const ours = await api.itinerary(tripId, "Our mix");
-    expect(ours.stops.map((s) => s.placeName)).toEqual([
-      "Canterbury", "Brighton", "Bath", "Dartmouth", "St Ives", "Lyme Regis", "Chipping Campden", "Rye",
-    ]);
-    expect(ours.summary.legs.map((l) => `${l.fromName}→${l.toName}`)).toContain("Lyme Regis→Chipping Campden");
+    // One night less in St Ives, one more in Bath: still 21.
+    const nightsOf = async (name: string) => (await api.itinerary(tripId, "Our mix")).stops.find((s) => s.placeName === name)!.nights;
+    const [stIves, bath] = [await nightsOf("St Ives"), await nightsOf("Bath")];
+    await page.getByRole("button", { name: "One night less in St Ives" }).click();
+    await page.getByRole("button", { name: "One night more in Bath" }).click();
+    await expect.poll(() => nightsOf("St Ives")).toBe(stIves - 1);
+    await expect.poll(() => nightsOf("Bath")).toBe(bath + 1);
+    await expect(page.getByRole("region", { name: "Totals" })).toContainText("21 of 21 nights");
+    await page.getByRole("button", { name: "Done" }).click();
   });
 
-  await test.step('choose "Our mix" on Compare: only one is chosen', async () => {
-    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Compare" }).click();
-    await page.getByRole("article", { name: "Grand North" }).getByRole("button", { name: "Choose this route" }).click();
-    await expect(page.getByRole("article", { name: "Grand North" })).toContainText("Chosen");
-    await page.getByRole("article", { name: "Our mix" }).getByRole("button", { name: "Choose this route" }).click();
+  await test.step('choose "Our mix" on its page: only one is chosen', async () => {
+    await api.choose((await api.itinerary(tripId, "Grand North")).id);
+    await page.getByRole("button", { name: "Choose this route" }).click();
+    await expect(page.getByText("This is the route you will travel.")).toBeVisible();
+    await expect.poll(async () => (await api.itineraries(tripId)).filter((it) => it.chosen).map((it) => it.name)).toEqual(["Our mix"]);
+    await page.getByRole("link", { name: "Options" }).click();
     await expect(page.getByRole("article", { name: "Our mix" })).toContainText("This is the route you will travel.");
     await expect(page.getByText("This is the route you will travel.")).toHaveCount(1);
     await expect(page.getByRole("article", { name: "Grand North" }).getByRole("button", { name: "Choose this route" })).toBeVisible();
-    await expect.poll(async () => (await api.itineraries(tripId)).filter((it) => it.chosen).map((it) => it.name)).toEqual(["Our mix"]);
   });
 
   await test.step('ask the assistant for "ideas for Bath": change lines with Undo', async () => {

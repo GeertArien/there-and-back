@@ -26,7 +26,9 @@ export function TripShell() {
   const missing = trip.error instanceof ApiError && trip.error.code === "not_found";
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // The header's height (h-14, the view switcher's h-11 and its border), for
+    // bars that stick right under it (the itinerary page's "Done").
+    <div className="flex min-h-dvh flex-col [--trip-header-height:calc(6.3125rem+env(safe-area-inset-top))]">
       <header className="sticky top-0 z-30 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
           <Link to="/trips" aria-label="All trips" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "text-muted-foreground")}>

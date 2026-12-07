@@ -41,7 +41,7 @@ own, with the same trip open.
       Expect: lines such as "Created …" appearing one by one, then a short
       comparison of four to six routes. All driving figures come from the
       routing service.
-- [ ] Open **Compare**. Expect: one card per route with a small map, the
+- [ ] Open **Options**. Expect: one card per route with a small map, the
       stops with nights and dates, total distance, driving time and the
       longest drive. No red warnings on a fresh set of options.
 
@@ -54,21 +54,39 @@ own, with the same trip open.
       and a short summary of which stops came from which route, with totals
       from the routing service. When it is not clear what you want, it first
       asks one short question naming your routes.
-- [ ] Open **Compare**. Expect: the new route as an extra card, its nights
+- [ ] Open **Options**. Expect: the new route as an extra card, its nights
       adding up and no red warnings (or the assistant said what it could not
       fix); the two originals look exactly as before. Ideas you had on a
       stop it took are on the new route too.
 - [ ] Without the button, ask for a mix in your own words, e.g. *"combine
       the first half of Grand North with the Wales part of Wales and the
       Marches"*. Expect: the same kind of result.
-- [ ] By hand, if you prefer: **Copy** a route from its **…** menu as "Our
-      mix", then open **Mix**. Drag a stop by its dotted handle (or use its
-      **…** menu: Move up, Move down, Move to…) and change nights with **−**
-      and **+**. Expect: drive times and totals follow, a plain sentence
-      appears where a drive is too long or the nights no longer add up, and
-      **Undo** in the notice puts it back.
-- [ ] Back on **Compare**, tap **Choose this route** on the mixed route.
-      Expect: it says Chosen; choosing another one moves the mark.
+
+**Changing one route by hand**
+
+Mixing is the assistant's; by hand you change one route at a time on its own
+page: reorder, add and remove stops, and change nights.
+
+- [ ] On **Options**, tap a route's name. Expect: its page, with a larger
+      map and the stops as one list from home and back, the drive between
+      each pair, nights, dates and totals, and no buttons on the stops.
+      Tap a drive ("→ 2 h 10 · 140 km"). Expect: a page for that leg with
+      its time, distance and a map; the back link returns to the route.
+- [ ] Tap **Edit stops** (also on each card). Expect: a handle on the left
+      of each stop, − and + where the nights were, and a **…** menu. Drag a
+      stop by its handle to another place, or use **Move up** / **Move
+      down** in its menu. Expect: the list keeps the new order at once,
+      drive times and totals follow, and **Undo** in the notice puts it back.
+- [ ] Tap **+** three times quickly on one stop. Expect: one notice (one
+      change, one Undo), the dates below shift, and a plain sentence when
+      the nights no longer add up.
+- [ ] **Add a stop** at the bottom, e.g. York. Expect: it is added at the
+      end and can then be moved. **Remove…** one from its menu. Expect: a
+      question first, then a notice with **Undo** that brings it back.
+- [ ] **Choose this route** at the top of the page. Expect: it says Chosen,
+      also on its card on Options; choosing another one moves the mark.
+- [ ] Open the old address of the Mix screen, `…/route/mix` (or
+      `…/route/compare`). Expect: Options.
 
 **Stops and ideas**
 
@@ -83,11 +101,12 @@ own, with the same trip open.
 
 **Together**
 
-- [ ] Both open the same trip. One of you moves a stop or changes nights.
+- [ ] Both open the same route's page. One of you moves a stop or changes
+      nights.
       Expect: the other phone shows it within a couple of seconds, with a
       short note saying who changed what. Nothing needs reloading.
 - [ ] While one of you has the assistant making changes, the other watches
-      Compare. Expect: the cards update by themselves.
+      Options. Expect: the cards update by themselves.
 - [ ] Both change the same stop's nights at about the same time. Expect: the
       last change wins on both phones; nothing breaks.
 
@@ -102,9 +121,12 @@ own, with the same trip open.
 - Two phone-sized browser windows on one trip: a copy made in one appeared in
   the other at once, a moved stop within half a second.
 - The whole flow in the built-in chat: interview, four options (21 nights
-  each, no drive over the limit), copy one, move a stop in from another
-  option, choose it, add researched ideas with links to a stop.
-- That flow, dragging, and live updates run as browser tests on every change.
+  each, no drive over the limit), the assistant mixing two of them, a copy
+  of the mix adjusted by hand on its page (a stop moved, nights shifted),
+  choosing it, researched ideas with links to a stop.
+- That flow, editing a route's page (dragging by mouse and finger, Move up
+  and down, nights, add, remove and undo), and live updates run as browser
+  tests on every change.
 
 These checks used a scripted stand-in for the AI model and recorded routing
 and search answers, because no AI key or SearXNG address was available yet.

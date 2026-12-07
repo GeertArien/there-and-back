@@ -4,7 +4,7 @@
 // without a reload; a change from elsewhere (the API, another program) also
 // comes with a quiet notice.
 import type { Page } from "@playwright/test";
-import { Api, expect, findStop, newPerson, test } from "./support";
+import { Api, expect, findStop, newPerson, openItinerary, stopList, stopMenu, stopRow, test } from "./support";
 
 /** Seen on the other screen within this long, once the server has the change. */
 const LIVE = { timeout: 2_000 };
@@ -31,30 +31,37 @@ test("a change by one person shows for the other without a reload", async ({ bro
   const rye = slow.find((s) => s.placeName === "Rye")!;
   const oxford = slow.find((s) => s.placeName === "Oxford")!;
 
-  await both([anna.page, ben.page], `/trips/${tripId}/route/mix`);
-  const annaSlow = anna.page.getByRole("region", { name: slowName, exact: true });
-  const benSlow = ben.page.getByRole("region", { name: slowName, exact: true });
-  await expect(benSlow.getByRole("group", { name: "Nights in Rye" })).toContainText("3 nights");
+  // Anna edits the itinerary on its page; Ben reads the same page.
+  await openItinerary(anna.page, api, tripId, slowName, { edit: true });
+  await openItinerary(ben.page, api, tripId, slowName);
+  const benRye = stopRow(ben.page, slowName, "Rye");
+  await expect(benRye).toContainText("3 nights");
 
   await test.step("nights: Anna taps one night more in Rye", async () => {
-    await annaSlow.getByRole("button", { name: "One night more in Rye" }).click();
+    await anna.page.getByRole("button", { name: "One night more in Rye" }).click();
     await expect.poll(async () => (await findStop(api, tripId, rye.id))?.stop.nights).toBe(4);
-    await expect(benSlow.getByRole("group", { name: "Nights in Rye" })).toContainText("4 nights", LIVE);
+    await expect(benRye).toContainText("4 nights", LIVE);
   });
 
-  await test.step("a stop move: Anna moves Oxford up", async () => {
-    await annaSlow.getByRole("button", { name: "Actions for Oxford" }).click();
-    await anna.page.getByRole("menuitem", { name: "Move up" }).click();
+  await test.step("a reorder: Anna moves Oxford up; Ben sees it on the itinerary's page", async () => {
+    await stopMenu(anna.page, "Oxford", "Move up");
     await expect.poll(async () => (await findStop(api, tripId, oxford.id))?.position).toBe(0);
-    await expect(benSlow.getByRole("list", { name: `Stops of ${slowName}` }).locator(":scope > li").first()).toHaveAttribute(
-      "aria-label",
-      "Oxford",
-      LIVE,
-    );
+    await expect(stopList(ben.page, slowName).locator(":scope > li").first()).toHaveAttribute("aria-label", "Oxford", LIVE);
   });
 
-  await test.step("choosing: Anna chooses Grand North on Compare", async () => {
-    await both([anna.page, ben.page], `/trips/${tripId}/route/compare`);
+  await test.step("a reorder: Anna moves Oxford down again; Ben sees it on Options", async () => {
+    await ben.page.goto(`/trips/${tripId}/route/options`);
+    const benCard = ben.page.getByRole("article", { name: slowName }).getByRole("region", { name: "Stops" });
+    await expect(benCard.getByRole("listitem").nth(1)).toContainText("Oxford");
+    await stopMenu(anna.page, "Oxford", "Move down");
+    await expect.poll(async () => (await findStop(api, tripId, oxford.id))?.position).toBe(1);
+    // The card's list starts with "From Antwerp": Rye is the first stop again, Oxford the second.
+    await expect(benCard.getByRole("listitem").nth(1)).toContainText("Rye", LIVE);
+    await expect(benCard.getByRole("listitem").nth(2)).toContainText("Oxford");
+  });
+
+  await test.step("choosing: Anna chooses Grand North on Options", async () => {
+    await both([anna.page, ben.page], `/trips/${tripId}/route/options`);
     await anna.page.getByRole("article", { name: "Grand North" }).getByRole("button", { name: "Choose this route" }).click();
     await expect.poll(async () => (await api.itineraries(tripId)).find((it) => it.chosen)?.name).toBe("Grand North");
     await expect(ben.page.getByRole("article", { name: "Grand North" })).toContainText("This is the route you will travel.", LIVE);
@@ -85,10 +92,10 @@ test("a change by one person shows for the other without a reload", async ({ bro
   await ben.context.close();
 });
 
-test("a change through the API shows on Compare with a quiet notice", async ({ browser }) => {
+test("a change through the API shows on Options with a quiet notice", async ({ browser }) => {
   const tripId = await api.ukTrip("Live from elsewhere");
   const ben = await newPerson(browser, "Ben");
-  await ben.page.goto(`/trips/${tripId}/route/compare`);
+  await ben.page.goto(`/trips/${tripId}/route/options`);
   await expect(ben.page.getByRole("article")).toHaveCount(4);
 
   const robot = await Api.as("Robot");
