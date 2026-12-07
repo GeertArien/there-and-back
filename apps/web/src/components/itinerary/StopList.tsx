@@ -145,7 +145,8 @@ export function StopList(props: StopListProps) {
       onDragEnd={onDragEnd}
       onDragCancel={() => setDrag(null)}
     >
-      <div className="flex flex-col">
+      {/* While editing, a press that misses a handle must not start selecting text. */}
+      <div className={cn("flex flex-col", editing && "select-none")}>
         {hasOrigin ? <RouteEnd label={`From ${originName}`} date={dates[0]?.arrival ?? null} editing={editing} /> : null}
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <ol aria-label={`Stops of ${props.itineraryName}`} className="flex flex-col">

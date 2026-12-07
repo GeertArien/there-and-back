@@ -176,6 +176,26 @@ export class Api {
     return result.itinerary.id;
   }
 
+  /**
+   * The scripted assistant's Mix options, as the chat would run it: "Coast
+   * and Wales", 11 stops copied from "Southern Coasts" and "Wales and the
+   * Marches". Returns its id.
+   */
+  async mix(tripId: string): Promise<string> {
+    const response = await this.ctx.post(`trips/${tripId}/chat`, {
+      data: { flow: "mix_options", request: "Take the coast from Southern Coasts and Wales from Wales and the Marches" },
+    });
+    const stream = await response.text();
+    expect(response.ok(), stream).toBe(true);
+    expect(stream).toContain("event: done");
+    return (await this.itinerary(tripId, "Coast and Wales")).id;
+  }
+
+  /** The trip's change log, newest first. */
+  async changes(tripId: string): Promise<Array<{ action: string; summary: string; undone: boolean }>> {
+    return (await this.call<{ changes: Array<{ action: string; summary: string; undone: boolean }> }>("GET", `trips/${tripId}/changes?limit=100`)).changes;
+  }
+
   async setNights(stopId: string, nights: number): Promise<void> {
     await this.call("PATCH", `stops/${stopId}`, { nights });
   }
@@ -197,6 +217,49 @@ export async function findStop(api: Api, tripId: string, stopId: string): Promis
 /** The ordered place names of one itinerary. */
 export async function placesOf(api: Api, tripId: string, name: string): Promise<string[]> {
   return (await api.itinerary(tripId, name)).stops.map((s) => s.placeName);
+}
+
+// --- An itinerary's page ------------------------------------------------------------
+
+/** The stops list of the itinerary page. */
+export const stopList = (page: Page, name: string) => page.getByRole("list", { name: `Stops of ${name}`, exact: true });
+
+/** One stop's row (its `li`) on the itinerary page. */
+export const stopRow = (page: Page, itinerary: string, stop: string) =>
+  stopList(page, itinerary).locator(":scope > li").and(page.getByRole("listitem", { name: stop, exact: true }));
+
+/** The place names as the itinerary page lists them, top to bottom. */
+export function shownPlaces(page: Page, itinerary: string): Promise<string[]> {
+  return stopList(page, itinerary)
+    .locator(":scope > li")
+    .evaluateAll((items) =>
+      items
+        .map((li) => ({ name: li.getAttribute("aria-label") ?? "", top: li.getBoundingClientRect().top }))
+        .sort((a, b) => a.top - b.top)
+        .map((s) => s.name),
+    );
+}
+
+/**
+ * Opens an itinerary's page straight from its URL, with its stops listed and
+ * every leg routed (no "…" placeholders); `edit` turns on editing.
+ */
+export async function openItinerary(page: Page, api: Api, tripId: string, name: string, options: { edit?: boolean } = {}): Promise<void> {
+  const it = await api.itinerary(tripId, name);
+  await page.goto(`/trips/${tripId}/route/itineraries/${it.id}`);
+  await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  await expect(stopList(page, name).locator(":scope > li").first()).toBeVisible();
+  if (options.edit) {
+    await page.getByRole("button", { name: "Edit stops" }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+  }
+  await expect(stopList(page, name).getByText("…", { exact: true })).toHaveCount(0);
+}
+
+/** Opens a stop's menu on the itinerary page (editing) and picks an item. */
+export async function stopMenu(page: Page, stop: string, item: string): Promise<void> {
+  await page.getByRole("button", { name: `Actions for ${stop}` }).click();
+  await page.getByRole("menuitem", { name: item }).click();
 }
 
 // --- The assistant's panel --------------------------------------------------------

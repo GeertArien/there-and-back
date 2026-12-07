@@ -2,7 +2,7 @@
 // ones in a row as one, and never over the assistant's message box or a
 // bottom sheet's action.
 import type { Locator, Page } from "@playwright/test";
-import { Api, expect, newPerson, test } from "./support";
+import { Api, expect, newPerson, openItinerary, test } from "./support";
 
 /** `a` ends above where `b` begins. */
 async function above(a: Locator, b: Locator): Promise<void> {
@@ -21,7 +21,7 @@ test("toasts: at most three, repeats collapse, clear of the message box and a sh
   const robot = await Api.as("Robot");
   const coasts = (await api.itinerary(tripId, "Southern Coasts")).id;
   const ben = await newPerson(browser, "Ben");
-  await ben.page.goto(`/trips/${tripId}/route/compare`);
+  await ben.page.goto(`/trips/${tripId}/route/options`);
   await expect(ben.page.getByRole("article")).toHaveCount(4);
 
   await test.step("the same change twice in a row is one toast", async () => {
@@ -53,12 +53,10 @@ test("toasts: at most three, repeats collapse, clear of the message box and a sh
   });
 
   await test.step("above a sheet and its action", async () => {
-    await ben.page.goto(`/trips/${tripId}/route/mix`);
-    const slow = ben.page.getByRole("region", { name: "Slow Heart of England", exact: true });
-    await slow.getByRole("button", { name: "Actions for Oxford" }).click();
-    await ben.page.getByRole("menuitem", { name: "Move to…" }).click();
-    const sheet = ben.page.getByRole("dialog", { name: "Move Oxford to…" });
-    await expect(sheet.getByRole("button", { name: "Move" })).toBeVisible();
+    await openItinerary(ben.page, api, tripId, "Slow Heart of England", { edit: true });
+    await ben.page.getByRole("button", { name: "Add a stop" }).click();
+    const sheet = ben.page.getByRole("dialog", { name: "Add a stop" });
+    await expect(sheet.getByRole("button", { name: "Add stop" })).toBeVisible();
     await robot.copy(coasts, "Copy F");
     await expect(toasts(ben.page).filter({ hasText: "Copy F" })).toBeVisible();
     await above(toasts(ben.page).last(), sheet);
