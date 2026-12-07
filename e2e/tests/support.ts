@@ -213,6 +213,15 @@ export class Api {
     return this.call<Place>("GET", `places/${placeId}`);
   }
 
+  /** The trip's places as list_places sorts them: starred first, then by name. */
+  async places(tripId: string): Promise<Place[]> {
+    return (await this.call<{ places: Place[] }>("GET", `trips/${tripId}/places`)).places;
+  }
+
+  async removeStop(stopId: string): Promise<void> {
+    await this.call("DELETE", `stops/${stopId}`);
+  }
+
   async setNights(stopId: string, nights: number): Promise<void> {
     await this.call("PATCH", `stops/${stopId}`, { nights });
   }

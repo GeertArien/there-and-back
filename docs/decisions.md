@@ -722,3 +722,51 @@ them as prompts; the in-app chat as starting actions (decision 42).
       "description", not "reason", and adding a stop says the description
       only counts for a place new to the trip. The Places screens are the
       next piece of work.
+
+49. **Places and leg detail in the web app: three tabs, one page to change a
+    place, one wording for travel time.** Taken on the owner's behalf, on top
+    of decisions 47 and 48; core, MCP and the server are unchanged.
+    - **Tabs:** Route has **Brief / Itineraries / Places**. Options is called
+      Itineraries everywhere; `…/route/options`, `…/route/compare` and
+      `…/route/mix` redirect to `…/route/itineraries`.
+    - **Routes:** an itinerary's page is `…/route/itineraries/:id`, a leg's
+      page `…/route/itineraries/:id/legs/:index`, a place's page
+      `…/route/places/:placeId`. They sit under Route so its tab stays
+      marked; reloading any of them lands on the same page.
+    - **Places list:** starred first, then by name; a star toggle on each
+      row; a "used in" line (unused places stay, with "Not used in an
+      itinerary"); counts of ideas and comments in quiet text. **Add a
+      place** looks the name up and opens the new place; a place the trip
+      already has (`conflict` with `details.placeId`) opens that place with a
+      notice instead.
+    - **A place's page is the one place where a place is changed:** name,
+      star, the shared description (saying it is shared), a small map, ideas,
+      comments (who, when, "edited"; add, edit, remove) and "Used in" with a
+      link to each itinerary and its stop. Renaming looks the new name up and
+      says the place moves in every itinerary that uses it. **Delete** is
+      only offered while no itinerary uses the place; otherwise a sentence
+      names the itineraries that do. Deleting goes back to Places at once,
+      with Undo.
+    - **A stop's page reads, it does not edit, the place:** description, map,
+      ideas and the number of comments, with **Open place**. What belongs to
+      the stop stays there: position, nights, dates, the arriving and
+      leaving legs (each a link to its leg page) and what to book ahead. The
+      itinerary's edit menu keeps "Edit name and description", the same
+      sheet as the place page. A starred place has a quiet star after its
+      name on stop rows and cards.
+    - **Wording rule** (one module, `apps/web/src/lib/travel.ts`): "driving"
+      never includes a crossing; a crossing is "Ferry" or "Car shuttle
+      train", with its name when known; "door to door" is the sum. Leg
+      lines read "2 h 58 driving · 237 km" with "+ car shuttle train 35
+      min" after them. Totals show Driving, then the crossings on their own
+      line and Door to door only when there are any. When a leg's crossings
+      are unknown it shows only its door-to-door time, and the limit check
+      says the whole time counts. Rounded parts add up to the rounded whole
+      (a tie goes to the later part).
+    - **Leg page:** "Leg i of n", the breakdown (driving, each crossing, door
+      to door), the limit sentence measured on driving (in the attention
+      colour when over), other violations of the leg, a map, and links to
+      the previous and next legs. A leg without a route says so.
+    - **Every change** shows a notice with Undo; `notices` on a mutation's
+      result show as extra quiet notices. The Places list and a place's page
+      follow live changes like the other pages.

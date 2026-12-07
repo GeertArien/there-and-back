@@ -77,6 +77,11 @@ export interface TripMutationResult {
 export interface ItineraryMutationResult {
   changeId: string;
   itinerary: ItineraryView;
+  /**
+   * Sentences about a place that was reused in a way worth saying (decision
+   * 48), e.g. that its description was kept. Absent when there are none.
+   */
+  notices?: string[];
 }
 
 export interface DeleteItineraryResult {

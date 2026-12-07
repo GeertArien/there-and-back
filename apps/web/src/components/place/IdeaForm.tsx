@@ -6,9 +6,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
 import { fieldError } from "@/lib/places";
 import type { IdeaInput, IdeaPatch } from "@/lib/stop-types";
-import type { StopView } from "@/lib/types";
+import type { PlaceDetail } from "@/lib/types";
 
-type Idea = StopView["ideas"][number];
+type Idea = PlaceDetail["ideas"][number];
 
 export interface IdeaFormValues {
   title: string;

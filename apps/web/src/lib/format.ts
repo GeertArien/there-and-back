@@ -23,14 +23,6 @@ export function duration(minutes: number | null | undefined): string {
   return `${h} h ${String(m).padStart(2, "0")}`;
 }
 
-/**
- * Ferry and shuttle-train time next to the driving figures, e.g. "plus 1 h 30
- * on 2 crossings"; empty when there are none (or it is not known).
- */
-export function crossingsNote(minutes: number | null | undefined, count: number | null | undefined): string {
-  if (!count || minutes === null || minutes === undefined || !Number.isFinite(minutes)) return "";
-  return `plus ${duration(minutes)} on ${count === 1 ? "1 crossing" : `${count} crossings`}`;
-}
 
 /** Hours as the brief states them: 4 → "4 h", 3.5 → "3 h 30". */
 export function hours(h: number): string {
@@ -71,6 +63,24 @@ export function parsePlainDate(plain: string): Date | null {
   if (!m) return null;
   const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return Number.isNaN(date.getTime()) || date.getUTCDate() !== Number(m[3]) ? null : date;
+}
+
+/**
+ * When something was written (a comment), in the device's own time zone and
+ * format: "today 09:05", "30 Nov, 21:40" this year, "3 Jul 2025" before.
+ * Precise enough to tell comments apart without a clock ticking on the page.
+ */
+export function momentText(iso: string, options: { locale?: string; now?: Date } = {}): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const now = options.now ?? new Date();
+  const time = new Intl.DateTimeFormat(options.locale, { hour: "2-digit", minute: "2-digit" }).format(at);
+  if (at.toDateString() === now.toDateString()) return `today ${time}`;
+  if (at.getFullYear() === now.getFullYear()) {
+    const day = new Intl.DateTimeFormat(options.locale, { day: "numeric", month: "short" }).format(at);
+    return `${day}, ${time}`;
+  }
+  return new Intl.DateTimeFormat(options.locale, { day: "numeric", month: "short", year: "numeric" }).format(at);
 }
 
 /** "Car" / "Bicycle" for the transport mode. */

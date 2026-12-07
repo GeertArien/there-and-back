@@ -1,5 +1,37 @@
 // Small API shapes for tests, in the server's format.
-import type { ItineraryView, StopView, TripDetail } from "@/lib/types";
+import type { ItineraryView, PlaceDetail, StopView, TripDetail } from "@/lib/types";
+
+/** Bath, used by two itineraries, with one idea and one comment; `extra` replaces parts. */
+export function place(extra: Partial<PlaceDetail> = {}): PlaceDetail {
+  return {
+    id: "p-bath",
+    tripId: "t1",
+    name: "Bath",
+    lat: 51.38,
+    lon: -2.36,
+    description: "Roman baths and Georgian crescents.",
+    starred: false,
+    ideasCount: 1,
+    commentsCount: 1,
+    usedIn: [
+      { itineraryId: "i1", itineraryName: "Slow South", stopId: "s2", nights: 3 },
+      { itineraryId: "i2", itineraryName: "West Country", stopId: "s9", nights: 2 },
+    ],
+    createdAt: "2026-11-01T10:00:00.000Z",
+    updatedAt: "2026-11-01T10:00:00.000Z",
+    ideas: [{ id: "d1", title: "Roman Baths", note: "", link: null, bookAhead: true, position: 0 }],
+    comments: [
+      {
+        id: "c1",
+        author: { kind: "person", label: "Anna" },
+        text: "Lovely in the rain.",
+        createdAt: "2026-11-02T09:00:00.000Z",
+        updatedAt: "2026-11-02T09:00:00.000Z",
+      },
+    ],
+    ...extra,
+  };
+}
 
 export function trip(extra: Partial<TripDetail> = {}): TripDetail {
   return {

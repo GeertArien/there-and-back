@@ -3,10 +3,11 @@
 // sentence from their details here; an unknown code (a later view's
 // validator) falls back to the server's message.
 import { duration, nights } from "@/lib/format";
-import type { ItineraryView, Violation } from "@/lib/types";
+import { crossingsInShort, travelWord, type TransportMode } from "@/lib/travel";
+import type { ItineraryView, Leg, Violation } from "@/lib/types";
 
 interface LegDetails {
-  leg?: { fromName?: string; toName?: string };
+  leg?: { index?: number; fromName?: string; toName?: string };
   actualMinutes?: number;
   allowedMinutes?: number;
   crossingMinutes?: number | null;
@@ -15,7 +16,16 @@ interface LegDetails {
   actual?: number;
 }
 
-export function violationText(v: Violation): string {
+export interface ViolationContext {
+  /** The itinerary's legs: a leg over the limit then names its crossings the way its own line does. */
+  legs?: readonly Leg[];
+  /** "riding" instead of "driving" on a bicycle trip. */
+  mode?: TransportMode;
+}
+
+/** A violation as a sentence for people; the words for the road come from lib/travel.ts. */
+export function violationText(v: Violation, context: ViolationContext = {}): string {
+  const { legs, mode = "car" } = context;
   const d = (v.details ?? {}) as LegDetails;
   switch (v.code) {
     case "no_stops":
@@ -34,14 +44,21 @@ export function violationText(v: Violation): string {
       return v.message;
     case "leg_too_long":
       if (d.leg?.fromName && d.leg.toName && typeof d.actualMinutes === "number" && typeof d.allowedMinutes === "number") {
-        // The limit is on driving; a ferry or shuttle train is said apart.
+        // The limit is on driving (decision 47); a crossing is said apart,
+        // as on the leg's own line.
+        const crossings = typeof d.leg.index === "number" ? legs?.[d.leg.index]?.crossings : undefined;
+        const extra =
+          crossings && crossings.length > 0
+            ? crossingsInShort(crossings)
+            : typeof d.crossingMinutes === "number" && d.crossingMinutes > 0
+              ? `crossings ${duration(d.crossingMinutes)}`
+              : "";
+        const word = travelWord(mode);
         const takes =
-          typeof d.crossingMinutes === "number" && d.crossingMinutes > 0
-            ? `${duration(d.actualMinutes)} of driving (plus ${duration(d.crossingMinutes)} on crossings)`
-            : d.crossingsKnown === false
-              ? `${duration(d.actualMinutes)} in total`
-              : duration(d.actualMinutes);
-        return `${d.leg.fromName} to ${d.leg.toName} takes ${takes}, longer than the ${duration(d.allowedMinutes)} limit.`;
+          d.crossingsKnown === false
+            ? `${duration(d.actualMinutes)} door to door`
+            : `${duration(d.actualMinutes)} ${word}${extra ? ` (+ ${extra})` : ""}`;
+        return `${d.leg.fromName} to ${d.leg.toName} takes ${takes}, longer than the ${duration(d.allowedMinutes)} limit on ${word}.`;
       }
       return v.message;
     case "leg_unroutable":

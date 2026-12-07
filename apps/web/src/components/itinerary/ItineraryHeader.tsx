@@ -13,7 +13,7 @@ import type { ItineraryView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * The top of an itinerary's page, in the words of its Options card: whether
+ * The top of an itinerary's page, in the words of its card on Itineraries: whether
  * it is the chosen route, its name and theme, the card's menu (Copy, Rename,
  * Delete), Choose, and "To book ahead" when something is.
  */

@@ -20,6 +20,7 @@ import { applyMove, dropMove, legBetween, stayDates, stepMove, type StopMove } f
 import type { OriginPoint } from "@/lib/route-shape";
 import type { ItineraryView, StopView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { ViolationContext } from "@/lib/violations";
 import { LegLine } from "./LegLine";
 import { StopDragPreview, StopRow, stayText } from "./StopRow";
 
@@ -35,6 +36,8 @@ export interface StopListProps {
   editing: boolean;
   /** Violations by stop and of the drive home; null while the order shown is not the server's (they would be stale). */
   violations: { byStop: Map<string, Violation[]>; home: Violation[] } | null;
+  /** The itinerary's legs and the transport mode, for the sentences (lib/violations.ts). */
+  violationContext?: ViolationContext;
   nightsOf: (stop: StopView) => { value: number; pending: boolean };
   stopHref: (stopId: string) => string;
   /** The page of the leg between two points (null = the origin); undefined where the server has no such leg (yet). */
@@ -81,7 +84,6 @@ export function StopList(props: StopListProps) {
   const dates = stayDates(props.startDate, nightsShown);
   const hasOrigin = Boolean(origin && origin.lat !== null && origin.lon !== null);
   const originName = origin?.name ?? "";
-  const travel = transportMode === "bicycle" ? "Ride" : "Drive";
   const last = stops[stops.length - 1];
   const endDate = dates[dates.length - 1]?.departure ?? null;
 
@@ -126,7 +128,7 @@ export function StopList(props: StopListProps) {
       leg={legBetween(legsFrom, fromId, to?.id ?? null)}
       from={fromName}
       to={to?.placeName ?? originName}
-      travel={travel}
+      transportMode={transportMode}
       quiet={drag !== null}
       editing={editing}
       // A link while reading only; while editing the line is just a figure.
@@ -164,6 +166,7 @@ export function StopList(props: StopListProps) {
                   editing={editing}
                   dates={dates[index] ?? null}
                   violations={props.violations?.byStop.get(stop.id)}
+                  violationContext={props.violationContext}
                   nightsValue={n.value}
                   nightsPending={n.pending}
                   href={props.stopHref(stop.id)}
@@ -185,7 +188,7 @@ export function StopList(props: StopListProps) {
           <>
             {leg(last.id, last.placeName, null)}
             <RouteEnd label={`Back to ${originName}`} date={endDate} editing={editing}>
-              <Sentences violations={props.violations?.home} />
+              <Sentences violations={props.violations?.home} context={props.violationContext} />
             </RouteEnd>
           </>
         ) : null}

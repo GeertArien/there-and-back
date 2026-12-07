@@ -107,28 +107,40 @@ the **Settings** page (the gear in a trip's header or on the trips list),
 which also holds the AI settings. A wrong token is refused there, before it
 is saved.
 
-A trip has one view for now, **Route**, with two sections, a page per
-itinerary and a page per stop:
+A trip has one view for now, **Route**, with three tabs, a page per
+itinerary, per stop, per leg and per place:
 
 - **Brief**: what you want from the trip (origin, nights, longest drive per
   leg, pace, interests), to read or edit.
-- **Options**: the itineraries one above the other, each a read-only summary
-  with its stops and dates, total distance and driving time, the longest
-  leg, a small map and what is wrong with it in plain sentences. Copy,
-  rename, delete, or choose the one you will travel.
+- **Itineraries**: the itineraries one above the other, each a read-only
+  summary with its stops and dates, driving time and distance (ferries and
+  car shuttle trains on a line of their own, then door to door), the
+  longest drive, a small map and what is wrong with it in plain sentences.
+  Copy, rename, delete, or choose the one you will travel. The old
+  addresses (`…/route/options`, `…/route/compare`, `…/route/mix`) lead here.
+- **Places**: every place of the trip, starred ones first, each with a star
+  to tap, the itineraries it is used in and how many ideas and comments it
+  has. Places no itinerary uses stay listed. **Add a place** adds one by
+  name.
 - **An itinerary's page** (tap its name, or **Edit stops**): the detailed
-  overview of one option, with a larger map and its stops as one list from
+  overview of one itinerary, with a larger map and its stops as one list from
   home and back, the drive between each pair, nights, dates and totals. Tap
   a stop for its page, a drive for the leg's page. **Edit stops** adds a
   handle to drag a stop up or down (its menu has Move up and Move down),
   − and + for nights, Remove, Edit name and description, and **Add a stop**.
   Every change shows a notice with Undo. Mixing stops from two itineraries
   is the assistant's job (**Mix options**), not a screen.
-- **A stop's page**: its place's description, a map, the place's ideas with
-  links, and what in the itinerary has to be booked ahead. A place (and so
-  its description and ideas) is shared by every itinerary that uses it.
-- **A leg's page**: from where to where, travel time, distance and a map of
-  that drive.
+- **A stop's page**: its position, nights and dates, the legs arriving and
+  leaving, what in the itinerary has to be booked ahead, and its place to
+  read (description, map, ideas, number of comments) with **Open place**.
+- **A place's page**: where a place is changed. A place (its name,
+  description, star, ideas and comments) is shared by every itinerary that
+  uses it, and the page says so: renaming moves it in all of them. It lists
+  the itineraries that use it, with their nights; comments show who wrote
+  them and when. A place can be deleted once no itinerary uses it.
+- **A leg's page**: from where to where, the driving, each ferry or car
+  shuttle train and the time door to door, the brief's limit measured on
+  the driving only, a map, and the previous and next legs.
 
 The **Assistant** button in the header opens the chat. It starts the brief
 interview, generates options or mixes them, and answers anything else about

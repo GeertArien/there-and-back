@@ -4,12 +4,12 @@ import { VIEWS, tripPath } from "@/lib/views";
 
 const ROUTE = VIEWS.find((v) => v.path === "route")!;
 
-/** The Route view: Brief and Options as a segmented control, the section below. */
+/** The Route view: Brief, Itineraries and Places as a segmented control, the section below. */
 export function RouteView() {
   const { tripId = "" } = useParams();
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Route" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+      <nav aria-label="Route" className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
         {ROUTE.sections.map((section) => (
           <NavLink
             key={section.path}

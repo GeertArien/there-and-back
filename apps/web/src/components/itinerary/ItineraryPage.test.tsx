@@ -61,9 +61,9 @@ describe("an itinerary's page, read", () => {
     expect(rows()).toEqual(["Canterbury", "Bath"]);
     const [jul3, jul5, jul8] = ["2027-07-03", "2027-07-05", "2027-07-08"].map((d) => shortDate(d));
     expect(text()).toContain(
-      `From Antwerp ${jul3} → Drive from Antwerp to Canterbury: 3 h 20 · 250 km Canterbury ${jul3} to ${jul5} 2 nights ` +
-        `→ Drive from Canterbury to Bath: 4 h 10 · 300 km Bath ${jul5} to ${jul8} 3 nights ` +
-        `→ Drive from Bath to Antwerp: 7 h · 540 km Back to Antwerp ${jul8}`,
+      `From Antwerp ${jul3} → Drive from Antwerp to Canterbury: 3 h 20 driving · 250 km Canterbury ${jul3} to ${jul5} 2 nights ` +
+        `→ Drive from Canterbury to Bath: 4 h 10 driving · 300 km Bath ${jul5} to ${jul8} 3 nights ` +
+        `→ Drive from Bath to Antwerp: 7 h driving · 540 km Back to Antwerp ${jul8}`,
     );
     expect(container.querySelector('a[href="/trips/t1/route/stops/s2"]')!.textContent).toBe("Bath");
   });
@@ -74,7 +74,28 @@ describe("an itinerary's page, read", () => {
     expect(legs).toEqual([0, 1, 2].map((i) => `/trips/t1/route/itineraries/i1/legs/${i}`));
     act(() => button("Edit stops")!.click());
     expect(container.querySelectorAll('a[href*="/legs/"]')).toHaveLength(0);
-    expect(text()).toContain("Drive from Canterbury to Bath: 4 h 10 · 300 km");
+    expect(text()).toContain("Drive from Canterbury to Bath: 4 h 10 driving · 300 km");
+  });
+
+  it("says a leg's crossing apart from its driving, and the crossings on a line of their own in the totals", () => {
+    const it = itinerary();
+    it.summary = {
+      ...it.summary,
+      legs: it.summary.legs.map((l) =>
+        l.index === 0
+          ? { ...l, crossings: [{ kind: "train" as const, name: "Le Shuttle", distanceKm: 58.5, durationMinutes: 35 }], drivingDistanceKm: 191.9, drivingMinutes: 165 }
+          : l,
+      ),
+      totalDrivingDistanceKm: 1031.9,
+      totalDrivingMinutes: 835,
+      totalCrossingDistanceKm: 58.5,
+      totalCrossingMinutes: 35,
+      crossingsCount: 1,
+    };
+    mount(it);
+    expect(text()).toContain("Drive from Antwerp to Canterbury: 2 h 45 driving · 192 km + car shuttle train 35 min");
+    const totals = container.querySelector('[aria-label="Totals"]')!.textContent!.replace(/\s+/g, " ");
+    expect(totals).toContain("Driving13 h 55 · 1,032 km1 crossing35 min · 58 kmDoor to door14 h 30 · 1,090 km");
   });
 
   it("has no controls on the stops until Edit stops", () => {
@@ -98,8 +119,8 @@ describe("an itinerary's page, read", () => {
     mount(itinerary(), { trip: trip({ totalNights: 6 }) });
     const totals = container.querySelector('[aria-label="Totals"]')!.textContent!.replace(/\s+/g, " ");
     expect(totals).toContain("5 of 6 nights");
-    expect(totals).toContain("1,090 km · 14 h 30 driving");
-    expect(totals).toContain("Longest leg: Bath to Antwerp, 7 h");
+    expect(totals).toContain("Driving14 h 30 · 1,090 km");
+    expect(totals).toContain("Longest drive: Bath to Antwerp, 7 h");
   });
 
   it("says violations next to the stop or leg they concern, and general ones under the totals", () => {
@@ -126,8 +147,8 @@ describe("an itinerary's page, read", () => {
       }),
     );
     const bath = container.querySelector('[aria-label="Stops of Slow South"] > li[aria-label="Bath"]')!;
-    expect(bath.textContent).toContain("Canterbury to Bath takes 4 h 10, longer than the 4 h limit.");
-    expect(text()).toMatch(/Back to Antwerp .* Bath to Antwerp takes 7 h, longer than the 4 h limit\./);
+    expect(bath.textContent).toContain("Canterbury to Bath takes 4 h 10 driving, longer than the 4 h limit on driving.");
+    expect(text()).toMatch(/Back to Antwerp .* Bath to Antwerp takes 7 h driving, longer than the 4 h limit on driving\./);
     const totals = container.querySelector('[aria-label="Totals"]')!.textContent!;
     expect(totals).toContain("The stops add up to 5 nights, 1 night short of the 6 in the brief.");
   });

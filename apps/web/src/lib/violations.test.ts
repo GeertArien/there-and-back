@@ -14,7 +14,8 @@ const tooLong: Violation = {
 
 describe("violations as plain sentences", () => {
   it("rewrites the known codes for people, without tool names", () => {
-    expect(violationText(tooLong)).toBe("Canterbury to Bath takes 4 h 10, longer than the 4 h limit.");
+    expect(violationText(tooLong)).toBe("Canterbury to Bath takes 4 h 10 driving, longer than the 4 h limit on driving.");
+    expect(violationText(tooLong, { mode: "bicycle" })).toBe("Canterbury to Bath takes 4 h 10 riding, longer than the 4 h limit on riding.");
     expect(
       violationText({ code: "nights_total_mismatch", severity: "error", message: "…", details: { expected: 21, actual: 19 } }),
     ).toBe("The stops add up to 19 nights, 2 nights short of the 21 in the brief.");
@@ -26,9 +27,14 @@ describe("violations as plain sentences", () => {
 
   it("keeps a leg's crossings out of the driving time it reports", () => {
     const withFerry = { ...tooLong, details: { ...tooLong.details, actualMinutes: 310, allowedMinutes: 270, crossingMinutes: 90, crossingsKnown: true } };
-    expect(violationText(withFerry)).toBe("Canterbury to Bath takes 5 h 10 of driving (plus 1 h 30 on crossings), longer than the 4 h 30 limit.");
+    expect(violationText(withFerry)).toBe("Canterbury to Bath takes 5 h 10 driving (+ crossings 1 h 30), longer than the 4 h 30 limit on driving.");
+    // With the itinerary's legs at hand, the crossing is named as on the leg's own line.
+    const legs = itinerary().summary.legs.map((l) =>
+      l.index === 1 ? { ...l, crossings: [{ kind: "ferry" as const, name: "Bristol Ferry", distanceKm: 20, durationMinutes: 90 }] } : l,
+    );
+    expect(violationText(withFerry, { legs })).toBe("Canterbury to Bath takes 5 h 10 driving (+ ferry 1 h 30), longer than the 4 h 30 limit on driving.");
     const unknown = { ...tooLong, details: { ...tooLong.details, crossingMinutes: null, crossingsKnown: false } };
-    expect(violationText(unknown)).toBe("Canterbury to Bath takes 4 h 10 in total, longer than the 4 h limit.");
+    expect(violationText(unknown)).toBe("Canterbury to Bath takes 4 h 10 door to door, longer than the 4 h limit on driving.");
   });
 
   it("falls back to the server's message for a code it does not know", () => {

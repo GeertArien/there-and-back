@@ -2,6 +2,7 @@ import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react
 import { addIdea, addStop, findPlace, moveStop, removeIdea, removeStop, updateIdea, updatePlace, updateStop } from "@/lib/api";
 import { nights } from "@/lib/format";
 import type { IdeaInput, IdeaPatch, PlacePatch, StopInput } from "@/lib/stop-types";
+import { toast } from "@/lib/stores/toast";
 import { invalidateTrip } from "./keys";
 import { offerUndo } from "./undo";
 
@@ -15,9 +16,15 @@ interface Trip {
   tripId: string;
 }
 
-async function done(client: QueryClient, tripId: string, notice: string, changeId: string): Promise<void> {
+/**
+ * After a change: refetch, offer Undo, and say what the server added to its
+ * answer (`notices`, e.g. that a place the trip already had kept its own
+ * description) as quiet notices of their own.
+ */
+export async function done(client: QueryClient, tripId: string, notice: string, changeId: string, notices?: string[]): Promise<void> {
   await invalidateTrip(client, tripId);
   offerUndo(client, tripId, notice, changeId);
+  for (const extra of notices ?? []) toast.info(extra);
 }
 
 /** find_place, for the suggestions under a place name. Matches rarely change; kept for a while. */
@@ -43,7 +50,7 @@ export const moveStopMutation = mutationOptions({
   mutationKey: ["move_stop"],
   mutationFn: ({ stopId, position }: MoveVars) => moveStop(stopId, { position }),
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(client, vars.tripId, `Moved ${vars.placeName} to stop ${vars.position + 1}.`, result.changeId),
+    done(client, vars.tripId, `Moved ${vars.placeName} to stop ${vars.position + 1}.`, result.changeId, result.notices),
 });
 
 /** update_stop with only the nights: the stepper's requests. Errors are a toast. */
@@ -52,11 +59,11 @@ export const stopNightsMutation = mutationOptions({
   mutationFn: ({ stopId, nights: n }: Trip & { stopId: string; placeName: string; nights: number }) =>
     updateStop(stopId, { nights: n }),
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(client, vars.tripId, `${vars.placeName}: ${nights(vars.nights)}.`, result.changeId),
+    done(client, vars.tripId, `${vars.placeName}: ${nights(vars.nights)}.`, result.changeId, result.notices),
 });
 
 /**
- * update_place from the stop's sheet: the place's name (with its looked-up
+ * update_place from the place sheet: the place's name (with its looked-up
  * coordinates) and description. The place is shared, so this changes it in
  * every itinerary that uses it. Errors show in the sheet.
  */
@@ -76,14 +83,14 @@ export const addStopMutation = mutationOptions({
     addStop(itineraryId, input),
   meta: { inlineErrors: true },
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(client, vars.tripId, `Added ${vars.input.placeName} to "${vars.itineraryName}".`, result.changeId),
+    done(client, vars.tripId, `Added ${vars.input.placeName} to "${vars.itineraryName}".`, result.changeId, result.notices),
 });
 
 /** remove_stop, after the screen has asked. */
 export const removeStopMutation = mutationOptions({
   mutationKey: ["remove_stop"],
   mutationFn: ({ stopId }: Trip & { stopId: string; placeName: string }) => removeStop(stopId),
-  onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, `Removed ${vars.placeName}.`, result.changeId),
+  onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, `Removed ${vars.placeName}.`, result.changeId, result.notices),
 });
 
 /** add_idea, at the stop's place. Errors show in the form (a link that is not http(s) belongs next to the link). */

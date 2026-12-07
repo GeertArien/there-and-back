@@ -11,6 +11,9 @@ export const queryKeys = {
   tripDetail: (tripId: string) => ["trip", tripId, "detail"] as const,
   itineraries: (tripId: string) => ["trip", tripId, "itineraries"] as const,
   changes: (tripId: string) => ["trip", tripId, "changes"] as const,
+  places: (tripId: string) => ["trip", tripId, "places"] as const,
+  // Under the trip, so the trip's live events refetch it like everything else.
+  place: (tripId: string, placeId: string) => ["trip", tripId, "place", placeId] as const,
 };
 
 /**

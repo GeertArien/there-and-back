@@ -11,16 +11,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { addIdeaMutation, bookAheadMutation, removeIdeaMutation, updateIdeaMutation } from "@/lib/queries/stops";
 import type { IdeaInput, IdeaPatch } from "@/lib/stop-types";
-import type { StopView } from "@/lib/types";
+import type { PlaceDetail } from "@/lib/types";
 import { IdeaForm } from "./IdeaForm";
 import { IdeaLink } from "./IdeaLink";
 
+type Idea = PlaceDetail["ideas"][number];
+
 /**
- * The ideas of a stop's place: what to do or see, with a note, a link and
- * whether it must be booked ahead. Added, edited and removed in place; each
- * change's notice offers Undo, so removing asks nothing first.
+ * The ideas of a place: what to do or see, with a note, a link and whether
+ * it must be booked ahead. On the place's page they are added, edited and
+ * removed in place; each change's notice offers Undo, so removing asks
+ * nothing first. `readOnly` (a stop's page) lists them only: they are
+ * changed in one place, the place's page.
  */
-export function IdeaList({ tripId, stop }: { tripId: string; stop: StopView }) {
+export function IdeaList({
+  tripId,
+  place,
+  readOnly = false,
+}: {
+  tripId: string;
+  place: { id: string; name: string; ideas: Idea[] };
+  readOnly?: boolean;
+}) {
   // "new", an idea's id, or nothing being edited.
   const [editing, setEditing] = useState<string | null>(null);
   const close = () => setEditing(null);
@@ -41,9 +53,9 @@ export function IdeaList({ tripId, stop }: { tripId: string; stop: StopView }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {stop.ideas.length > 0 ? (
-        <ul aria-label={`Ideas for ${stop.placeName}`} className="flex flex-col divide-y divide-border border-y">
-          {stop.ideas.map((idea) =>
+      {place.ideas.length > 0 ? (
+        <ul aria-label={`Ideas for ${place.name}`} className="flex flex-col divide-y divide-border border-y">
+          {place.ideas.map((idea) =>
             editing === idea.id ? (
               <li key={idea.id} className="py-3">
                 <IdeaForm
@@ -62,44 +74,48 @@ export function IdeaList({ tripId, stop }: { tripId: string; stop: StopView }) {
                   {idea.link ? <IdeaLink link={idea.link} className="-my-2 text-[15px]" /> : null}
                   {idea.bookAhead ? <p className="text-sm text-tint">Book ahead</p> : null}
                 </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="-my-1 -mr-2 text-muted-foreground" aria-label={`Actions for ${idea.title}`}>
-                      <MoreHorizontal className="size-5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => open(idea.id)}>
-                      <Pencil /> Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => toggle.mutate({ tripId, ideaId: idea.id, title: idea.title, bookAhead: !idea.bookAhead })}
-                    >
-                      <Bookmark /> {idea.bookAhead ? "No need to book ahead" : "Mark to book ahead"}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onSelect={() => remove.mutate({ tripId, ideaId: idea.id, title: idea.title })}
-                    >
-                      <Trash2 className="text-destructive" /> Remove
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {readOnly ? null : (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="-my-1 -mr-2 text-muted-foreground" aria-label={`Actions for ${idea.title}`}>
+                        <MoreHorizontal className="size-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => open(idea.id)}>
+                        <Pencil /> Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => toggle.mutate({ tripId, ideaId: idea.id, title: idea.title, bookAhead: !idea.bookAhead })}
+                      >
+                        <Bookmark /> {idea.bookAhead ? "No need to book ahead" : "Mark to book ahead"}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => remove.mutate({ tripId, ideaId: idea.id, title: idea.title })}
+                      >
+                        <Trash2 className="text-destructive" /> Remove
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </li>
             ),
           )}
         </ul>
       ) : editing !== "new" ? (
-        <p className="text-muted-foreground">No ideas yet: things to do or see here, with a link if there is one.</p>
+        <p className="text-muted-foreground">
+          {readOnly ? "No ideas yet." : "No ideas yet: things to do or see here, with a link if there is one."}
+        </p>
       ) : null}
 
-      {editing === "new" ? (
+      {readOnly ? null : editing === "new" ? (
         <IdeaForm
           pending={add.isPending}
           error={add.error}
           onCancel={close}
-          onSave={(input) => add.mutate({ tripId, placeId: stop.placeId, input: input as IdeaInput })}
+          onSave={(input) => add.mutate({ tripId, placeId: place.id, input: input as IdeaInput })}
         />
       ) : (
         <Button variant="outline" className="self-start" onClick={() => open("new")}>
