@@ -1,6 +1,8 @@
 import type {
   CreatedBy,
   ItineraryRecord,
+  MemberRecord,
+  TripRole,
   Store,
   TransportMode,
   TripFields,
@@ -54,13 +56,33 @@ export interface ItineraryCompact {
   stops: Array<{ stopId: string; placeId: string; placeName: string; nights: number }>;
 }
 
-export interface TripDetail extends TripView {
+/** One person a trip is shared with, as trip answers list them (decision 51). */
+export interface MemberCompact {
+  userId: string;
+  username: string;
+  displayName: string;
+  role: TripRole;
+}
+
+/** What every trip answer adds about sharing. */
+export interface TripAccess {
+  /** The caller's role; null in single-user mode, where everyone may do everything. */
+  role: TripRole | null;
+  /** Who the trip is shared with, owner first; empty in single-user mode. */
+  members: MemberCompact[];
+}
+
+export function memberCompact(m: MemberRecord): MemberCompact {
+  return { userId: m.userId, username: m.username, displayName: m.displayName, role: m.role };
+}
+
+export interface TripDetail extends TripView, TripAccess {
   itineraries: ItineraryCompact[];
   /** The trip's places, starred first, then by name (decision 48). */
   places: PlaceCompact[];
 }
 
-export interface TripListItem {
+export interface TripListItem extends TripAccess {
   id: string;
   title: string;
   startDate: string | null;
@@ -99,6 +121,13 @@ export function itineraryCompact(it: ItineraryRecord): ItineraryCompact {
   };
 }
 
+function access(members: MemberRecord[], userId: string | undefined): TripAccess {
+  return {
+    role: userId ? (members.find((m) => m.userId === userId)?.role ?? null) : null,
+    members: members.map(memberCompact),
+  };
+}
+
 const FIELD_LABELS: Record<keyof BriefInput, string> = {
   title: "title",
   brief: "brief",
@@ -119,22 +148,33 @@ export class TripService {
     private readonly geocoding: GeocodingService,
   ) {}
 
-  async list(): Promise<TripListItem[]> {
-    return (await this.store.trips.list()).map((t) => ({
+  /** The trips the actor can see: their own and those shared with them; all in single-user mode. */
+  async list(actor?: Actor): Promise<TripListItem[]> {
+    const userId = actor?.userId;
+    const trips = userId ? await this.store.trips.listForUser(userId) : await this.store.trips.list();
+    const members = await this.store.members.listByTrips(trips.map((t) => t.id));
+    return trips.map((t) => ({
       id: t.id,
       title: t.title,
       startDate: t.startDate ? formatPlainDate(t.startDate) : null,
       originName: t.originName,
       totalNights: t.totalNights,
       updatedAt: t.updatedAt.toISOString(),
+      ...access(members.filter((m) => m.tripId === t.id), userId),
     }));
   }
 
-  async get(tripId: string): Promise<TripDetail> {
+  async get(tripId: string, actor?: Actor): Promise<TripDetail> {
     const trip = await this.requireTrip(tripId);
     const itineraries = await this.store.itineraries.listByTrip(tripId);
     const places = await listPlaces(this.store, tripId);
-    return { ...tripView(trip), itineraries: itineraries.map(itineraryCompact), places: places.map(placeCompact) };
+    const members = await this.store.members.listByTrip(tripId);
+    return {
+      ...tripView(trip),
+      ...access(members, actor?.userId),
+      itineraries: itineraries.map(itineraryCompact),
+      places: places.map(placeCompact),
+    };
   }
 
   async create(actor: Actor, input: BriefInput & { title: string }): Promise<{ changeId: string; trip: TripDetail }> {
@@ -154,12 +194,14 @@ export class TripService {
       interests: [],
       constraints: [],
     };
-    const { value, change } = await this.changeLog.record(actor, "create_trip", async ({ repos, scope }) => {
+    const { change, value } = await this.changeLog.record(actor, "create_trip", async ({ repos, scope }) => {
       const trip = await repos.trips.create({ ...base, ...fields });
       scope.createdTrip(trip.id);
+      // A signed-in creator owns the trip; it is private to them until shared.
+      if (actor.userId) await repos.members.add(trip.id, actor.userId, "owner");
       return { value: trip, summary: `Created the trip "${trip.title}"` };
     });
-    return { changeId: change.id, trip: { ...tripView(value), itineraries: [], places: [] } };
+    return { changeId: change.id, trip: await this.get(value.id, actor) };
   }
 
   async updateBrief(actor: Actor, tripId: string, input: BriefInput): Promise<{ changeId: string; trip: TripDetail }> {
@@ -174,7 +216,7 @@ export class TripService {
       await repos.trips.update(tripId, fields);
       return { value: null, summary: `Updated the brief: ${given.map((k) => FIELD_LABELS[k]).join(", ")}` };
     });
-    return { changeId: change.id, trip: await this.get(tripId) };
+    return { changeId: change.id, trip: await this.get(tripId, actor) };
   }
 
   /** Brief input to stored fields; geocodes the origin first, outside any transaction. */

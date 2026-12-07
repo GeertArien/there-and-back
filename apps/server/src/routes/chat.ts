@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
+  ASSISTANT_ACTOR,
   FLOWS,
   ToolError,
   assistantPrompt,
@@ -12,6 +13,7 @@ import {
   type Services,
 } from "@there-and-back/core";
 import { TurnRecorder, type ConversationStore } from "../chat/conversations.js";
+import { actorFor } from "../plugins/auth.js";
 import type { SseStreams } from "../sse.js";
 
 export interface ChatRouteOptions {
@@ -183,15 +185,20 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
       const body = parsed.data;
       const { tripId } = req.params as { tripId: string };
 
+      // The assistant acts with the signed-in person's access (decision 51):
+      // it sees and changes their trips only, under its own label.
+      const actor = actorFor(req, "ai", () => ASSISTANT_ACTOR.label);
       let trip: { id: string; title: string };
       try {
-        trip = await services.trips.get(tripId);
+        await services.access.requireTrip(actor, tripId);
+        trip = await services.trips.get(tripId, actor);
       } catch (err) {
         if (err instanceof ToolError && err.code === "not_found") return reply.code(404).send(errorBody(err.code, err.message));
         throw err;
       }
 
-      const conversation = conversations.find(body.conversationId, trip.id) ?? conversations.create(trip.id);
+      const userId = actor.userId ?? null;
+      const conversation = conversations.find(body.conversationId, trip.id, userId) ?? conversations.create(trip.id, userId);
       if (conversation.run) {
         return reply
           .code(409)
@@ -214,7 +221,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
 
       try {
         for await (const event of runAssistant(
-          { provider, services },
+          { provider, services, actor },
           { system, systemTail: tail, history: [...conversation.history], signal: abort.signal },
         )) {
           if (event.type === "message") turn.add(event.message);
@@ -262,7 +269,9 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
     },
     async (req, reply) => {
       const { conversationId } = req.params as { conversationId: string };
-      if (!conversations.delete(conversationId)) {
+      // Someone else's conversation reads as not there.
+      const userId = req.user?.id ?? null;
+      if (conversations.get(conversationId)?.userId !== userId || !conversations.delete(conversationId)) {
         return reply.code(404).send(errorBody("not_found", "No such conversation; it may have ended already."));
       }
       return reply.code(204).send();

@@ -55,7 +55,11 @@ env; tests for services and API.
 | Stop | id, itineraryId, placeId (FK, no delete while used), nights (≥ 1), position |
 | Idea | id, placeId, title, note, link?, bookAhead, position |
 | LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt, crossings? (JSON), detail |
-| Change | id, seq (autoincrement), tripId, actorKind, actorLabel, action, summary, before (JSON), after (JSON), undoneAt? |
+| Change | id, seq (autoincrement), tripId, actorKind, actorLabel, actorUserId? (sign-in mode), action, summary, before (JSON), after (JSON), undoneAt? |
+| User | id, issuer + subject (unique), username (unique), displayName, email?, isAdmin, createdAt, lastSeenAt (decision 51) |
+| TripMember | id, tripId, userId (unique together), role (`owner` \| `member`), createdAt |
+| AccessToken | id, userId, name, tokenHash (sha256, unique), createdAt, lastUsedAt? |
+| Session | id (sha256 of the cookie value), userId, createdAt, expiresAt |
 
 - IDs are cuid strings and never change: moving a stop (also between
   itineraries) updates `itineraryId`/`position` on the same row.
@@ -69,6 +73,9 @@ env; tests for services and API.
   always origin → stop 1 → … → stop N → origin. See decision 3.
 - Dates are derived: stop 1 arrival = trip.startDate; departure = arrival +
   nights; and so on. Nothing date-like is stored on a stop.
+- Users, members, tokens and sessions are only used in sign-in mode
+  (decision 51). A trip without members is from single-user mode; the
+  first user to sign in becomes its owner.
 
 ### Geo contracts (`packages/core/src/geo/types.ts`)
 
@@ -115,7 +122,12 @@ tests and CI). Chosen with env; see decision 5.
 ### Tool contracts (`packages/core/src/tools/types.ts`)
 
 ```ts
-export interface Actor { kind: "person" | "ai"; label: string }
+export interface Actor {
+  kind: "person" | "ai";
+  label: string;
+  /** Sign-in mode (decision 51): the user acting; access is checked for them. */
+  userId?: string;
+}
 export interface ToolContext {
   services: Services;
   actor: Actor;
@@ -132,7 +144,7 @@ export interface ToolDef {
   rest: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
   run(ctx: ToolContext, input: unknown): Promise<unknown>;
 }
-export type ToolErrorCode = "invalid_input" | "not_found" | "conflict" | "unavailable" | "internal";
+export type ToolErrorCode = "invalid_input" | "not_found" | "forbidden" | "conflict" | "unavailable" | "internal";
 export type ToolOutcome =
   | { ok: true; result: unknown }
   | { ok: false; error: { code: ToolErrorCode; message: string; details?: unknown } };
@@ -142,6 +154,15 @@ export function runTool(tools: ToolDef[], name: string, rawInput: unknown, ctx: 
 One registry (`TOOLS`) is the whole API surface. REST registers one route per
 tool from `rest`, with the OpenAPI schema generated from `input`; MCP registers
 one tool per entry; the in-app assistant passes the same entries to the model.
+
+When the actor has a `userId`, `runTool` checks access before the tool runs:
+every id in the input under a known key (`tripId`, `itineraryId`,
+`toItineraryId`, `stopId`, `copyFromStopId`, `placeId`, `ideaId`,
+`commentId`, `changeId`, also nested) must belong to a trip the user is a
+member of, or the call answers `not_found` with the same message as an id
+that does not exist. A new tool with a new kind of id adds its key to
+`REF_KEYS` in `services/access-service.ts`. `forbidden` (REST 403) is only
+for a member asking for something only the owner may do.
 
 | Tool | REST |
 | --- | --- |
@@ -175,6 +196,16 @@ one tool per entry; the in-app assistant passes the same entries to the model.
 | undo_last_change | POST /trips/:tripId/undo |
 | find_place | GET /geocode |
 | web_search (stage 2) | GET /search |
+| list_trip_members | GET /trips/:tripId/members |
+| share_trip | POST /trips/:tripId/members |
+| unshare_trip | DELETE /trips/:tripId/members/:userId |
+| leave_trip | POST /trips/:tripId/leave |
+| list_users | GET /users |
+
+`list_trips` and `get_trip` add `role` (`owner` \| `member`, null in
+single-user mode) and `members: Array<{ userId, username, displayName, role }>`
+(empty in single-user mode). The five sharing tools answer `unavailable` in
+single-user mode.
 
 A stop's place, in `create_itinerary.stops[]`, `add_stop` and `update_stop`,
 is exactly one of `placeId` (a place of the trip), `placeName` (with
@@ -276,7 +307,8 @@ Undo restores the `before` snapshot of a change: itineraries and places
 absent before are deleted (a place only once no stop uses it), the others
 are put back row by row **with their original IDs**, places before the stops
 that point at them. `undo_last_change` undoes the newest change that is not
-yet undone; called again it walks further back. With a `changeId` it undoes
+yet undone; called again it walks further back (skipping sharing changes,
+which are logged but never undone: decision 51). With a `changeId` it undoes
 that change, refused (`conflict`) when a later live change touched the same
 itinerary, the same place or the trip fields. A change whose snapshot has no
 version (made before places) is refused with `conflict`. An undo is not
@@ -285,7 +317,8 @@ itself logged; there is no redo.
 ### Events
 
 Core has an in-process `TripEvents` emitter; the mutation helper emits
-`{ tripId, changeId, seq, actor, action, summary }`. The server's SSE route
+`{ tripId, changeId, seq, actor, action, summary, access? }`, where `access`
+(`{ userId, change: "granted" | "revoked" }`) marks a sharing change. The server's SSE route
 (stage 2) forwards them, and also polls the highest `Change.seq` every two
 seconds so that a writer in another process (the stdio MCP program) is seen
 too.
@@ -335,7 +368,9 @@ them as prompts; the in-app chat as starting actions (decision 42).
 8. **Who made a change.** One shared bearer token, so identity is a label:
    REST calls are `person` with the name from an `X-Actor` header (the web app
    asks once and remembers), MCP calls are `ai` labelled with the client's
-   name, the in-app assistant is `ai` / "Assistant".
+   name, the in-app assistant is `ai` / "Assistant". *In sign-in mode
+   (decision 51) the actor also carries the user, and a person's label is
+   their display name from the provider; `X-Actor` is not read.*
 9. *Superseded by decision 43 on the owner's request:* the AI provider is
    configured in the app (Settings → AI), no longer with `AI_*` variables.
 10. **Git flow.** `main` starts with this document; every piece of work is a
@@ -358,7 +393,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     schema before our code runs, so a malformed call gets the SDK's error text
     rather than our `invalid_input` JSON. Domain errors are ours in both.
 16. **One bearer token, no generated API keys.** MCP clients use the same
-    `API_AUTH_TOKEN` as the web app.
+    `API_AUTH_TOKEN` as the web app. *In sign-in mode (decision 51) the
+    shared token is not accepted; every user makes personal access tokens.*
 17. **Unexpected tool errors are logged by the adapter.** `ToolContext` has an
     optional `onError(tool, error)` that `runTool` calls before it answers the
     generic `internal` outcome; core stays without a logger. The REST route and
@@ -779,3 +815,92 @@ them as prompts; the in-app chat as starting actions (decision 42).
     it joins the fetch in flight, which may have read the server before the
     change. `invalidateTrip` invalidates such queries once more when their
     fetch lands. This was the intermittent failure of the live browser test.
+51. **Users, sign-in with OpenID Connect, and shared trips.** The owner
+    asked for users, sign-in through Authelia and trips shared between them.
+    The owner decided: sign-in is OIDC against Authelia; a trip is private
+    to its creator until shared, members change everything, only the owner
+    shares and unshares (and will delete, once trips can be deleted); no
+    viewer role; MCP and API clients use personal access tokens and the
+    shared `API_AUTH_TOKEN` is not accepted with sign-in; trips from before
+    belong to the first user who signs in; who is admin comes from an
+    identity-provider group. The rest was decided on the owner's behalf:
+    - **Two modes, chosen by env.** `OIDC_ISSUER_URL` set is sign-in mode
+      and then `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `APP_URL` are
+      required (the server refuses to start without them, naming the
+      missing one). Unset is single-user mode, exactly as before: the shared
+      token or an open API, `X-Actor` names, every trip visible. The start-up
+      log has one `auth: …` line saying which, without secrets.
+    - **Model.** `User` (keyed by issuer + subject; username unique),
+      `TripMember` (`owner` | `member`), `AccessToken`, `Session`, and
+      `Change.actorUserId`. The migration adds tables and a column only and
+      moves no data. A username already held by another account (another
+      subject) refuses the sign-in rather than renaming anyone.
+    - **Access is checked once, in core.** `runTool` collects every id in a
+      tool's input by key and checks that each belongs to a trip the actor
+      is a member of; an unknown id and someone else's id answer the same
+      `not_found`, so ids do not reveal that a trip exists. A test runs
+      every tool in the registry as a non-member and expects `not_found`.
+      Owner-only actions answer `forbidden` (403). The server checks the
+      routes that are not tools (events, chat) with the same service.
+    - **Sharing is a logged change but not undoable.** `share_trip`,
+      `unshare_trip` and `leave_trip` go through the change log (who, what,
+      before and after members), so clients are notified, but undo skips
+      them and refuses one by `changeId`: undoing access by walking back
+      the log would let a member undo their own removal or remove others.
+      Undo of other changes is unchanged and is open to every member.
+    - **Live access.** A sharing change's event carries `access: { userId,
+      change }`. An open trip stream of someone who loses access gets
+      `event: access` (`revoked`) and is closed; changes by another process
+      (stdio MCP) are re-checked. `/api/events` without `tripId` is, in
+      sign-in mode, a per-user stream of access changes for a trips list;
+      it sees changes made in this process only. MCP sessions and chat
+      conversations are bound to the user who started them.
+    - **Sign-in flow.** openid-client (the maintained upstream library, one
+      new dependency) with discovery, the authorization code flow, PKCE
+      (S256), state and nonce; scopes `openid profile email groups`;
+      `client_secret_basic`. Authelia 4.39 puts profile and groups claims
+      in userinfo rather than the ID token by default, so userinfo is
+      fetched and merged over the ID token's claims. The username is
+      `preferred_username` (else the subject), the label `name`. A pending
+      sign-in (state, nonce, verifier, return path) is kept in memory for
+      ten minutes and bound to the browser by a short-lived cookie; a
+      restart in between means starting again. `returnTo` must be a path on
+      this app. `OIDC_ALLOWED_GROUP` limits who may sign in.
+    - **Sessions.** A random cookie value (`tab_session`), stored as its
+      sha256: httpOnly, SameSite=Lax, Secure when `APP_URL` is https, 30
+      days sliding (the expiry moves at most once an hour). Sign-out deletes
+      the session here only, not at the provider. Expired sessions are
+      swept hourly. The app never trusts proxy headers: `APP_URL` alone
+      decides redirects and the Secure flag.
+    - **CSRF.** Changes made with the session cookie need an
+      `X-Requested-By` header (the web app always sends it). A page on
+      another site can make a browser send the cookie but cannot add a
+      custom header without a CORS preflight, which the server never
+      allows; SameSite=Lax covers the rest. Bearer tokens need no header.
+    - **Personal access tokens.** `tab_` + 32 random bytes (base64url),
+      shown once, stored as sha256; usable on REST and `/api/mcp`, not on
+      `/api/me/tokens` (session only, so a leaked token cannot make more).
+      `lastUsedAt` is written at most once a minute. The stdio MCP program
+      needs none; in sign-in mode it takes `--user <username>` (or
+      `MCP_USER`) for someone who has signed in, and refuses to start
+      without it.
+    - **Admins.** With `OIDC_ADMIN_GROUP`, a user is admin when their
+      `groups` claim contains it, re-evaluated and stored on `User` at every
+      sign-in (no in-app admin list). Without it, the first user ever to sign
+      in is admin and keeps it. Admin means instance settings only, today
+      the changing routes of Settings → AI; reading them stays open to
+      every signed-in user. It gives no access to anyone's trips.
+      `/api/auth/me` reports `isAdmin`. There is no local admin or password:
+      the way back in when the provider fails is single-user mode (unset the
+      OIDC variables).
+    - **Trips from before.** At each sign-in, trips without members get the
+      signing-in user as owner, in the same transaction; in practice the
+      first user takes them all. Independent of admin.
+    - **Web, for now:** a sign-in page, Settings shows who is signed in with
+      Sign out instead of name and token, the first-run sheet is skipped,
+      every request sends the CSRF header, and the API client has types and
+      calls for members, users and tokens. No sharing or tokens screen yet.
+    - **Not verified against a real Authelia:** tests use a fake provider in
+      core (`testing/fake-oidc-provider.ts`, node:crypto only) that mimics
+      Authelia 4.39; the README's client example could not be checked
+      against Authelia's documentation from the build environment.

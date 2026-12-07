@@ -100,7 +100,9 @@ ROUTING_PROVIDER=fixture GEOCODING_PROVIDER=fixture docker compose up -d --build
 
 ## The web app
 
-The server serves the web app at `/`, made for a phone first. On first use it
+The server serves the web app at `/`, made for a phone first. In sign-in
+mode it starts with a Sign in button, and Settings shows who is signed in
+with Sign out instead of the name and token. Otherwise, on first use it
 asks for your name (it goes with every change you make) and, when the server
 has one, the access token; both stay on that device. Change them later on
 the **Settings** page (the gear in a trip's header or on the trips list),
@@ -168,7 +170,8 @@ app, under Settings → AI (see [The assistant](#the-assistant)).
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Where the server listens. |
 | `NODE_ENV` | image: `production` | `production` logs warnings and errors only; otherwise every request too. |
 | `WEB_DIST_PATH` | `apps/web/dist` | Where the built web app is. |
-| `API_AUTH_TOKEN` | empty | The shared bearer token for the API and `/api/mcp`. Empty: everything is open, only for your own machine. |
+| `API_AUTH_TOKEN` | empty | The shared bearer token for the API and `/api/mcp` (single-user mode). Empty: everything is open, only for your own machine. |
+| `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `APP_URL`, `OIDC_ALLOWED_GROUP`, `OIDC_ADMIN_GROUP` | empty | Sign-in mode; see [Users and sign-in](#users-and-sign-in). |
 | `ROUTING_PROVIDER` | `openrouteservice` if `ORS_API_KEY` is set, else `none` | `openrouteservice`, `osrm`, `fixture` or `none`. |
 | `GEOCODING_PROVIDER` | same rule | `openrouteservice`, `nominatim`, `fixture` or `none`. |
 | `ORS_API_KEY` | empty | openrouteservice API key. |
@@ -304,11 +307,165 @@ Search results are untrusted text from the web. The assistant treats them as
 information only: the tool says so with every answer, the system prompt says
 so too, and only http(s) links are passed on.
 
+## Users and sign-in
+
+The app runs in one of two modes, chosen by the environment:
+
+- **Single-user** (the default, `OIDC_ISSUER_URL` unset): no accounts. One
+  shared `API_AUTH_TOKEN` for the web app, the API and MCP, and each device
+  says whose name goes with its changes. Everyone sees every trip.
+- **Sign-in** (`OIDC_ISSUER_URL` set): people sign in with an OpenID Connect
+  provider, such as Authelia. A trip is private to whoever made it until they
+  share it. Everyone it is shared with can change everything in it; only the
+  owner can share it or stop sharing it (trips cannot be deleted yet; when
+  they can, that will be the owner's too). There are no other roles.
+  `API_AUTH_TOKEN` is not accepted in this mode: MCP clients and scripts use
+  a personal access token.
+
+| Variable | What it does |
+| --- | --- |
+| `OIDC_ISSUER_URL` | The provider's issuer URL, e.g. `https://auth.example.com`. Setting it turns sign-in on. |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | The client registered for this app at the provider. |
+| `APP_URL` | Where people open the app, e.g. `https://trips.example.com`. The provider sends them back to `<APP_URL>/api/auth/callback`; with https the cookies are Secure. |
+| `OIDC_ALLOWED_GROUP` | Optional: only members of this group may sign in. |
+| `OIDC_ADMIN_GROUP` | Optional: members of this group are admins. Unset: the first person ever to sign in is the admin. |
+
+At start the server logs one line saying which mode it runs in, for example
+`auth: oidc (auth.example.com; allowed group there-and-back, admin group there-and-back-admins)`.
+A missing client id, secret or `APP_URL` stops it with a message saying which.
+
+**Signing in.** The app asks the provider for the scopes
+`openid profile email groups` and uses the authorization code flow with
+PKCE, state and nonce. The username is the `preferred_username` claim, the
+name shown on changes is `name`, and the groups come from `groups` (the ID
+token and the userinfo answer are both read). A session lasts 30 days after
+the last visit, in an httpOnly cookie. Signing out (Settings → Sign out)
+ends the session in the app only, not at the provider. A sign-in that is
+under way when the server restarts has to be started again.
+
+**Admins.** An admin may change instance settings, today Settings → AI. It
+gives no access to other people's trips. With `OIDC_ADMIN_GROUP` set, the
+group decides at every sign-in, so removing someone from the group takes
+effect when they next sign in. Without it, the first person ever to sign in
+stays the admin.
+
+**There is no local admin account and no password in the app.** If the
+provider is down or misconfigured, the way back in is single-user mode:
+unset the `OIDC_*` variables (and set `API_AUTH_TOKEN`), restart, and every
+trip is visible again. Set them again to go back; nothing is lost.
+
+**Trips from before sign-in.** Trips made in single-user mode have no owner.
+The first person to sign in becomes their owner and can share them from
+there. This does not depend on who is admin.
+
+**Sharing.** Through the tools (the assistant or an MCP client can do it for
+you; the web app has no sharing screen yet): `share_trip` with a username,
+`unshare_trip`, `leave_trip`, `list_trip_members`, and `list_users` for the
+people who can be added. Only people who have signed in at least once can be
+added. Access ends at once when someone is removed: their requests for the
+trip are refused and its live stream closes.
+
+### Authelia
+
+A client for the app in Authelia's `configuration.yml` (Authelia 4.38 or
+later):
+
+```yaml
+identity_providers:
+  oidc:
+    clients:
+      - client_id: 'there-and-back'
+        client_name: 'There & Back'
+        # The hash of the secret, never the secret itself. Generate both with
+        #   authelia crypto hash generate pbkdf2 --variant sha512 --random --random.length 72 --random.charset rfc3986
+        # The random password it prints goes in the app's OIDC_CLIENT_SECRET,
+        # the digest here.
+        client_secret: '$pbkdf2-sha512$310000$...'
+        public: false
+        authorization_policy: 'two_factor'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris:
+          - 'https://trips.example.com/api/auth/callback'
+        scopes:
+          - 'openid'
+          - 'profile'
+          - 'email'
+          - 'groups'
+        response_types:
+          - 'code'
+        grant_types:
+          - 'authorization_code'
+        token_endpoint_auth_method: 'client_secret_basic'
+```
+
+and for the app:
+
+```bash
+OIDC_ISSUER_URL=https://auth.example.com
+OIDC_CLIENT_ID=there-and-back
+OIDC_CLIENT_SECRET=<the random password from the command above>
+APP_URL=https://trips.example.com
+OIDC_ALLOWED_GROUP=there-and-back
+OIDC_ADMIN_GROUP=there-and-back-admins
+```
+
+The app reads the profile and group claims from Authelia's userinfo
+endpoint as well as the ID token, because recent Authelia versions leave
+them out of the ID token by default; so no claims policy is needed. The
+server talks to the provider itself (discovery, token and userinfo), so the
+container must be able to resolve and reach `OIDC_ISSUER_URL` and trust its
+certificate.
+
+*Not verified against a running Authelia:* this example follows Authelia's
+client options for 4.38 and 4.39 (its documentation site could not be
+reached to check them when this was written), and the app is tested against a fake
+provider that behaves like Authelia 4.39 (claims in userinfo,
+`client_secret_basic`). Check the option names against the documentation of
+your Authelia version.
+
+**Users from lldap.** With Authelia's LDAP backend pointed at lldap, an
+lldap user signs in with their lldap username and password; that username
+is their username in the app (`preferred_username`), their display name is
+the name shown, and their lldap groups are the `groups` claim. Make the
+groups `there-and-back` and `there-and-back-admins` in lldap (or the names
+you set in the two variables) and add people to them. A user exists in the
+app from their first sign-in; until then they cannot be added to a trip.
+
+### Personal access tokens
+
+In sign-in mode MCP clients and scripts send a personal access token,
+`Authorization: Bearer tab_…`. It acts as you and sees exactly your trips.
+There is no screen for tokens yet; make one while signed in, in the
+browser's developer console on the app's tab:
+
+```js
+await (await fetch("/api/me/tokens", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Requested-By": "there-and-back" },
+  body: JSON.stringify({ name: "Claude Desktop" }),
+})).json()
+```
+
+The answer holds `secret`, shown this once; only its hash is kept.
+`GET /api/me/tokens` lists your tokens with when each was last used, and
+`DELETE /api/me/tokens/<id>` revokes one at once. A token cannot manage
+tokens: these three routes need the browser session.
+
+The stdio MCP program needs no token: it runs next to the database. In
+sign-in mode it acts for one user, given with `--user <username>` (or
+`MCP_USER`), who must have signed in once:
+
+```bash
+docker exec -i there-and-back node packages/mcp/dist/index.js --user ann
+```
+
 ## API
 
 The OpenAPI document and a browser for it are at `/docs` (`/docs/json` for
 the raw document). Every route is under `/api` and needs the token when
-`API_AUTH_TOKEN` is set:
+`API_AUTH_TOKEN` is set (in sign-in mode: a personal access token, see
+[Users and sign-in](#users-and-sign-in)):
 
 ```bash
 curl -H "Authorization: Bearer $API_AUTH_TOKEN" -H "X-Actor: Anna" \
@@ -316,10 +473,12 @@ curl -H "Authorization: Bearer $API_AUTH_TOKEN" -H "X-Actor: Anna" \
   -d '{"title":"UK summer 2027"}' http://localhost:3000/api/trips
 ```
 
-`X-Actor` is optional: the name the change log shows for the change.
+`X-Actor` is optional: the name the change log shows for the change (in
+sign-in mode the signed-in name is used instead).
 `/api/health` and `/docs` need no token. Errors look like
-`{ "error": { "code", "message", "details"? } }` with status 400, 404, 409, 503
-or 500.
+`{ "error": { "code", "message", "details"? } }` with status 400, 403, 404,
+409, 503 or 500. A trip you are not a member of answers 404, the same as one
+that does not exist.
 
 Next to the tools there are two streams (server-sent events) and two small
 JSON routes for the assistant, all documented at `/docs`:
@@ -344,7 +503,8 @@ the assistant do not see them, and no answer ever contains a key.
 ### Over HTTP: `/api/mcp` (recommended)
 
 The app answers MCP (Streamable HTTP) at `https://<host>/api/mcp`, with the
-same token as the API in `Authorization: Bearer <token>`.
+same token as the API in `Authorization: Bearer <token>` (in sign-in mode
+your personal access token; the client then sees exactly your trips).
 
 Claude Code:
 
@@ -378,7 +538,8 @@ client):
 ### Over stdio: `docker exec`
 
 Clients that start their server themselves can run the MCP program inside the
-container. It needs no token: it runs next to the database. Claude Desktop
+container. It needs no token: it runs next to the database. In sign-in mode
+add `"--user", "<username>"` to the arguments. Claude Desktop
 (`claude_desktop_config.json`):
 
 ```json
@@ -414,7 +575,7 @@ Three prompts (flows) guide a conversation; each takes a `tripId`:
 
 ### Tools
 
-The same 30 tools are the REST API (see `/docs`).
+The same 35 tools are the REST API (see `/docs`).
 
 A stop is a place with a number of nights. Places belong to the trip and are
 shared by its itineraries: a place's description, star, ideas and comments
@@ -422,9 +583,9 @@ show in every itinerary that uses it.
 
 | Tool | What it does |
 | --- | --- |
-| `list_trips` | Lists all trips, newest first. |
+| `list_trips` | Lists all trips (in sign-in mode: yours), newest first, with your role and the members. |
 | `create_trip` | Creates a trip with a title and any brief fields known so far. |
-| `get_trip` | Returns a trip's brief, a compact list of its itineraries and a compact list of its places. |
+| `get_trip` | Returns a trip's brief, a compact list of its itineraries and a compact list of its places, with your role and the members. |
 | `update_brief` | Changes any of the trip's brief fields (dates, origin, nights, max drive per leg, pace, interests, constraints). |
 | `list_itineraries` | Lists a trip's itineraries, compact or in full. |
 | `get_itinerary` | Returns an itinerary with its stops (each with its place: name, description, star, ideas, number of comments) and dates, a summary (legs and totals split into driving and crossings, longest leg by driving, book-ahead ideas) and violations. |
@@ -452,6 +613,11 @@ show in every itinerary that uses it.
 | `undo_last_change` | Undoes the newest change (or a given one), putting back the exact earlier state. |
 | `find_place` | Looks a place name up in the world and returns the matches, best first (it does not list the trip's places). |
 | `web_search` | Searches the web (SearXNG) for places and ideas; the results are untrusted text. |
+| `list_trip_members` | Who a trip is shared with: the owner and the members (sign-in mode). |
+| `share_trip` | Shares a trip with someone by username; owner only (sign-in mode). |
+| `unshare_trip` | Stops sharing a trip with someone; owner only (sign-in mode). |
+| `leave_trip` | Takes yourself off a trip shared with you (sign-in mode). |
+| `list_users` | The people who have signed in, to share a trip with (sign-in mode). |
 
 ## Development
 
@@ -495,7 +661,9 @@ The server starts on port 4317 (`E2E_PORT` to change it) with a fresh
 database, a fresh `SECRETS_KEY`, the scripted assistant and the fixture
 providers, so the tests never touch the network. The Settings → AI test talks
 to a small fake OpenAI-compatible endpoint the start script runs on the next
-port (4318). They are not part of `pnpm test`. The first time,
+port (4318). A second server from the same build runs in sign-in mode on
+port 4319, with a fake OpenID Connect provider on 4320, for the sign-in
+test. They are not part of `pnpm test`. The first time,
 install the browser with
 `pnpm --filter @there-and-back/e2e exec playwright install chromium`.
 Playwright options go after `--`, for example

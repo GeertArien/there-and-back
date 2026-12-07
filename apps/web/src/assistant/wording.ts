@@ -31,6 +31,11 @@ export const TOOL_WORDING: Readonly<Record<string, string>> = {
   remove_place_comment: "Removing a comment…",
   list_changes: "Looking at recent changes…",
   undo_last_change: "Undoing a change…",
+  list_trip_members: "Looking at who the trip is shared with…",
+  share_trip: "Sharing the trip…",
+  unshare_trip: "Unsharing the trip…",
+  leave_trip: "Leaving the trip…",
+  list_users: "Looking at who uses the app…",
   find_place: "Looking up a place…",
   web_search: "Searching the web…",
 };

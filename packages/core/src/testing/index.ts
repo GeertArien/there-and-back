@@ -8,3 +8,4 @@ export { createTestServices, type TestServices } from "./harness.js";
 export { FakeLegService, encodePolyline, haversineMeters, type FakeLegServiceOptions } from "./fake-legs.js";
 export { FakeGeocoder, SAMPLE_PLACES } from "./fake-geocoder.js";
 export { fakeAiEndpoint, type FakeAiCall, type FakeAiEndpointOptions } from "./fake-ai-endpoint.js";
+export { FakeOidcProvider, type FakeOidcOptions, type FakeOidcUser } from "./fake-oidc-provider.js";

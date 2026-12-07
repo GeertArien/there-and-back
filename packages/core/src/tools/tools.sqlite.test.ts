@@ -53,6 +53,7 @@ describe("the registry", () => {
         "list_places", "get_place", "create_place", "update_place", "delete_place",
         "add_place_comment", "update_place_comment", "remove_place_comment",
         "list_changes", "undo_last_change", "find_place", "web_search",
+        "list_trip_members", "share_trip", "unshare_trip", "leave_trip", "list_users",
       ].sort(),
     );
     const rest = (name: string) => TOOLS.find((tool) => tool.name === name)!.rest;

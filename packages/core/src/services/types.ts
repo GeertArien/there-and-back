@@ -1,8 +1,10 @@
 import type { SearchProvider } from "../search/types.js";
+import type { AccessService } from "./access-service.js";
 import type { ChangeLog } from "./change-log.js";
 import type { TripEvents } from "./events.js";
 import type { GeocodingService } from "./geocoding.js";
 import type { ItineraryService } from "./itinerary-service.js";
+import type { MemberService } from "./member-service.js";
 import type { IdeaService, PlaceService } from "./place-service.js";
 import type { StopService } from "./stop-service.js";
 import type { TripService } from "./trip-service.js";
@@ -26,6 +28,10 @@ export interface Services {
   geocoding: GeocodingService;
   /** Emits one event per change and per undo; the SSE route subscribes. */
   events: TripEvents;
+  /** Who may see which trip; `runTool` checks every tool's input with it (decision 51). */
+  access: AccessService;
+  /** Who a trip is shared with: list, share, unshare, leave, and the users to pick from. */
+  members: MemberService;
   /** Web search for the web_search tool; null when none is configured. */
   search: SearchProvider | null;
 }

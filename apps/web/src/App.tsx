@@ -3,6 +3,9 @@ import { Link, Navigate, Route, Routes } from "react-router";
 import { AI_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-nav";
 import { FirstRunSheet } from "@/components/FirstRunSheet";
 import { Toaster } from "@/components/ui/toaster";
+import { authStore } from "@/lib/stores/auth";
+import { useStore } from "@/lib/stores/store";
+import { SignInScreen } from "@/screens/SignInScreen";
 import { buttonVariants } from "@/components/ui/button";
 import { TripShell } from "@/screens/TripShell";
 import { TripsScreen } from "@/screens/TripsScreen";
@@ -32,6 +35,11 @@ const SettingsScreen = lazy(() => import("@/screens/SettingsScreen").then((m) =>
  * lands where it was.
  */
 export function App() {
+  // Who is using the app is known before anything loads (decision 51): a
+  // server that signs people in shows the sign-in page until someone has.
+  const auth = useStore(authStore);
+  if (auth.mode === "unknown") return null;
+  if (auth.mode === "oidc" && !auth.user) return <SignInScreen />;
   return (
     <>
       <Routes>

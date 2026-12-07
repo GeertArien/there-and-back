@@ -4,6 +4,12 @@ import type { Db } from "./db.js";
 import { PrismaItineraryRepository } from "./itinerary-repository.js";
 import { PrismaPlaceRepository } from "./place-repository.js";
 import { PrismaTripRepository } from "./trip-repository.js";
+import {
+  PrismaAccessTokenRepository,
+  PrismaMemberRepository,
+  PrismaSessionRepository,
+  PrismaUserRepository,
+} from "./user-repository.js";
 import type { Repositories, Store } from "./types.js";
 
 function repositories(db: Db): Repositories {
@@ -12,6 +18,10 @@ function repositories(db: Db): Repositories {
     itineraries: new PrismaItineraryRepository(db),
     places: new PrismaPlaceRepository(db),
     changes: new PrismaChangeRepository(db),
+    users: new PrismaUserRepository(db),
+    members: new PrismaMemberRepository(db),
+    sessions: new PrismaSessionRepository(db),
+    tokens: new PrismaAccessTokenRepository(db),
   };
 }
 

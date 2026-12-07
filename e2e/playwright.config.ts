@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { BASE_URL, FAKE_AI_KEY, FAKE_AI_PORT, PORT, TOKEN } from "./env";
+import { BASE_URL, FAKE_AI_KEY, FAKE_AI_PORT, PORT, SIGNIN_URL, TOKEN } from "./env";
 
 // Browser tests against the built app, as it runs in the container: the
 // server from apps/server/dist serving apps/web/dist, with the scripted
@@ -35,28 +35,48 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "node scripts/start-server.ts",
-    url: `${BASE_URL}/api/health`,
-    // A fresh database per run, so never an already running server.
-    reuseExistingServer: false,
-    // Stopped with SIGTERM, so the start script can remove its temporary database.
-    gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
-    timeout: 60_000,
-    stdout: "ignore",
-    stderr: "pipe",
-    env: {
-      PORT: String(PORT),
-      HOST: "127.0.0.1",
-      NODE_ENV: "production",
-      API_AUTH_TOKEN: TOKEN,
-      AI_PROVIDER: "scripted",
-      ROUTING_PROVIDER: "fixture",
-      GEOCODING_PROVIDER: "fixture",
-      SEARCH_PROVIDER: "fixture",
-      // The fake endpoint the Settings → AI test talks to (scripts/start-server.ts).
-      E2E_FAKE_AI_PORT: String(FAKE_AI_PORT),
-      E2E_FAKE_AI_KEY: FAKE_AI_KEY,
+  webServer: [
+    {
+      command: "node scripts/start-server.ts",
+      url: `${BASE_URL}/api/health`,
+      // A fresh database per run, so never an already running server.
+      reuseExistingServer: false,
+      // Stopped with SIGTERM, so the start script can remove its temporary database.
+      gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
+      timeout: 60_000,
+      stdout: "ignore",
+      stderr: "pipe",
+      env: {
+        PORT: String(PORT),
+        HOST: "127.0.0.1",
+        NODE_ENV: "production",
+        API_AUTH_TOKEN: TOKEN,
+        AI_PROVIDER: "scripted",
+        ROUTING_PROVIDER: "fixture",
+        GEOCODING_PROVIDER: "fixture",
+        SEARCH_PROVIDER: "fixture",
+        // The fake endpoint the Settings → AI test talks to (scripts/start-server.ts).
+        E2E_FAKE_AI_PORT: String(FAKE_AI_PORT),
+        E2E_FAKE_AI_KEY: FAKE_AI_KEY,
+      },
     },
-  },
+    // The same build in sign-in mode, with the fake identity provider (signin.spec.ts).
+    {
+      command: "node scripts/start-signin-server.ts",
+      url: `${SIGNIN_URL}/api/health`,
+      reuseExistingServer: false,
+      gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
+      timeout: 60_000,
+      stdout: "ignore",
+      stderr: "pipe",
+      env: {
+        HOST: "127.0.0.1",
+        NODE_ENV: "production",
+        AI_PROVIDER: "scripted",
+        ROUTING_PROVIDER: "fixture",
+        GEOCODING_PROVIDER: "fixture",
+        SEARCH_PROVIDER: "fixture",
+      },
+    },
+  ],
 });

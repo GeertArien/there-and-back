@@ -38,6 +38,8 @@ export function trip(extra: Partial<TripDetail> = {}): TripDetail {
     id: "t1",
     title: "UK summer",
     brief: "Slow, green, a few old towns.",
+    role: null,
+    members: [],
     startDate: "2027-07-03",
     origin: { name: "Antwerp", lat: 51.22, lon: 4.4 },
     transportMode: "car",

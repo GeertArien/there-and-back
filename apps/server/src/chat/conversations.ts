@@ -9,6 +9,8 @@ export interface Conversation {
   readonly id: string;
   /** A conversation is about one trip. */
   readonly tripId: string;
+  /** Whose it is, in sign-in mode; null in single-user mode. Nobody else can continue or end it. */
+  readonly userId: string | null;
   /** What the model has seen so far, in core's provider-neutral shape. */
   readonly history: AgentMessage[];
   lastUsed: number;
@@ -42,24 +44,24 @@ export class ConversationStore {
     return this.conversations.size;
   }
 
-  /** The conversation with this id about this trip; undefined otherwise. */
-  find(id: string | undefined, tripId: string): Conversation | undefined {
+  /** The conversation with this id about this trip, of this user; undefined otherwise. */
+  find(id: string | undefined, tripId: string, userId: string | null = null): Conversation | undefined {
     const c = id ? this.conversations.get(id) : undefined;
-    return c && c.tripId === tripId ? c : undefined;
+    return c && c.tripId === tripId && c.userId === userId ? c : undefined;
   }
 
   get(id: string): Conversation | undefined {
     return this.conversations.get(id);
   }
 
-  create(tripId: string): Conversation {
+  create(tripId: string, userId: string | null = null): Conversation {
     if (this.conversations.size >= this.max) {
       // Prefer one that is not running; a running one would lose its answer.
       const byAge = [...this.conversations.values()].sort((a, b) => a.lastUsed - b.lastUsed);
       const victim = byAge.find((c) => !c.run) ?? byAge[0];
       if (victim) this.delete(victim.id);
     }
-    const conversation: Conversation = { id: randomUUID(), tripId, history: [], lastUsed: Date.now(), run: null };
+    const conversation: Conversation = { id: randomUUID(), tripId, userId, history: [], lastUsed: Date.now(), run: null };
     this.conversations.set(conversation.id, conversation);
     return conversation;
   }

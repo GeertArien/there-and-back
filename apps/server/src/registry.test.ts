@@ -285,7 +285,8 @@ function emptySchemas(value: unknown, path: string, out: string[]): string[] {
   return out;
 }
 
-const NON_TOOL_OPERATIONS = ["trip_events", "assistant_status", "chat", "delete_conversation"];
+// auth_me is there in both modes; the other sign-in routes only in sign-in mode (auth.test.ts).
+const NON_TOOL_OPERATIONS = ["trip_events", "assistant_status", "chat", "delete_conversation", "auth_me"];
 
 describe("the OpenAPI document of the real registry", () => {
   let app: FastifyInstance;
@@ -308,10 +309,11 @@ describe("the OpenAPI document of the real registry", () => {
     );
   const operation = (id: string) => operations().find((o) => o.op.operationId === id)!.op;
 
-  it("lists all 30 tools, one operation each", () => {
+  it("lists all 35 tools, one operation each", () => {
     const ids = operations().map((o) => o.op.operationId).filter(Boolean);
-    // 21 from stage 1, web_search (stage 2) and the eight place tools (decision 48).
-    expect(TOOLS).toHaveLength(30);
+    // 21 from stage 1, web_search (stage 2), the eight place tools (decision 48)
+    // and the five sharing tools (decision 51).
+    expect(TOOLS).toHaveLength(35);
     expect(ids).toContain("web_search");
     // Plus the live and assistant routes, which are not tools.
     expect(ids.sort()).toEqual([...TOOLS.map((t) => t.name), ...NON_TOOL_OPERATIONS].sort());

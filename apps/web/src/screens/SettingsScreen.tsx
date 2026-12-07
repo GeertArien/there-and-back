@@ -6,7 +6,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { AiSection } from "@/components/settings/AiSection";
 import { NameField, TokenField } from "@/components/settings/fields";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { checkToken, errorMessage } from "@/lib/api";
+import { checkToken, errorMessage, signOut } from "@/lib/api";
+import { authStore } from "@/lib/stores/auth";
 import { aiSettingsQuery } from "@/lib/queries/ai-settings";
 import { settingsBackTo } from "@/lib/settings-nav";
 import { cleanName, settingsStore } from "@/lib/stores/settings";
@@ -25,6 +26,9 @@ export function SettingsScreen({ section }: { section?: "ai" }) {
   const navigate = useNavigate();
   const backTo = settingsBackTo(location.state);
   const aiHeading = useRef<HTMLHeadingElement>(null);
+  // Signed in (decision 51), the name comes from the sign-in and there is no
+  // shared token: You shows who is signed in, with Sign out.
+  const signedIn = useStore(authStore, (s) => s.mode === "oidc");
 
   // The AI section's height is only known once its settings are loaded;
   // scrolling to it before then would stop short of it.
@@ -70,12 +74,52 @@ export function SettingsScreen({ section }: { section?: "ai" }) {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-5 pt-8 pb-24">
-        <YouSection />
-        <AccessSection />
+        {signedIn ? (
+          <SignedInSection />
+        ) : (
+          <>
+            <YouSection />
+            <AccessSection />
+          </>
+        )}
         <AiSection headingRef={aiHeading} />
         <p className="border-t pt-8 text-sm text-muted-foreground">The theme follows your device&rsquo;s light or dark setting.</p>
       </main>
     </div>
+  );
+}
+
+/** Who is signed in, and signing out (sign-in mode). */
+function SignedInSection() {
+  const id = useId();
+  const client = useQueryClient();
+  const user = useStore(authStore, (s) => s.user);
+  const [busy, setBusy] = useState(false);
+
+  const out = async () => {
+    setBusy(true);
+    try {
+      await signOut();
+      client.clear();
+      authStore.signedOut();
+    } catch (err) {
+      toast.error(errorMessage(err, "Signing out did not work."));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingsSection id={id} title="You">
+      <div className="flex flex-col gap-4">
+        <p>
+          Signed in as <span className="font-medium">{user?.displayName}</span>{" "}
+          <span className="text-muted-foreground">({user?.username})</span>
+        </p>
+        <Button variant="outline" className="w-full sm:w-auto sm:self-start" disabled={busy} onClick={() => void out()}>
+          {busy ? "Signing out…" : "Sign out"}
+        </Button>
+      </div>
+    </SettingsSection>
   );
 }
 

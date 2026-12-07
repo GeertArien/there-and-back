@@ -6,7 +6,13 @@ import type { z } from "zod";
 import { GeoUnavailableError } from "../geo/types.js";
 import type { Services } from "../services/types.js";
 
-export interface Actor { kind: "person" | "ai"; label: string }
+/**
+ * Who is calling (decision 8; users since decision 51). `label` is what the
+ * change log shows. `userId` is the signed-in user the call acts for: their
+ * access decides which trips the call can see. Without it the call is made
+ * in single-user mode, where everyone with the shared token sees every trip.
+ */
+export interface Actor { kind: "person" | "ai"; label: string; userId?: string }
 export interface ToolContext {
   services: Services;
   actor: Actor;
@@ -28,7 +34,7 @@ export interface ToolDef {
   rest: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
   run(ctx: ToolContext, input: unknown): Promise<unknown>;
 }
-export type ToolErrorCode = "invalid_input" | "not_found" | "conflict" | "unavailable" | "internal";
+export type ToolErrorCode = "invalid_input" | "not_found" | "forbidden" | "conflict" | "unavailable" | "internal";
 export type ToolOutcome =
   | { ok: true; result: unknown }
   | { ok: false; error: { code: ToolErrorCode; message: string; details?: unknown } };
@@ -77,6 +83,10 @@ export async function runTool(
   }
 
   try {
+    // Every trip a call refers to is checked here, once, for every tool
+    // (decision 51): a tool cannot forget it. Single-user mode (no user)
+    // sees every trip and skips the check.
+    if (ctx.actor.userId !== undefined) await ctx.services.access.checkInput(ctx.actor, parsed.data);
     return { ok: true, result: await tool.run(ctx, parsed.data) };
   } catch (err) {
     if (err instanceof ToolError) {

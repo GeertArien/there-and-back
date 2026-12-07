@@ -2,6 +2,7 @@
 // generates its routes from core's tool registry (`METHOD /api<rest.path>`):
 // the input is the path params plus the query string (GET, DELETE) or a JSON
 // body (POST, PATCH), and errors are `{ error: { code, message, details? } }`.
+import { authStore, CSRF_HEADER, CSRF_VALUE } from "@/lib/stores/auth";
 import { settingsStore } from "@/lib/stores/settings";
 import type {
   BriefPatch,
@@ -36,6 +37,7 @@ export class ApiError extends Error {
 
 const CODE_BY_STATUS: Record<number, ToolErrorCode> = {
   400: "invalid_input",
+  403: "forbidden",
   404: "not_found",
   409: "conflict",
   503: "unavailable",
@@ -66,10 +68,16 @@ export function headerSafe(value: string): string {
   return out.trim();
 }
 
-/** Bearer token and X-Actor, from the settings on this device. */
+/**
+ * The CSRF header on every request (the server requires it on changes made
+ * with the sign-in cookie). In single-user mode also the bearer token and
+ * X-Actor from the settings on this device; signed in, the session cookie
+ * says who this is.
+ */
 export function apiHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { [CSRF_HEADER]: CSRF_VALUE };
+  if (authStore.state.mode === "oidc") return headers;
   const { name, token } = settingsStore.state;
-  const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   const actor = headerSafe(name);
   if (actor) headers["X-Actor"] = actor;
@@ -78,7 +86,9 @@ export function apiHeaders(): Record<string, string> {
 
 /**
  * `fetch` under /api with the auth headers. A 401 also tells the settings
- * store, which then asks for the token. Network failures become an ApiError
+ * store, which then asks for the token (single-user mode), or asks the
+ * server again who is signed in (sign-in mode: the session may have ended,
+ * and the sign-in page shows). Network failures become an ApiError
  * with status 0. Used directly by the live-update stream.
  */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -92,7 +102,10 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     if (init.signal?.aborted) throw err;
     throw new ApiError(0, "network", "Could not reach the server. Check the connection and try again.");
   }
-  if (response.status === 401) settingsStore.unauthorized();
+  if (response.status === 401) {
+    if (authStore.state.mode === "oidc") void authStore.load();
+    else settingsStore.unauthorized();
+  }
   return response;
 }
 
@@ -125,7 +138,11 @@ export async function errorFrom(response: Response): Promise<ApiError> {
     body = null;
   }
   if (response.status === 401) {
-    return new ApiError(401, "unauthorized", "The server needs the access token.");
+    return new ApiError(
+      401,
+      "unauthorized",
+      authStore.state.mode === "oidc" ? "You are signed out. Sign in again." : "The server needs the access token.",
+    );
   }
   const error = (body as { error?: unknown } | null)?.error;
   if (error && typeof error === "object" && typeof (error as { message?: unknown }).message === "string") {
@@ -406,3 +423,55 @@ export const findPlace = (query: string, options: { country?: string; limit?: nu
     query: { query, country: options.country, limit: options.limit },
     signal: options.signal,
   }).then((r) => r.places);
+
+// --- Sign-in, sharing and personal tokens (decision 51) ---------------------
+// The sharing tools come from the tool registry like every other; sign-out
+// and the tokens are routes of their own (the tokens need the browser
+// session). The screens for sharing and tokens are still to come.
+
+import type {
+  AccessTokenView,
+  MemberCompact,
+  MembersResult,
+  SharingResult,
+  UserListItem,
+} from "@/lib/types";
+
+/** Ends the browser session (sign-in mode). */
+export async function signOut(): Promise<void> {
+  const response = await apiFetch("/auth/logout", { method: "POST" });
+  if (!response.ok && response.status !== 401) throw await errorFrom(response);
+}
+
+/** list_trip_members: owner first. */
+export const listTripMembers = (tripId: string, signal?: AbortSignal) =>
+  call<MembersResult>("GET", `/trips/${seg(tripId)}/members`, { signal }).then((r): MemberCompact[] => r.members);
+
+/** share_trip: owner only (forbidden otherwise); the user must have signed in once (else not_found). */
+export const shareTrip = (tripId: string, username: string) =>
+  call<SharingResult>("POST", `/trips/${seg(tripId)}/members`, { body: { username } });
+
+/** unshare_trip: owner only; the owner cannot be removed. */
+export const unshareTrip = (tripId: string, userId: string) =>
+  call<SharingResult>("DELETE", `/trips/${seg(tripId)}/members/${seg(userId)}`);
+
+/** leave_trip: a member removes themselves; not the owner. */
+export const leaveTrip = (tripId: string) => call<SharingResult>("POST", `/trips/${seg(tripId)}/leave`);
+
+/** list_users: everyone who has signed in, for the share picker (no emails). */
+export const listUsers = (signal?: AbortSignal) =>
+  call<{ users: UserListItem[] }>("GET", "/users", { signal }).then((r) => r.users);
+
+/** Your personal access tokens (never the secrets). */
+export const listAccessTokens = (signal?: AbortSignal) =>
+  call<{ tokens: AccessTokenView[] }>("GET", "/me/tokens", { signal }).then((r) => r.tokens);
+
+/** A new personal access token; `secret` is shown this once. */
+export const createAccessToken = (name: string) =>
+  call<{ token: AccessTokenView; secret: string }>("POST", "/me/tokens", { body: { name } });
+
+/** Revokes a personal access token at once. */
+export async function revokeAccessToken(id: string): Promise<void> {
+  const response = await apiFetch(`/me/tokens/${seg(id)}`, { method: "DELETE" });
+  if (!response.ok) throw await errorFrom(response);
+}

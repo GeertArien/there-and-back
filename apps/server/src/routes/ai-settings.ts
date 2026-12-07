@@ -124,7 +124,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
     },
   } as const;
   const idParams = { type: "object", properties: { id: { type: "string" } }, required: ["id"] } as const;
-  const errors = { 400: errorSchema, 404: errorSchema, 409: errorSchema };
+  const errors = { 400: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema };
   const STATUS: Record<AiSettingsErrorCode, number> = { invalid_input: 400, not_found: 404, conflict: 409 };
 
   /** A refusal in the service's own words and code. */
@@ -142,6 +142,9 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
 
   // Before validation, so a caller without the token learns nothing about the bodies.
   const base = { preValidation: fastify.requireAuth };
+  // Changing (and testing, which uses the saved keys) is for admins in
+  // sign-in mode (decision 51); everyone signed in can read the view.
+  const change = { ...base, preHandler: fastify.requireAdmin };
 
   // A body that fails its schema is answered in the app's error shape. The
   // message names the field, never its value (a key in a bad body stays out
@@ -175,7 +178,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
   fastify.post(
     "/ai-settings/providers",
     {
-      ...base,
+      ...change,
       schema: {
         operationId: "ai_add_provider",
         summary: "Add an AI provider",
@@ -198,7 +201,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
   fastify.patch(
     "/ai-settings/providers/:id",
     {
-      ...base,
+      ...change,
       schema: {
         operationId: "ai_update_provider",
         summary: "Change an AI provider",
@@ -216,7 +219,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
   fastify.delete(
     "/ai-settings/providers/:id",
     {
-      ...base,
+      ...change,
       schema: {
         operationId: "ai_delete_provider",
         summary: "Remove an AI provider",
@@ -239,7 +242,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
   fastify.put(
     "/ai-settings/assistant",
     {
-      ...base,
+      ...change,
       schema: {
         operationId: "ai_set_assistant",
         summary: "Choose the assistant's provider and model",
@@ -267,7 +270,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
   fastify.post(
     "/ai-settings/test",
     {
-      ...base,
+      ...change,
       schema: {
         operationId: "ai_test_provider",
         summary: "Test a provider",
@@ -289,7 +292,7 @@ export async function aiSettingsRoutes(fastify: FastifyInstance, options: { serv
   fastify.post(
     "/ai-settings/models",
     {
-      ...base,
+      ...change,
       schema: {
         operationId: "ai_list_models",
         summary: "Models to choose from",

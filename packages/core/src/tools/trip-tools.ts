@@ -40,18 +40,19 @@ export const tripTools = [
   defineTool({
     name: "list_trips",
     title: "List trips",
-    description: "Lists all trips, newest first, with id, title, start date, origin and total nights. Use it to find a trip's id.",
+    description:
+      "Lists the trips you can see (your own and those shared with you), newest first, with id, title, start date, origin, total nights, your role (owner or member) and who the trip is shared with. Use it to find a trip's id.",
     input: z.object({}),
     mutates: false,
     rest: { method: "GET", path: "/trips" },
-    run: async ({ services }) => ({ trips: await services.trips.list() }),
+    run: async ({ services, actor }) => ({ trips: await services.trips.list(actor) }),
   }),
 
   defineTool({
     name: "create_trip",
     title: "Create a trip",
     description:
-      "Creates a new trip with a title and any brief fields known so far. Returns the trip and the changeId. Fill in the rest later with update_brief.",
+      "Creates a new trip with a title and any brief fields known so far. You become its owner; it is private to you until you share it (share_trip). Returns the trip and the changeId. Fill in the rest later with update_brief.",
     input: z.object({
       title: z.string().trim().min(1).describe("A short name, e.g. UK summer 2027."),
       ...briefFields,
@@ -65,11 +66,11 @@ export const tripTools = [
     name: "get_trip",
     title: "Get a trip",
     description:
-      "Returns a trip's brief (dates, origin, transport, total nights, max drive per leg, pace rules, interests, constraints), a compact list of its itineraries (id, name, theme, whether it is chosen, who made it, and the stops with stopId, placeId, placeName and nights) and a compact list of its places (id, name, starred, usedInCount: how many itineraries use it; starred first). Start here before working on a trip; list_places and get_place give a place's description, ideas and comments.",
+      "Returns a trip's brief (dates, origin, transport, total nights, max drive per leg, pace rules, interests, constraints), a compact list of its itineraries (id, name, theme, whether it is chosen, who made it, and the stops with stopId, placeId, placeName and nights) a compact list of its places (id, name, starred, usedInCount: how many itineraries use it; starred first), your role (owner or member) and who it is shared with (members). Start here before working on a trip; list_places and get_place give a place's description, ideas and comments.",
     input: z.object({ tripId: id("trip") }),
     mutates: false,
     rest: { method: "GET", path: "/trips/:tripId" },
-    run: ({ services }, { tripId }) => services.trips.get(tripId),
+    run: ({ services, actor }, { tripId }) => services.trips.get(tripId, actor),
   }),
 
   defineTool({

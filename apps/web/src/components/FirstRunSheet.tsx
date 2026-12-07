@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SHEET_CLASSES } from "@/components/ui/sheet";
 import { NameField, TokenField } from "@/components/settings/fields";
+import { authStore } from "@/lib/stores/auth";
 import { cleanName, settingsStore, sheetFor } from "@/lib/stores/settings";
 import { useStore } from "@/lib/stores/store";
 
@@ -12,11 +13,13 @@ import { useStore } from "@/lib/stores/store";
  * (for the change log), and the access token whenever the server refuses
  * it. Mounted once at the root. It cannot be dismissed, since nothing works
  * without the answer; changing either later is done on the Settings page,
- * with the same fields.
+ * with the same fields. Not shown on a server that signs people in.
  */
 export function FirstRunSheet() {
   const state = useStore(settingsStore);
-  const mode = sheetFor(state);
+  // Signed in, the server knows the name and needs no token.
+  const signedIn = useStore(authStore, (s) => s.mode === "oidc");
+  const mode = signedIn ? null : sheetFor(state);
   return (
     <Dialog open={mode !== null}>
       <DialogContent

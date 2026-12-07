@@ -64,4 +64,6 @@ changing core.
   green CI.
 - Decisions taken on the owner's behalf are appended to `docs/decisions.md`.
 - Out of scope until asked: the Stays view, day schedules, PWA/push, bookings,
-  packing lists, budgets, documents, journals, accounts and roles.
+  packing lists, budgets, documents, journals, and roles beyond owner and
+  member. Users sign in with OIDC (decision 51); there are no local
+  accounts or passwords.

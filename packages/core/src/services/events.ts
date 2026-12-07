@@ -12,6 +12,12 @@ export interface TripEvent {
   actor: Actor;
   action: string;
   summary: string;
+  /**
+   * A sharing change (decision 51): whose access to the trip it changed.
+   * Live streams use it to tell that user, and to stop sending the trip's
+   * events to someone who lost access.
+   */
+  access?: { userId: string; change: "granted" | "revoked" };
 }
 
 export type TripEventListener = (event: TripEvent) => void;

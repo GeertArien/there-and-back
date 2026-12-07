@@ -19,6 +19,7 @@ import type {
   StopRow,
   TransportMode,
   TripFields,
+  TripRole,
 } from "../repositories/types.js";
 import { ToolError, type Actor } from "../tools/types.js";
 import type { TripEvents } from "./events.js";
@@ -65,9 +66,28 @@ interface PlaceSnapshot extends Omit<PlaceRow, "createdAt" | "updatedAt"> {
 export interface ChangeSnapshot {
   v: typeof SNAPSHOT_VERSION;
   trip?: TripSnapshot | null;
+  /**
+   * Who the trip is shared with, only in a sharing change (decision 51).
+   * Kept for the record; sharing changes are not undone.
+   */
+  members?: MemberSnapshot[];
   itineraries: Record<string, ItinerarySnapshot | null>;
   places: Record<string, PlaceSnapshot | null>;
 }
+
+interface MemberSnapshot {
+  userId: string;
+  username: string;
+  role: TripRole;
+}
+
+/**
+ * Changes to who a trip is shared with (decision 51). They are logged, so
+ * the change list and live updates show them, but undo walks past them and
+ * refuses them by id: whether someone can see a trip is decided by its
+ * owner, not by whoever presses undo.
+ */
+export const SHARING_ACTIONS: readonly string[] = ["share_trip", "unshare_trip", "leave_trip"];
 
 function tripSnapshot(trip: TripFields): TripSnapshot {
   return {
@@ -223,6 +243,8 @@ export interface MutationScope {
   itinerary(itineraryId: string): Promise<void>;
   /** This existing place (its row, ideas and comments) is part of this change. */
   place(placeId: string): Promise<void>;
+  /** Who this trip is shared with is part of this change (sharing only; not undoable). */
+  members(tripId: string): Promise<void>;
   /** The change created this trip; it did not exist before. */
   createdTrip(tripId: string): void;
   /** The change created this itinerary; it did not exist before. */
@@ -240,6 +262,8 @@ export interface MutationOutcome<T> {
   value: T;
   /** One short sentence for the change list, e.g. `Moved York from "A" to "B"`. */
   summary: string;
+  /** A sharing change: whose access it changed, for the live streams. */
+  access?: { userId: string; change: "granted" | "revoked" };
 }
 
 /** A change as the change list shows it. */
@@ -253,11 +277,20 @@ export interface ChangeView {
   undone: boolean;
 }
 
+/** The stored actor, with the user when there was one. */
+export function actorOf(c: Pick<ChangeRecord, "actorKind" | "actorLabel"> & { actorUserId?: string | null }): Actor {
+  return { kind: c.actorKind, label: c.actorLabel, ...(c.actorUserId ? { userId: c.actorUserId } : {}) };
+}
+
+async function memberSnapshot(repos: Repositories, tripId: string): Promise<MemberSnapshot[]> {
+  return (await repos.members.listByTrip(tripId)).map((m) => ({ userId: m.userId, username: m.username, role: m.role }));
+}
+
 export function changeView(c: ChangeRecord): ChangeView {
   return {
     id: c.id,
     seq: c.seq,
-    actor: { kind: c.actorKind, label: c.actorLabel },
+    actor: actorOf(c),
     action: c.action,
     summary: c.summary,
     createdAt: c.createdAt.toISOString(),
@@ -315,7 +348,7 @@ export class ChangeLog {
     action: string,
     work: (m: Mutation) => Promise<MutationOutcome<T>>,
   ): Promise<{ value: T; change: ChangeRecord }> {
-    const { value, change } = await this.store.transaction(async (repos) => {
+    const { value, change, access } = await this.store.transaction(async (repos) => {
       let tripId: string | null = null;
       const before: ChangeSnapshot = { v: SNAPSHOT_VERSION, itineraries: {}, places: {} };
       const sameTrip = (id: string) => {
@@ -347,6 +380,12 @@ export class ChangeLog {
           sameTrip(place.tripId);
           before.places[id] = placeSnapshot(place);
         },
+        async members(id) {
+          if (before.members) return;
+          if (!(await repos.trips.findById(id))) throw new ToolError("not_found", `No trip with id "${id}".`);
+          sameTrip(id);
+          before.members = await memberSnapshot(repos, id);
+        },
         createdTrip(id) {
           sameTrip(id);
           before.trip = null;
@@ -365,6 +404,7 @@ export class ChangeLog {
       if (tripId === null) throw new Error(`The ${action} mutation declared no scope.`);
 
       const after: ChangeSnapshot = { v: SNAPSHOT_VERSION, itineraries: {}, places: {} };
+      if (before.members) after.members = await memberSnapshot(repos, tripId);
       if ("trip" in before) {
         const trip = await repos.trips.findById(tripId);
         after.trip = trip ? tripSnapshot(trip) : null;
@@ -386,12 +426,13 @@ export class ChangeLog {
         tripId,
         actorKind: actor.kind,
         actorLabel: actor.label,
+        actorUserId: actor.userId ?? null,
         action,
         summary: outcome.summary,
         before,
         after,
       });
-      return { value: outcome.value, change };
+      return { value: outcome.value, change, access: outcome.access };
     });
 
     // After the commit, so a listener that reads sees the new state.
@@ -402,6 +443,7 @@ export class ChangeLog {
       actor,
       action: change.action,
       summary: change.summary,
+      ...(access ? { access } : {}),
     });
     return { value, change };
   }
@@ -428,7 +470,7 @@ export class ChangeLog {
       changes: a.changes.map((c) => ({
         id: c.id,
         seq: c.seq,
-        actor: { kind: c.actorKind, label: c.actorLabel },
+        actor: actorOf(c),
         summary: c.summary,
         undoneAt: c.undoneAt,
       })),
@@ -463,8 +505,15 @@ export class ChangeLog {
         if (change.undoneAt) {
           throw new ToolError("conflict", `That change ("${change.summary}") is already undone.`);
         }
+        if (SHARING_ACTIONS.includes(change.action)) {
+          throw new ToolError(
+            "conflict",
+            `That change ("${change.summary}") changed who the trip is shared with, which is not undone; share or unshare the trip instead.`,
+            { changeId: change.id },
+          );
+        }
       } else {
-        change = await repos.changes.newestLive(tripId);
+        change = await repos.changes.newestLive(tripId, SHARING_ACTIONS);
       }
 
       if (!change || (change.before as { trip?: unknown } | null)?.trip === null) {

@@ -8,9 +8,11 @@ import fastifySwaggerUi from "@fastify/swagger-ui";
 import { loadConfig, type ServerConfig } from "./config.js";
 import { authPlugin } from "./plugins/auth.js";
 import {
+  AccountService,
   FLOWS,
   TOOLS,
   TripEvents,
+  createPrismaStore,
   createAiSettings,
   createGeo,
   createSearch,
@@ -29,7 +31,9 @@ import {
 import type { PromptDef } from "@there-and-back/mcp";
 import { ConversationStore } from "./chat/conversations.js";
 import { TripFeed } from "./live/trip-feed.js";
+import { OidcClient } from "./auth/oidc.js";
 import { aiSettingsRoutes } from "./routes/ai-settings.js";
+import { authRoutes } from "./routes/auth.js";
 import { chatRoutes } from "./routes/chat.js";
 import { eventRoutes } from "./routes/events.js";
 import { healthRoutes } from "./routes/health.js";
@@ -63,6 +67,11 @@ export interface BuildAppOptions {
   aiSettings?: AiSettings;
   /** Timings of the live streams, shorter in tests. */
   live?: { pollMs?: number; graceMs?: number; pingMs?: number };
+  /**
+   * Users, sessions and tokens for sign-in mode (`config.oidc`). Default:
+   * the production wiring's; required with `services` in sign-in mode.
+   */
+  accounts?: AccountService;
 }
 
 declare module "fastify" {
@@ -80,6 +89,8 @@ export interface AppServices {
   /** The one emitter every change goes through; the SSE route subscribes. */
   events: TripEvents;
   services: Services;
+  /** Users, sessions and personal tokens (sign-in mode). */
+  accounts: AccountService;
 }
 
 /**
@@ -97,14 +108,16 @@ export function createAppServices(
   const ai = createAiSettings({ prisma: db, env, ...(deps.aiFetch ? { fetch: deps.aiFetch } : {}) });
   const search = createSearch(env);
   const events = new TripEvents();
+  // One store, so the accounts' transactions queue with the services' own.
+  const store = createPrismaStore(db);
   const services = createServices({
-    prisma: db,
+    store,
     legs: geo.legs,
     geocoder: geo.geocoder,
     events,
     search: search.provider,
   });
-  return { geo, ai, search, events, services };
+  return { geo, ai, search, events, services, accounts: new AccountService(store) };
 }
 
 /**
@@ -143,18 +156,39 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       components: {
         securitySchemes: {
           bearerAuth: { type: "http", scheme: "bearer" },
+          cookieAuth: { type: "apiKey", in: "cookie", name: "tab_session" },
         },
       },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: "/docs" });
 
-  await app.register(authPlugin, { token: config.authToken });
-
   // Core's registry and services unless a test injects its own.
   const tools = options.tools ?? TOOLS;
   const wiring = options.services ? null : createAppServices();
   const services = options.services ?? wiring!.services;
+  const accounts = options.accounts ?? wiring?.accounts;
+  if (config.oidc && !accounts) throw new Error("Sign-in mode needs the accounts (BuildAppOptions.accounts).");
+
+  // Sign-in mode (decision 51) or single-user mode (the shared token).
+  const oidc = config.oidc
+    ? {
+        accounts: accounts!,
+        client: new OidcClient(config.oidc, { warn: (msg) => app.log.warn(msg) }),
+        appUrl: config.oidc.appUrl,
+        adminGroup: config.oidc.adminGroup,
+      }
+    : null;
+  await app.register(authPlugin, {
+    token: config.authToken,
+    oidc: oidc ? { accounts: oidc.accounts, secureCookies: oidc.appUrl.startsWith("https:") } : null,
+  });
+  if (oidc) {
+    // Sessions nobody came back to; resolving one deletes it too.
+    const sweep = setInterval(() => void oidc.accounts.deleteExpiredSessions().catch(() => undefined), 60 * 60 * 1000);
+    sweep.unref();
+    app.addHook("onClose", async () => clearInterval(sweep));
+  }
   const aiSettings = options.aiSettings ?? wiring?.ai;
   // What the chat runs on, read per request: the live snapshot, or a fixed provider in tests.
   const assistant = aiSettings?.assistant ?? fixedAssistantAi(options.ai ?? null);
@@ -180,9 +214,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(
     async (api) => {
       await healthRoutes(api);
+      await authRoutes(api, { oidc });
       await registerToolRoutes(api, { tools, services });
       await mcpRoutes(api, { tools, services, prompts });
-      await eventRoutes(api, { feed, streams });
+      await eventRoutes(api, { feed, streams, services });
       await chatRoutes(api, { services, ai: assistant, conversations, streams });
       // In a scope of its own: its error handler answers bad bodies in the app's shape.
       if (aiSettings) await api.register(async (scope) => aiSettingsRoutes(scope, { service: aiSettings.service }));
