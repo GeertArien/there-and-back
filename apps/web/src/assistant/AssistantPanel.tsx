@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
-import { AI_SETTINGS_PATH } from "@/lib/views";
+import { Link, useLocation } from "react-router";
+import { AI_SETTINGS_PATH, settingsFrom } from "@/lib/settings-nav";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ export function AssistantPanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const content = useRef<HTMLDivElement>(null);
+  const location = useLocation();
   const viewport = useVisualViewport(open);
   const status = useQuery(assistantStatusQuery);
   const session = chatSession(tripId);
@@ -100,6 +101,7 @@ export function AssistantPanel({
                   The assistant is not set up on this server (an AI provider is needed); everything else works without it.{" "}
                   <Link
                     to={AI_SETTINGS_PATH}
+                    state={settingsFrom(location)}
                     className="inline-flex min-h-11 items-center text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
                     onClick={() => onOpenChange(false)}
                   >

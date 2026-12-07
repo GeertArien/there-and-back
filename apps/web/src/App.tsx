@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
-import { AI_SETTINGS_PATH } from "@/lib/views";
-import { SettingsSheet } from "@/components/SettingsSheet";
+import { AI_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-nav";
+import { FirstRunSheet } from "@/components/FirstRunSheet";
 import { Toaster } from "@/components/ui/toaster";
 import { buttonVariants } from "@/components/ui/button";
 import { TripShell } from "@/screens/TripShell";
@@ -19,7 +19,7 @@ const CompareSection = lazy(() => import("@/screens/route/CompareSection").then(
 const MixSection = lazy(() => import("@/screens/route/MixSection").then((m) => ({ default: m.MixSection })));
 const StopScreen = lazy(() => import("@/screens/stop/StopScreen").then((m) => ({ default: m.StopScreen })));
 const BookAheadScreen = lazy(() => import("@/screens/stop/BookAheadScreen").then((m) => ({ default: m.BookAheadScreen })));
-const AiSettingsScreen = lazy(() => import("@/screens/AiSettingsScreen").then((m) => ({ default: m.AiSettingsScreen })));
+const SettingsScreen = lazy(() => import("@/screens/SettingsScreen").then((m) => ({ default: m.SettingsScreen })));
 
 /**
  * The screens. Every view of a trip lives under /trips/:tripId/<view>, and
@@ -43,17 +43,26 @@ export function App() {
           <Route path="route/stops/:stopId" element={<StopScreen />} />
           <Route path="route/itineraries/:itineraryId/book-ahead" element={<BookAheadScreen />} />
         </Route>
+        {/* One page; /settings/ai opens it at the AI section. */}
+        <Route
+          path={SETTINGS_PATH}
+          element={
+            <Suspense fallback={null}>
+              <SettingsScreen />
+            </Suspense>
+          }
+        />
         <Route
           path={AI_SETTINGS_PATH}
           element={
             <Suspense fallback={null}>
-              <AiSettingsScreen />
+              <SettingsScreen section="ai" />
             </Suspense>
           }
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      <SettingsSheet />
+      <FirstRunSheet />
       <Toaster />
     </>
   );

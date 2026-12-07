@@ -1,0 +1,173 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router";
+import { ChevronLeft } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { AiSection } from "@/components/settings/AiSection";
+import { NameField, TokenField } from "@/components/settings/fields";
+import { SettingsSection } from "@/components/settings/SettingsSection";
+import { checkToken, errorMessage } from "@/lib/api";
+import { aiSettingsQuery } from "@/lib/queries/ai-settings";
+import { settingsBackTo } from "@/lib/settings-nav";
+import { cleanName, settingsStore } from "@/lib/stores/settings";
+import { useStore } from "@/lib/stores/store";
+import { toast } from "@/lib/stores/toast";
+import { cn } from "@/lib/utils";
+
+/**
+ * Settings, one page (decision 45): You (the name in the change log),
+ * Access (the token) and AI (the assistant's provider). `/settings/ai`
+ * opens it at the AI section. The back link returns to the page Settings
+ * was opened from, or to the trips.
+ */
+export function SettingsScreen({ section }: { section?: "ai" }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const backTo = settingsBackTo(location.state);
+  const aiHeading = useRef<HTMLHeadingElement>(null);
+
+  // The AI section's height is only known once its settings are loaded;
+  // scrolling to it before then would stop short of it.
+  const aiSettled = useQuery(aiSettingsQuery).status !== "pending";
+  const arrived = useRef<string | null>(null);
+
+  // A new page starts at its top, not where the trip was scrolled to; on
+  // /settings/ai the AI section's heading is at the top instead, with focus
+  // (so a screen reader starts there too). Once per arrival.
+  useEffect(() => {
+    if (arrived.current === location.key) return;
+    if (section !== "ai") {
+      arrived.current = location.key;
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!aiSettled) return;
+    arrived.current = location.key;
+    aiHeading.current?.scrollIntoView({ block: "start" });
+    aiHeading.current?.focus({ preventScroll: true });
+  }, [section, location.key, aiSettled]);
+
+  const back = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    // Opened from a page in this tab: step back to it, as the browser's own
+    // back button would (its scroll position included). Otherwise (a
+    // reload in a new tab, a typed address) go to it without a new entry.
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    const from = (location.state as { from?: unknown } | null)?.from;
+    if (from === backTo && idx > 0) navigate(-1);
+    else navigate(backTo, { replace: true });
+  };
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-30 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
+          <a href={backTo} onClick={back} aria-label="Back" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "text-muted-foreground")}>
+            <ChevronLeft className="size-5" />
+          </a>
+          <h1 className="min-w-0 flex-1 truncate font-display text-xl">Settings</h1>
+        </div>
+      </header>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-5 pt-8 pb-24">
+        <YouSection />
+        <AccessSection />
+        <AiSection headingRef={aiHeading} />
+        <p className="border-t pt-8 text-sm text-muted-foreground">The theme follows your device&rsquo;s light or dark setting.</p>
+      </main>
+    </div>
+  );
+}
+
+/** Your name, as the change log shows it; on this device only. */
+function YouSection() {
+  const id = useId();
+  const saved = useStore(settingsStore, (s) => s.name);
+  const [name, setName] = useState(saved);
+  const changed = cleanName(name) !== "" && cleanName(name) !== saved;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!changed) return;
+    settingsStore.saveName(name);
+    setName(cleanName(name));
+    toast.info("Your name is saved");
+  };
+
+  return (
+    <SettingsSection id={id} title="You" note="Your name and the access token below are kept on this device only.">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <NameField value={name} onChange={setName} />
+        <Button type="submit" className="w-full sm:w-auto sm:self-start" disabled={!changed}>
+          Save
+        </Button>
+      </form>
+    </SettingsSection>
+  );
+}
+
+/**
+ * The access token. What is typed is tried against the server before it is
+ * saved, so a mistyped token is refused here, in a sentence, instead of
+ * locking the app behind the token prompt. Save is always there: with the
+ * saved token unchanged it only checks it.
+ */
+function AccessSection() {
+  const id = useId();
+  const client = useQueryClient();
+  const saved = useStore(settingsStore, (s) => s.token);
+  const [token, setToken] = useState(saved);
+  const [checking, setChecking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (checking) return;
+    setChecking(true);
+    setProblem(null);
+    try {
+      if (!(await checkToken(token))) {
+        setProblem(
+          token.trim()
+            ? "The server refused this token. The saved one is still in use."
+            : "This server needs a token. The saved one is still in use.",
+        );
+      } else if (token.trim() === saved) {
+        toast.info("The server accepts this token");
+      } else {
+        settingsStore.saveToken(token);
+        setToken(token.trim());
+        // Anything refused with the old token loads again.
+        void client.invalidateQueries();
+        toast.info("The access token is saved");
+      }
+    } catch (err) {
+      setProblem(`${errorMessage(err)} The saved token is still in use.`);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
+    <SettingsSection id={id} title="Access">
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <TokenField
+          value={token}
+          onChange={(value) => {
+            setToken(value);
+            setProblem(null);
+          }}
+          invalid={problem !== null}
+        />
+        {problem ? (
+          <p role="alert" className="text-sm text-attention">
+            {problem}
+          </p>
+        ) : null}
+        <Button type="submit" className="w-full sm:w-auto sm:self-start" disabled={checking}>
+          {checking ? "Checking…" : "Save"}
+        </Button>
+      </form>
+    </SettingsSection>
+  );
+}

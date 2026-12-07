@@ -461,3 +461,21 @@ them as prompts; the in-app chat as starting actions (decision 42).
     config, because its `proxy.conf` sets the same directives. The app's
     `X-Accel-Buffering: no` header and 25-second pings are enough, so the
     README now gives one ordinary `location /` block.
+45. **Settings is one page; sheets are for focused forms and blocking
+    prompts only** (the owner: "the settings menu starts with a popup, and
+    when you click on the AI assistant settings you get a whole page").
+    `/settings` has three sections with headings, no tabs: **You** (your
+    name), **Access** (the token) and **AI** (all of decision 43's screen).
+    `/settings/ai` opens the same page scrolled to the AI heading, with
+    focus on it. It is opened from the gear in a trip's header and on the
+    trips list; the link carries where it came from in the history state,
+    and the back link steps back there (or to the trips on a direct visit),
+    so a reload keeps the way back. A new token is tried against the server
+    before it is saved, so a typo is refused in a sentence on the page
+    instead of locking the app. The rule for every screen from now on: a
+    place you browse or come back to is a page with its own address; a sheet
+    is only for one focused form (add or edit a provider, a stop) or a
+    prompt that blocks until answered (the first-run sheet: name, and the
+    token when the server refuses it). A sheet never leads into a page. The
+    first-run sheet and the Settings page share the same name and token
+    fields and wording. Replaces the web part of decision 43.

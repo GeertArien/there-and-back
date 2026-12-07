@@ -74,8 +74,8 @@ curl http://localhost:3000/api/health
 ```
 
 Open <http://localhost:3000> for the web app, and add the assistant's AI
-provider under Settings (the gear in a trip's header) → AI; see
-[The assistant](#the-assistant). The database lives in the
+provider under Settings (the gear in a trip's header or on the trips list) →
+AI; see [The assistant](#the-assistant). The database lives in the
 `there-and-back-data` volume; migrations run on every start. Add any other
 variable from the table below to `environment:` in the same way.
 
@@ -102,7 +102,10 @@ ROUTING_PROVIDER=fixture GEOCODING_PROVIDER=fixture docker compose up -d --build
 
 The server serves the web app at `/`, made for a phone first. On first use it
 asks for your name (it goes with every change you make) and, when the server
-has one, the access token; both stay on that device.
+has one, the access token; both stay on that device. Change them later on
+the **Settings** page (the gear in a trip's header or on the trips list),
+which also holds the AI settings. A wrong token is refused there, before it
+is saved.
 
 A trip has one view for now, **Route**, with three sections and a page per
 stop:
@@ -192,10 +195,11 @@ Durations include ferry and shuttle time, as the routing services report it.
 ### The assistant
 
 The in-app assistant uses the same tools as an MCP client, through an AI
-provider you add in the app: **Settings** (the gear in a trip's header) **→
-AI**. A change there applies to the next message, without a restart. Without
-a provider the app runs as before; the assistant's panel says it is not set up
-and links to Settings → AI. The start-up log has one `ai:` line saying which
+provider you add in the app: **Settings** (the gear in a trip's header or on
+the trips list) **→ AI**, a section of the Settings page (`/settings/ai` opens
+the page there). A change there applies to the next message, without a
+restart. Without a provider the app runs as before; the assistant's panel says
+it is not set up and links to Settings → AI. The start-up log has one `ai:` line saying which
 provider and model are in use (never a key).
 
 1. Set `SECRETS_KEY` on the server (see [Stored keys](#stored-keys-secrets_key)).

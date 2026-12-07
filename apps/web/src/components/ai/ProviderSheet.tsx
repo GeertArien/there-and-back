@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { SHEET_CLASSES } from "@/components/SettingsSheet";
+import { SHEET_CLASSES } from "@/components/ui/sheet";
 import { errorMessage, testAiProvider, type AiProbeInput, type AiProviderKind, type AiProviderView } from "@/lib/api";
 import {
   KIND_LABELS,
