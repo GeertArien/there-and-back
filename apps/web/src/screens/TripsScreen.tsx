@@ -1,14 +1,16 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Plus, Settings } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadState } from "@/components/LoadState";
 import { nights, shortDate } from "@/lib/format";
 import { createTripMutation, tripsQuery } from "@/lib/queries/trips";
+import { SETTINGS_PATH } from "@/lib/settings-nav";
 import type { TripListItem } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { tripPath } from "@/lib/views";
 
 /** "From Antwerp · 21 nights · Sat 3 Jul 2027", from what the trip has so far. */
@@ -34,9 +36,20 @@ export function TripsScreen({ redirectSingle = false }: { redirectSingle?: boole
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-5 pt-10 pb-24">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl">There &amp; Back</h1>
-        <p className="text-muted-foreground">Holidays, stop by stop.</p>
+      <header className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="font-display text-3xl">There &amp; Back</h1>
+          <p className="text-muted-foreground">Holidays, stop by stop.</p>
+        </div>
+        {/* Back from Settings comes to the list, also when it was opened at "/". */}
+        <Link
+          to={SETTINGS_PATH}
+          state={{ from: "/trips" }}
+          aria-label="Settings"
+          className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-mr-3 text-muted-foreground")}
+        >
+          <Settings className="size-5" />
+        </Link>
       </header>
 
       {trips.data ? (

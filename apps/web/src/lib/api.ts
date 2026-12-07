@@ -96,6 +96,26 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   return response;
 }
 
+/**
+ * Whether the server accepts `token`, asked before it is saved (Settings →
+ * Access): true or false, or an ApiError when the server cannot say. Not
+ * through apiFetch, so a refused candidate does not raise the token sheet
+ * over the page; the saved token stays in use.
+ */
+export async function checkToken(token: string): Promise<boolean> {
+  const headers: Record<string, string> = {};
+  if (token.trim()) headers.Authorization = `Bearer ${token.trim()}`;
+  let response: Response;
+  try {
+    response = await fetch("/api/trips", { headers });
+  } catch {
+    throw new ApiError(0, "network", "Could not reach the server. Check the connection and try again.");
+  }
+  if (response.status === 401) return false;
+  if (!response.ok) throw await errorFrom(response);
+  return true;
+}
+
 /** Turn a failed response into an ApiError, whatever its body. */
 export async function errorFrom(response: Response): Promise<ApiError> {
   let body: unknown = null;

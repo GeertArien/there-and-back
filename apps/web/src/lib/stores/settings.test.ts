@@ -33,20 +33,32 @@ describe("settings store", () => {
     store.save({ name: "Ann", token: "" });
     store.unauthorized();
     expect(store.sheet).toBe("token");
-    store.closeSheet(); // the token sheet cannot be dismissed
-    expect(store.sheet).toBe("token");
     store.save({ name: "Ann", token: "s3cret" });
     expect(store.sheet).toBeNull();
     expect(storage.getItem(TOKEN_KEY)).toBe("s3cret");
   });
 
-  it("opens and closes by hand from the header", () => {
-    const store = new SettingsStore(null);
-    store.save({ name: "Ben", token: "" });
-    store.openSheet();
-    expect(store.sheet).toBe("settings");
-    store.closeSheet();
-    expect(store.sheet).toBeNull();
+  it("changes the name alone (Settings → You), never to an empty one", () => {
+    const storage = new MemoryStorage();
+    const store = new SettingsStore(storage);
+    store.save({ name: "Ann", token: "t" });
+    store.saveName("  Anna\n");
+    expect(store.state).toMatchObject({ name: "Anna", token: "t" });
+    expect(storage.getItem(NAME_KEY)).toBe("Anna");
+    store.saveName("   ");
+    expect(store.state.name).toBe("Anna");
+  });
+
+  it("changes the token alone (Settings → Access), which also ends a 401", () => {
+    const storage = new MemoryStorage();
+    const store = new SettingsStore(storage);
+    store.save({ name: "Ann", token: "old" });
+    store.unauthorized();
+    store.saveToken(" new ");
+    expect(store.state).toMatchObject({ name: "Ann", token: "new", needsToken: false });
+    expect(storage.getItem(TOKEN_KEY)).toBe("new");
+    store.saveToken("");
+    expect(storage.getItem(TOKEN_KEY)).toBeNull();
   });
 
   it("keeps working when storage throws (private mode)", () => {

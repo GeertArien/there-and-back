@@ -14,8 +14,9 @@ own, with the same trip open.
 2. Open `https://<your-host>/` on your phone. The first time it asks for your
    name and the access token. Use your own first name: it is shown next to
    the changes you make.
-3. Add the assistant's provider in the app: open a trip, tap the gear
-   (Settings), then **AI**. **Add a provider** (Anthropic with your API key),
+3. Add the assistant's provider in the app: open a trip and tap the gear.
+   Settings is one page: **You** (your name), **Access** (the token) and
+   **AI**; scroll to **AI**. **Add a provider** (Anthropic with your API key),
    tap **Test** (expect "The provider answered with claude-opus-5-5."), save,
    and under **Assistant** choose it and tap **Use this for the assistant**.
    Expect: "The assistant uses: Anthropic / claude-opus-5-5", the provider
