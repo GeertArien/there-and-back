@@ -31,7 +31,7 @@ describe("live events", () => {
   });
 
   it("refetches on every change; tells me only about other people's and the AI's", () => {
-    const ctx = { tripId: "t1", myName: "Ann", reconnected: false };
+    const ctx = { tripId: "t1", myName: "Ann" };
     expect(reactTo(change({ kind: "person", label: "Ann" }), ctx)).toEqual({ invalidate: true, notice: null });
     expect(reactTo(change({ kind: "person", label: "Ben" }), ctx)).toEqual({ invalidate: true, notice: 'Chose "Slow North"' });
     expect(reactTo(change({ kind: "ai", label: "Ann" }), ctx)).toEqual({ invalidate: true, notice: 'Chose "Slow North"' });
@@ -41,14 +41,14 @@ describe("live events", () => {
   it("compares with my name as the server logs it", () => {
     expect(myActorLabel(" Čapek ")).toBe("Capek");
     expect(myActorLabel("")).toBe("Someone");
-    const ctx = { tripId: "t1", myName: "Čapek", reconnected: false };
+    const ctx = { tripId: "t1", myName: "Čapek" };
     expect(reactTo(change({ kind: "person", label: "Capek" }), ctx).notice).toBeNull();
   });
 
-  it("refetches on hello only after a reconnect", () => {
+  it("refetches quietly on every hello, the first one included: the page's data may predate the stream", () => {
     const hello: LiveEvent = { type: "hello", tripId: "t1", seq: 9 };
-    expect(reactTo(hello, { tripId: "t1", myName: "Ann", reconnected: false }).invalidate).toBe(false);
-    expect(reactTo(hello, { tripId: "t1", myName: "Ann", reconnected: true }).invalidate).toBe(true);
+    expect(reactTo(hello, { tripId: "t1", myName: "Ann" })).toEqual({ invalidate: true, notice: null });
+    expect(reactTo({ ...hello, tripId: "t2" }, { tripId: "t1", myName: "Ann" }).invalidate).toBe(false);
   });
 
   it("backs off 1 s, 2 s, 4 s, 8 s, then 10 s", () => {
@@ -79,27 +79,66 @@ describe("liveHandler: invalidation through the query client", () => {
     fetched.length = 0;
 
     const info = vi.spyOn(toast, "info");
-    liveHandler(client, "t1")(change({ kind: "person", label: "Ben" }), false);
+    liveHandler(client, "t1")(change({ kind: "person", label: "Ben" }));
     await idle();
     expect(fetched.sort()).toEqual(["trip/t1/detail", "trip/t1/itineraries", "trips"]);
     expect(info).toHaveBeenCalledWith('Chose "Slow North"');
 
     fetched.length = 0;
     info.mockClear();
-    liveHandler(client, "t1")(change({ kind: "person", label: "Ann" }), false);
+    liveHandler(client, "t1")(change({ kind: "person", label: "Ann" }));
     await idle();
     expect(fetched).toHaveLength(3);
     expect(info).not.toHaveBeenCalled();
 
-    // A first hello changes nothing; a hello after a reconnect refetches.
+    // A hello refetches too, with no notice.
     fetched.length = 0;
-    liveHandler(client, "t1")({ type: "hello", tripId: "t1", seq: 3 }, false);
-    await idle();
-    expect(fetched).toEqual([]);
-    liveHandler(client, "t1")({ type: "hello", tripId: "t1", seq: 3 }, true);
+    liveHandler(client, "t1")({ type: "hello", tripId: "t1", seq: 3 });
     await idle();
     expect(fetched).toHaveLength(3);
+    expect(info).not.toHaveBeenCalled();
     stops.forEach((s) => s());
+  });
+
+  it("a change while a page's first fetch is in flight is not lost: that query refetches once its fetch lands", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    // The server's itineraries: what each fetch reads at the moment it starts.
+    let chosen = "Slow North";
+    const reads: string[] = [];
+    let land!: () => void;
+    const observer = new QueryObserver(client, {
+      queryKey: queryKeys.itineraries("t1"),
+      queryFn: async () => {
+        const read = chosen;
+        reads.push(read);
+        // The first fetch has read the server but not landed yet.
+        if (reads.length === 1) await new Promise<void>((resolve) => (land = resolve));
+        return read;
+      },
+    });
+    const stop = observer.subscribe(() => {});
+    await vi.waitFor(() => expect(reads).toHaveLength(1));
+
+    chosen = "Grand North";
+    liveHandler(client, "t1")(change({ kind: "person", label: "Ben" }));
+    land();
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("Grand North"));
+    expect(reads).toEqual(["Slow North", "Grand North"]);
+    stop();
+  });
+
+  it("a change between a page's first load and its stream opening shows after the first hello", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    let chosen = "Slow North";
+    const observer = new QueryObserver(client, { queryKey: queryKeys.itineraries("t1"), queryFn: async () => chosen });
+    const stop = observer.subscribe(() => {});
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("Slow North"));
+
+    // Changed before the stream listened: no change event, only the hello.
+    chosen = "Grand North";
+    liveHandler(client, "t1")({ type: "hello", tripId: "t1", seq: 4 });
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("Grand North"));
+    stop();
   });
 
   it("keeps a muted notice quiet (the chat already lists it), and still refetches", async () => {
@@ -107,11 +146,11 @@ describe("liveHandler: invalidation through the query client", () => {
     const invalidate = vi.spyOn(client, "invalidateQueries");
     const info = vi.spyOn(toast, "info");
     const unmute = muteLiveNotices((e) => e.type === "change" && e.actor.kind === "ai");
-    liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }), false);
+    liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }));
     expect(info).not.toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalled();
     unmute();
-    liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }), false);
+    liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }));
     expect(info).toHaveBeenCalledWith('Chose "Slow North"');
   });
 });
@@ -169,28 +208,28 @@ describe("LiveConnection", () => {
     connection.stop();
   });
 
-  it("hands over events as they stream in; after a dropped stream it reconnects and marks the events as a reconnect", async () => {
+  it("hands over events as they stream in; after a dropped stream it reconnects and says hello again", async () => {
     const first = streamResponse();
     const second = streamResponse();
     const open = vi.fn().mockResolvedValueOnce(first.response).mockResolvedValueOnce(second.response);
-    const events: [LiveEvent, boolean][] = [];
-    const connection = new LiveConnection({ open, onEvent: (e, re) => events.push([e, re]) });
+    const events: LiveEvent[] = [];
+    const connection = new LiveConnection({ open, onEvent: (e) => events.push(e) });
     connection.start();
     await vi.advanceTimersByTimeAsync(0);
 
     first.write('event: hello\ndata: {"tripId":"t1","seq":1}\n\n: ping\n\nevent: change\ndata: {"tripId":"t1","seq":2,');
     await vi.advanceTimersByTimeAsync(0);
-    expect(events).toEqual([[{ type: "hello", tripId: "t1", seq: 1 }, false]]);
+    expect(events).toEqual([{ type: "hello", tripId: "t1", seq: 1 }]);
     first.write('"changeId":"c2","action":"add_stop","summary":"Added York","actor":{"kind":"ai","label":"Assistant"}}\n\n');
     await vi.advanceTimersByTimeAsync(0);
-    expect(events[1]![0]).toMatchObject({ type: "change", summary: "Added York" });
+    expect(events[1]).toMatchObject({ type: "change", summary: "Added York" });
 
     first.close();
     await vi.advanceTimersByTimeAsync(1000);
     expect(open).toHaveBeenCalledTimes(2);
     second.write('event: hello\ndata: {"tripId":"t1","seq":2}\n\n');
     await vi.advanceTimersByTimeAsync(0);
-    expect(events[2]).toEqual([{ type: "hello", tripId: "t1", seq: 2 }, true]);
+    expect(events[2]).toEqual({ type: "hello", tripId: "t1", seq: 2 });
     connection.stop();
   });
 

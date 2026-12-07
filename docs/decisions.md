@@ -722,3 +722,12 @@ them as prompts; the in-app chat as starting actions (decision 42).
       "description", not "reason", and adding a stop says the description
       only counts for a place new to the trip. The Places screens are the
       next piece of work.
+49. **The web app refetches on every `hello`, and a live change is never
+    lost to a first fetch.** A page reads its data before or while its
+    stream opens, so a change made in between came with no event; the first
+    `hello` now refetches the trip, as a reconnect's always did (the data
+    on screen stays while it refetches, and there is no notice). And
+    TanStack Query does not restart a query's first fetch on invalidation:
+    it joins the fetch in flight, which may have read the server before the
+    change. `invalidateTrip` invalidates such queries once more when their
+    fetch lands. This was the intermittent failure of the live browser test.
