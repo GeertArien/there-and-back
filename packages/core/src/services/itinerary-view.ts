@@ -12,29 +12,37 @@ import type {
 } from "../repositories/types.js";
 import { ToolError } from "../tools/types.js";
 import { addDays, formatPlainDate } from "./dates.js";
+import { ideaView, type IdeaView } from "./place-service.js";
 import { validate, type ItineraryValidator, type Leg, type Violation } from "./validation.js";
 
-export interface IdeaView {
-  id: string;
-  title: string;
-  note: string;
-  link: string | null;
-  bookAhead: boolean;
-  position: number;
-}
+export type { IdeaView };
 
+/**
+ * A stop: its own id, nights and position, and what belongs to its place
+ * (shared with every itinerary that uses the place, decision 48).
+ */
 export interface StopView {
   id: string;
   itineraryId: string;
+  placeId: string;
+  /** The place's name, coordinates and description. */
   placeName: string;
   lat: number;
   lon: number;
+  description: string;
+  /**
+   * @deprecated The same text as `description`, kept for one release while
+   * clients move over; places replaced the per-stop reason (decision 48).
+   */
+  reason: string;
+  starred: boolean;
+  commentsCount: number;
   nights: number;
   position: number;
-  reason: string;
   /** `YYYY-MM-DD`; null while the trip has no start date. */
   arrivalDate: string | null;
   departureDate: string | null;
+  /** The place's ideas. */
   ideas: IdeaView[];
 }
 
@@ -61,7 +69,7 @@ export interface ItinerarySummary {
    * unknown counts with its whole duration, and its drivingMinutes is null.
    */
   longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
-  bookAhead: Array<{ stopId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
+  bookAhead: Array<{ stopId: string; placeId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
 }
 
 export interface ItineraryView {
@@ -162,22 +170,19 @@ export class ItineraryViews {
       return {
         id: s.id,
         itineraryId: s.itineraryId,
-        placeName: s.placeName,
-        lat: s.lat,
-        lon: s.lon,
+        placeId: s.placeId,
+        placeName: s.place.name,
+        lat: s.place.lat,
+        lon: s.place.lon,
+        description: s.place.description,
+        reason: s.place.description,
+        starred: s.place.starred,
+        commentsCount: s.place.commentsCount,
         nights: s.nights,
         position: s.position,
-        reason: s.reason,
         arrivalDate: arrival ? formatPlainDate(arrival) : null,
         departureDate: departure ? formatPlainDate(departure) : null,
-        ideas: s.ideas.map((i) => ({
-          id: i.id,
-          title: i.title,
-          note: i.note,
-          link: i.link,
-          bookAhead: i.bookAhead,
-          position: i.position,
-        })),
+        ideas: s.place.ideas.map(ideaView),
       };
     });
 
@@ -208,11 +213,15 @@ export class ItineraryViews {
       longestLeg: longest
         ? { index: longest.index, durationMinutes: longest.durationMinutes, drivingMinutes: longest.drivingMinutes }
         : null,
-      bookAhead: stops.flatMap((s) =>
-        s.ideas
-          .filter((i) => i.bookAhead)
-          .map((i) => ({ stopId: s.id, placeName: s.placeName, ideaId: i.id, title: i.title, link: i.link })),
-      ),
+      // A place that is in the route twice lists its ideas once, at its
+      // first stop.
+      bookAhead: stops
+        .filter((s, i) => stops.findIndex((o) => o.placeId === s.placeId) === i)
+        .flatMap((s) =>
+          s.place.ideas
+            .filter((i) => i.bookAhead)
+            .map((i) => ({ stopId: s.id, placeId: s.placeId, placeName: s.place.name, ideaId: i.id, title: i.title, link: i.link })),
+        ),
     };
 
     const violations = validate(this.validators, { trip, itinerary, stops, legs, routingAvailable });
@@ -247,10 +256,10 @@ export class ItineraryViews {
     if (itinerary.stops.length === 0) return { legs: [], routingAvailable: true };
 
     const points: RoutePoint[] = itinerary.stops.map((s) => ({
-      lat: s.lat,
-      lon: s.lon,
+      lat: s.place.lat,
+      lon: s.place.lon,
       stopId: s.id,
-      name: s.placeName,
+      name: s.place.name,
     }));
     if (trip.originLat !== null && trip.originLon !== null) {
       const origin: RoutePoint = {

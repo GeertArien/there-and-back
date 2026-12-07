@@ -1,24 +1,37 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { SHAPE, copyFromStopId, country, httpLink, id, lat, lon, newPlaceName, nights, stopNights } from "./schemas.js";
+import {
+  SHAPE,
+  copyFromStopId,
+  country,
+  id,
+  lat,
+  lon,
+  newPlaceName,
+  nights,
+  placeDescription,
+  stopNights,
+  stopPlaceId,
+} from "./schemas.js";
 
 export const stopTools = [
   defineTool({
     name: "add_stop",
     title: "Add a stop",
     description:
-      "Adds an overnight stop to an itinerary, at the end or at a 0-based position. Give either placeName (a new place) or copyFromStopId (a copy of a stop from another itinerary of the same trip, with its ideas; that stop stays where it is). " +
-      "Without lat and lon a new place is looked up by name; add country to help, or use find_place first when the name is ambiguous. " +
-      `Returns the changeId and ${SHAPE}.`,
+      "Adds an overnight stop to an itinerary, at the end or at a 0-based position. Give its place as placeId (a place of this trip), placeName (the trip's place of that name is reused, otherwise a new place is added) or copyFromStopId (the place of a stop in another itinerary of the same trip; that stop stays where it is). " +
+      "A new place without lat and lon is looked up by name; add country to help, or use find_place first when the name is ambiguous. " +
+      `Returns the changeId, ${SHAPE}, and notices when an existing place was reused in a way worth knowing (e.g. a description that was not applied).`,
     input: z.object({
       itineraryId: id("itinerary"),
+      placeId: stopPlaceId(),
       placeName: newPlaceName(),
       copyFromStopId: copyFromStopId(),
       lat: lat().optional(),
       lon: lon().optional(),
       country: country().optional(),
       nights: stopNights(),
-      reason: z.string().optional().describe("One paragraph: why this stop. With copyFromStopId it replaces the copied stop's reason."),
+      description: placeDescription(),
       position: z.number().int().min(0).optional().describe("0-based place in the route; default: at the end."),
     }),
     mutates: true,
@@ -30,16 +43,23 @@ export const stopTools = [
     name: "update_stop",
     title: "Change a stop",
     description:
-      "Changes a stop's place, nights or reason; leave out what stays the same. A new placeName without lat and lon is looked up again. The stop keeps its id and ideas. " +
-      `Returns the changeId and ${SHAPE}.`,
+      "Changes a stop's nights, or puts it at another place (placeId, or placeName: the trip's place of that name is reused, otherwise a new place is added) while it keeps its id and position. " +
+      "It does not change the place itself: to rename a place, correct its coordinates or change its description in every itinerary at once, use update_place. " +
+      `Returns the changeId, ${SHAPE}, and notices when an existing place was reused in a way worth knowing.`,
     input: z.object({
       stopId: id("stop"),
-      placeName: z.string().trim().min(1).optional(),
+      nights: nights().optional(),
+      placeId: stopPlaceId().describe("Another place of this trip for this stop."),
+      placeName: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe("Another place for this stop, by name: the trip's place of that name is reused, otherwise it is added (looked up unless you give lat and lon)."),
       lat: lat().optional(),
       lon: lon().optional(),
       country: country().optional(),
-      nights: nights().optional(),
-      reason: z.string().optional(),
+      description: placeDescription(),
     }),
     mutates: true,
     rest: { method: "PATCH", path: "/stops/:stopId" },
@@ -50,7 +70,7 @@ export const stopTools = [
     name: "move_stop",
     title: "Move a stop",
     description:
-      "Moves a stop to another 0-based position in its itinerary, or into another itinerary of the same trip (toItineraryId), where it leaves the itinerary it was in. The stop keeps its id and its ideas. To reuse a stop in a new itinerary and keep the old one as it is, use copyFromStopId with create_itinerary or add_stop instead. " +
+      "Moves a stop to another 0-based position in its itinerary, or into another itinerary of the same trip (toItineraryId), where it leaves the itinerary it was in. The stop keeps its id and its place. To use a place in a new itinerary and keep the old one as it is, use placeId or copyFromStopId with create_itinerary or add_stop instead. " +
       `Returns the changeId and the target as ${SHAPE}; when it moved between itineraries, also fromItinerary in the same shape.`,
     input: z.object({
       stopId: id("stop"),
@@ -65,54 +85,10 @@ export const stopTools = [
   defineTool({
     name: "remove_stop",
     title: "Remove a stop",
-    description: `Removes a stop and its ideas from its itinerary. Returns the changeId and ${SHAPE}.`,
+    description: `Removes a stop from its itinerary. Its place stays among the trip's places, with its ideas and comments. Returns the changeId and ${SHAPE}.`,
     input: z.object({ stopId: id("stop") }),
     mutates: true,
     rest: { method: "DELETE", path: "/stops/:stopId" },
     run: ({ services, actor }, { stopId }) => services.stops.remove(actor, stopId),
-  }),
-
-  defineTool({
-    name: "add_idea",
-    title: "Add an idea",
-    description:
-      "Adds something to do or see at a stop. Set bookAhead when it must be booked before the trip; those are listed in the summary. " +
-      `Returns the changeId, the new ideaId and ${SHAPE}.`,
-    input: z.object({
-      stopId: id("stop"),
-      title: z.string().trim().min(1).describe("What to do or see, e.g. Roman Baths."),
-      note: z.string().optional().describe("A short note: why, opening times, tips."),
-      link: httpLink().optional(),
-      bookAhead: z.boolean().optional().describe("True when it has to be booked before the trip."),
-    }),
-    mutates: true,
-    rest: { method: "POST", path: "/stops/:stopId/ideas" },
-    run: ({ services, actor }, input) => services.ideas.add(actor, input),
-  }),
-
-  defineTool({
-    name: "update_idea",
-    title: "Change an idea",
-    description: `Changes an idea's title, note, link (null removes it) or bookAhead. Returns the changeId and ${SHAPE}.`,
-    input: z.object({
-      ideaId: id("idea"),
-      title: z.string().trim().min(1).optional(),
-      note: z.string().optional(),
-      link: httpLink().nullable().optional(),
-      bookAhead: z.boolean().optional(),
-    }),
-    mutates: true,
-    rest: { method: "PATCH", path: "/ideas/:ideaId" },
-    run: ({ services, actor }, { ideaId, ...input }) => services.ideas.update(actor, ideaId, input),
-  }),
-
-  defineTool({
-    name: "remove_idea",
-    title: "Remove an idea",
-    description: `Removes an idea from its stop. Returns the changeId and ${SHAPE}.`,
-    input: z.object({ ideaId: id("idea") }),
-    mutates: true,
-    rest: { method: "DELETE", path: "/ideas/:ideaId" },
-    run: ({ services, actor }, { ideaId }) => services.ideas.remove(actor, ideaId),
   }),
 ];

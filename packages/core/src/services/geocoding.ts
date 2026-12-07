@@ -33,8 +33,8 @@ export interface ResolvedPlace {
   lon: number;
 }
 
-/** Looking places up, and turning a named place into coordinates. */
-export class PlaceService {
+/** Looking places up in the world (the geocoder), and turning a name into coordinates. */
+export class GeocodingService {
   constructor(private readonly geocoder: Geocoder | null) {}
 
   async find(query: string, options: { country?: string; limit?: number } = {}): Promise<Place[]> {

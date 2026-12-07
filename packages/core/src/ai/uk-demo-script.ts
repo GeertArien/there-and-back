@@ -16,15 +16,20 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 //                          update_brief → confirmation and an offer;
 //                          "yes" (or "generate options") then runs the
 //                          generate flow below
-//   generate_options flow → get_trip → create_itinerary ×4 → get_itinerary ×4
-//                          → comparison
+//   generate_options flow → get_trip → create_itinerary ×4 (the trip's
+//                          places by placeId, new ones by name) →
+//                          get_itinerary ×4 → comparison, naming any starred
+//                          place left out
 //   mix_options flow     → get_trip → asks which two to mix (unless the flow
 //                          already says); an answer naming Southern Coasts
 //                          and Wales and the Marches → get_itinerary ×2 →
-//                          create_itinerary "Coast and Wales" from copies
-//                          (UK_DEMO_MIX) → what came from where, and totals
-//   "ideas for Bath"     → get_trip → get_itinerary → web_search → add_idea ×2
+//                          create_itinerary "Coast and Wales" from the
+//                          sources' stops, at the same places (UK_DEMO_MIX)
+//                          → what came from where, and totals
+//   "ideas for Bath"     → get_trip → web_search → add_idea ×2 on the place
 //                          → confirmation
+//   "star Bath"          → get_trip → update_place (starred; "unstar" too)
+//   "comment on Bath: …" → get_trip → add_place_comment
 //   anything else        → a short reply
 
 // --- The demo data -------------------------------------------------------------
@@ -34,7 +39,8 @@ interface DemoStop {
   lat: number;
   lon: number;
   nights: number;
-  reason: string;
+  /** Why this place; it becomes the place's shared description when the place is new to the trip. */
+  description: string;
 }
 
 /** Coordinates as recorded in the geo fixture, so the recorded routes apply. */
@@ -64,9 +70,9 @@ const P = {
   Bakewell: [53.21484, -1.67586],
 } as const satisfies Record<string, readonly [number, number]>;
 
-function stop(placeName: keyof typeof P, nights: number, reason: string): DemoStop {
+function stop(placeName: keyof typeof P, nights: number, description: string): DemoStop {
   const [lat, lon] = P[placeName];
-  return { placeName, lat, lon, nights, reason };
+  return { placeName, lat, lon, nights, description };
 }
 
 export interface DemoItinerary {
@@ -146,9 +152,10 @@ export const UK_DEMO_ITINERARIES: DemoItinerary[] = [
  * What the mix flow builds from two of the options above: the south coast
  * of "Southern Coasts" as far as Cornwall, then Pembrokeshire and the
  * Marches of "Wales and the Marches", home through Oxford and Rye. Every
- * stop is a copy (copyFromStopId); `nights` is given where it differs from
- * the source, so the whole loop makes 21 nights with every leg a recorded
- * route under 4.5 hours.
+ * stop is given by a source stop (copyFromStopId), so it is at the same
+ * shared place; `nights` is given where it differs from the source, so the
+ * whole loop makes 21 nights with every leg a recorded route under 4.5
+ * hours.
  */
 export const UK_DEMO_MIX = {
   name: "Coast and Wales",
@@ -187,6 +194,8 @@ type Mode =
   | { kind: "generate"; tripId: string | null }
   | { kind: "mix"; tripId: string | null; request: string | null; since: number }
   | { kind: "ideas"; place: string }
+  | { kind: "star"; place: string; starred: boolean }
+  | { kind: "comment"; place: string; text: string }
   | { kind: "other" };
 
 const isInterview = (text: string) => text.includes("complete the brief of trip");
@@ -195,6 +204,16 @@ const isMix = (text: string) => text.includes("by mixing parts of its existing i
 /** The people's words that the mix flow quotes, when they gave any. */
 const flowRequest = (text: string) => /"""\n([\s\S]*?)\n"""/.exec(text)?.[1]?.trim() || null;
 const ideasPlace = (text: string) => /ideas for ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim())?.[1]?.trim() ?? null;
+/** "star Bath", "Unstar Bath.": the place and whether to star it. */
+function starRequest(text: string): { place: string; starred: boolean } | null {
+  const m = /^(un)?star ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim());
+  return m ? { place: m[2]!.trim(), starred: !m[1] } : null;
+}
+/** "comment on Bath: lovely in the rain": the place and the comment. */
+function commentRequest(text: string): { place: string; text: string } | null {
+  const m = /^comment on ([\p{L}][\p{L}\s'.-]*?)\s*:\s*([\s\S]+)$/iu.exec(text.trim());
+  return m ? { place: m[1]!.trim(), text: m[2]!.trim() } : null;
+}
 /** "Yes", "sure, go ahead", "generate options please": a reply that takes up the offer. */
 const acceptsOffer = (text: string) =>
   /^\s*(yes|yeah|yep|sure|ok(ay)?|please|go ahead|do it)\b/i.test(text) || /\bgenerate\b.*\boptions?\b/i.test(text);
@@ -225,6 +244,10 @@ function modeOf(messages: AgentMessage[]): Mode {
       if (!request && answers.length === 1) return { kind: "mix", tripId: flowTripId(text), request: answers[0]!, since };
       return { kind: "other" };
     }
+    const comment = commentRequest(text);
+    if (comment) return isLast ? { kind: "comment", ...comment } : { kind: "other" };
+    const star = starRequest(text);
+    if (star) return isLast ? { kind: "star", ...star } : { kind: "other" };
     const place = ideasPlace(text);
     if (place) return isLast ? { kind: "ideas", place } : { kind: "other" };
   }
@@ -260,6 +283,7 @@ interface TripResult {
   maxDriveHoursPerLeg: number | null;
   paceRules: string;
   itineraries: Array<{ id: string; name: string; chosen: boolean; stops: Array<{ placeName: string }> }>;
+  places: Array<{ id: string; name: string; starred: boolean; usedInCount: number }>;
 }
 interface ItineraryResult {
   id: string;
@@ -347,6 +371,39 @@ function mixPicks(read: ToolResultMessage[]): Array<{ from: string; stop: { copy
   });
 }
 
+/**
+ * The demo itineraries as create_itinerary input, reusing the trip's places:
+ * a place the trip already has goes by its placeId, a new one by name and
+ * coordinates. A place has one description, so it is given once, where the
+ * place first appears.
+ */
+function demoStops(trip: TripResult): Array<{ name: string; theme: string; stops: Array<Record<string, unknown>> }> {
+  const existing = new Map((trip.places ?? []).map((p) => [p.name.toLowerCase(), p.id]));
+  const described = new Set<string>();
+  return UK_DEMO_ITINERARIES.map((it) => ({
+    name: it.name,
+    theme: it.theme,
+    stops: it.stops.map((s) => {
+      const placeId = existing.get(s.placeName.toLowerCase());
+      if (placeId) return { placeId, nights: s.nights };
+      const first = !described.has(s.placeName);
+      described.add(s.placeName);
+      return { placeName: s.placeName, lat: s.lat, lon: s.lon, nights: s.nights, ...(first ? { description: s.description } : {}) };
+    }),
+  }));
+}
+
+/** The trip's place a person named: the same name, else one that contains it (or the other way round). */
+function findPlace(trip: TripResult | null, name: string): { id: string; name: string } | null {
+  const places = trip?.places ?? [];
+  const wanted = name.toLowerCase();
+  return (
+    places.find((p) => p.name.toLowerCase() === wanted) ??
+    places.find((p) => p.name.toLowerCase().includes(wanted) || wanted.includes(p.name.toLowerCase())) ??
+    null
+  );
+}
+
 // --- The script ------------------------------------------------------------------
 
 export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
@@ -407,7 +464,7 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
         }
         return {
           text: "I'll make four different loops.",
-          toolCalls: UK_DEMO_ITINERARIES.map((it) => call("create_itinerary", { tripId, ...it })),
+          toolCalls: demoStops(trip).map((it) => call("create_itinerary", { tripId, ...it })),
         };
       }
       const checked = all("get_itinerary");
@@ -430,9 +487,16 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
         const problems = errors.length ? ` Still to fix: ${errors.map((v) => v.message).join(" ")}` : "";
         return `**${it.name}**: ${it.theme}\n${stops} (${s.totalNights} nights). ${driving(it)}.${problems}`;
       });
+      const used = new Set(options.flatMap((it) => it.stops.map((s) => s.placeName.toLowerCase())));
+      const starredLeftOut = (parsed<TripResult>(tripResult)?.places ?? [])
+        .filter((p) => p.starred && !used.has(p.name.toLowerCase()))
+        .map((p) => p.name);
+      const leftOut = starredLeftOut.length
+        ? `\n\nI left out ${list(starredLeftOut)}, which you starred: ${starredLeftOut.length === 1 ? "it does" : "they do"} not fit these four loops within the drive limit.`
+        : "";
       return {
         text:
-          `Here are ${options.length} options, all from Antwerp and back:\n\n${blocks.join("\n\n")}\n\n` +
+          `Here are ${options.length} options, all from Antwerp and back:\n\n${blocks.join("\n\n")}${leftOut}\n\n` +
           "Southern Coasts and the Slow Heart of England are the calm ones; Grand North covers the most ground. Which one would you like to look at more closely, or choose?",
       };
     }
@@ -502,40 +566,23 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
     case "ideas": {
       const tripId = tripIdFrom(request, null);
       if (!tripId) return { text: NO_TRIP };
-      const place = mode.place;
-      const matches = (name: string) => {
-        const a = name.toLowerCase();
-        const b = place.toLowerCase();
-        return a === b || a.includes(b) || b.includes(a);
-      };
-
       const tripResult = last("get_trip");
       if (!tripResult) return { toolCalls: [call("get_trip", { tripId })] };
-      const itineraryResult = last("get_itinerary");
-      if (!itineraryResult) {
-        const its = parsed<TripResult>(tripResult)?.itineraries ?? [];
-        const pick =
-          its.find((it) => it.chosen) ?? its.find((it) => it.stops.some((s) => matches(s.placeName))) ?? its[0];
-        if (!pick) return { text: "There are no itineraries yet. Shall I generate some options first?" };
-        return { toolCalls: [call("get_itinerary", { itineraryId: pick.id })] };
-      }
-      const itinerary = parsed<ItineraryResult>(itineraryResult);
-      const target = itinerary?.stops.find((s) => matches(s.placeName));
-      if (!itinerary || !target) {
-        return { text: `${itinerary ? `"${itinerary.name}"` : "This itinerary"} has no stop at ${place}.` };
-      }
+      const target = findPlace(parsed<TripResult>(tripResult), mode.place);
+      if (!target) return { text: `This trip has no place called ${mode.place} yet.` };
+
       const searchResult = last("web_search");
-      if (!searchResult) return { toolCalls: [call("web_search", { query: `${target.placeName} things to do`, limit: 5 })] };
+      if (!searchResult) return { toolCalls: [call("web_search", { query: `${target.name} things to do`, limit: 5 })] };
       const added = all("add_idea");
       const found = parsed<{ results: Array<{ title: string; url: string; snippet: string }> }>(searchResult)?.results ?? [];
       if (added.length === 0) {
         const picks = found.slice(0, 2);
-        if (picks.length === 0) return { text: `I found nothing useful for ${target.placeName}.` };
+        if (picks.length === 0) return { text: `I found nothing useful for ${target.name}.` };
         const bookIndex = Math.max(0, picks.findIndex((r) => /\bbook/i.test(r.snippet)));
         return {
           toolCalls: picks.map((r, i) =>
             call("add_idea", {
-              stopId: target.id,
+              placeId: target.id,
               title: r.title.split(/\s+[–|-]\s+/)[0]!.trim(),
               note: r.snippet,
               link: r.url,
@@ -551,13 +598,39 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       });
       if (titles.length === 0) return { text: "Adding the ideas did not work. Please try again." };
       return {
-        text: `I added ${titles.length === 2 ? "two ideas" : "an idea"} to ${target.placeName} in "${itinerary.name}": ${titles.join(" and ")}. Each links to its source.`,
+        text: `I added ${titles.length === 2 ? "two ideas" : "an idea"} to ${target.name}, in every itinerary that goes there: ${titles.join(" and ")}. Each links to its source.`,
       };
+    }
+
+    case "star": {
+      const tripId = tripIdFrom(request, null);
+      if (!tripId) return { text: NO_TRIP };
+      const tripResult = last("get_trip");
+      if (!tripResult) return { toolCalls: [call("get_trip", { tripId })] };
+      const target = findPlace(parsed<TripResult>(tripResult), mode.place);
+      if (!target) return { text: `This trip has no place called ${mode.place} yet.` };
+      const updated = last("update_place");
+      if (!updated) return { toolCalls: [call("update_place", { placeId: target.id, starred: mode.starred })] };
+      if (updated.isError) return { text: `I could not ${mode.starred ? "star" : "unstar"} ${target.name}. Please try again.` };
+      return { text: mode.starred ? `Starred ${target.name}.` : `${target.name} is no longer starred.` };
+    }
+
+    case "comment": {
+      const tripId = tripIdFrom(request, null);
+      if (!tripId) return { text: NO_TRIP };
+      const tripResult = last("get_trip");
+      if (!tripResult) return { toolCalls: [call("get_trip", { tripId })] };
+      const target = findPlace(parsed<TripResult>(tripResult), mode.place);
+      if (!target) return { text: `This trip has no place called ${mode.place} yet.` };
+      const added = last("add_place_comment");
+      if (!added) return { toolCalls: [call("add_place_comment", { placeId: target.id, text: mode.text })] };
+      if (added.isError) return { text: `I could not add the comment to ${target.name}. Please try again.` };
+      return { text: `I added your comment to ${target.name}.` };
     }
 
     case "other":
       return {
-        text: 'This is the scripted demo assistant. Try the brief interview, generating or mixing options, or "ideas for Bath".',
+        text: 'This is the scripted demo assistant. Try the brief interview, generating or mixing options, "ideas for Bath", "star Bath" or "comment on Bath: …".',
       };
   }
 }

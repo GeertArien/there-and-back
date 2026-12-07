@@ -162,22 +162,62 @@ describe("ukDemoScript through runAssistant", () => {
     expect(text).toMatch(/Which one/);
   });
 
-  it("adds two ideas with links for \"ideas for Bath\", one to book ahead", async () => {
-    const { calls, text } = await say("Can you find some ideas for Bath?");
-    expect(calls).toEqual(["get_trip", "get_itinerary", "web_search", "add_idea", "add_idea"]);
-    expect(text).toMatch(/two ideas to Bath/);
-
+  it("made one place per town, shared by the itineraries that go there", async () => {
     const itineraries = await t.services.itineraries.list(tripId, "full");
-    const bath = itineraries.flatMap((it) => it.stops).find((s) => s.placeName === "Bath")!;
-    expect(bath.ideas).toHaveLength(2);
-    for (const idea of bath.ideas) expect(idea.link).toMatch(/^https:\/\//);
-    expect(bath.ideas.filter((i) => i.bookAhead)).toHaveLength(1);
-    expect(bath.ideas.find((i) => i.bookAhead)!.title).toBe("The Roman Baths, Bath");
+    const places = await t.services.places.list(tripId);
+    const names = new Set(itineraries.flatMap((it) => it.stops.map((s) => s.placeName)));
+    expect(places.map((p) => p.name).sort()).toEqual([...names].sort());
+    const canterbury = places.find((p) => p.name === "Canterbury")!;
+    expect(canterbury.usedIn).toHaveLength(4);
+    // The description came from where the place first appeared.
+    expect(canterbury.description).toBe("An easy first drive from the tunnel, with the cathedral and the old walled centre.");
+  });
+
+  it("adds two ideas with links to the place for \"ideas for Bath\", one to book ahead", async () => {
+    const { calls, text } = await say("Can you find some ideas for Bath?");
+    expect(calls).toEqual(["get_trip", "web_search", "add_idea", "add_idea"]);
+    expect(text).toMatch(/two ideas to Bath, in every itinerary that goes there/);
+
+    const bath = (await t.services.places.list(tripId)).find((p) => p.name === "Bath")!;
+    const { ideas } = await t.services.places.get(bath.id);
+    expect(ideas).toHaveLength(2);
+    for (const idea of ideas) expect(idea.link).toMatch(/^https:\/\//);
+    expect(ideas.filter((i) => i.bookAhead)).toHaveLength(1);
+    expect(ideas.find((i) => i.bookAhead)!.title).toBe("The Roman Baths, Bath");
+    const itineraries = await t.services.itineraries.list(tripId, "full");
+    for (const stop of itineraries.flatMap((it) => it.stops).filter((s) => s.placeId === bath.id)) {
+      expect(stop.ideas).toEqual(ideas);
+    }
+  });
+
+  it('stars a place for "star Bath", and comments on it for "comment on Bath: …"', async () => {
+    const star = await say("Star Bath");
+    expect(star.calls).toEqual(["get_trip", "update_place"]);
+    expect(star.text).toBe("Starred Bath.");
+    expect(star.events.filter((e) => e.type === "change").map((e) => e.type === "change" && e.summary)).toEqual(["Starred Bath"]);
+
+    const comment = await say("comment on Bath: Book the Roman Baths for the morning.");
+    expect(comment.calls).toEqual(["get_trip", "add_place_comment"]);
+    expect(comment.text).toBe("I added your comment to Bath.");
+    expect(comment.events.filter((e) => e.type === "change").map((e) => e.type === "change" && e.summary)).toEqual([
+      "Assistant commented on Bath",
+    ]);
+
+    const bath = (await t.services.places.list(tripId)).find((p) => p.name === "Bath")!;
+    const detail = await t.services.places.get(bath.id);
+    expect(detail).toMatchObject({ starred: true, comments: [{ author: { kind: "ai", label: "Assistant" }, text: "Book the Roman Baths for the morning." }] });
+
+    const unstar = await say("unstar bath.");
+    expect(unstar.text).toBe("Bath is no longer starred.");
+    expect((await t.services.places.get(bath.id)).starred).toBe(false);
+    expect((await say("Star Atlantis")).text).toBe("This trip has no place called Atlantis yet.");
+    await say("Star Bath");
   });
 
   it("mixes two options: asks one question, then builds Coast and Wales from copies and leaves the sources alone", async () => {
     const before = await t.services.itineraries.list(tripId, "full");
     const sources = UK_DEMO_MIX.sources.map((name) => before.find((it) => it.name === name)!);
+    const placesBefore = (await t.services.places.list(tripId)).length;
 
     const question = await say(flowMessage("mix_options", tripId));
     expect(question.calls).toEqual(["get_trip"]);
@@ -210,12 +250,15 @@ describe("ukDemoScript through runAssistant", () => {
     expect(mix.summary.longestLeg!.drivingMinutes).toBeLessThanOrEqual(270);
     for (const stop of mix.stops) expect(sourceStopIds.has(stop.id)).toBe(false);
 
-    // The ideas found for Bath in Southern Coasts came along, as new ideas.
+    // The mix reuses the sources' places: no new place, and Bath's ideas,
+    // star and comment are simply there.
+    expect((await t.services.places.list(tripId)).length).toBe(placesBefore);
     const sourceBath = sources[0]!.stops.find((s) => s.placeName === "Bath")!;
     const mixBath = mix.stops.find((s) => s.placeName === "Bath")!;
+    expect(mixBath.placeId).toBe(sourceBath.placeId);
     expect(sourceBath.ideas).toHaveLength(2);
-    expect(mixBath.ideas.map((i) => [i.title, i.link, i.bookAhead])).toEqual(sourceBath.ideas.map((i) => [i.title, i.link, i.bookAhead]));
-    for (const idea of mixBath.ideas) expect(sourceBath.ideas.map((i) => i.id)).not.toContain(idea.id);
+    expect(mixBath.ideas).toEqual(sourceBath.ideas);
+    expect(mixBath).toMatchObject({ starred: true, commentsCount: 1 });
 
     // Every option that was there is exactly as it was.
     for (const it of before) expect(after.find((a) => a.id === it.id)).toEqual(it);
@@ -287,6 +330,25 @@ describe("ukDemoScript after the brief interview", () => {
     ]);
     expect(text).toMatch(/Here are 4 options/);
     expect(await t.services.itineraries.list(conversation.tripId, "compact")).toHaveLength(4);
+  });
+
+  it("reuses the trip's places, and says which starred place it left out", async () => {
+    const conversation = await interviewed();
+    const actor = { kind: "person" as const, label: "Test" };
+    const { place: bath } = await t.services.places.create(actor, { tripId: conversation.tripId, name: "Bath", description: "Our own words." });
+    await t.services.places.update(actor, bath.id, { starred: true });
+    const { place: whitby } = await t.services.places.create(actor, { tripId: conversation.tripId, name: "Whitby", lat: 54.48623, lon: -0.61505 });
+    await t.services.places.update(actor, whitby.id, { starred: true });
+
+    const { text } = await say("yes", conversation);
+    const creates = conversation.history
+      .flatMap((m) => (m.role === "assistant" ? m.toolCalls : []))
+      .filter((c) => c.name === "create_itinerary")
+      .map((c) => c.args as { stops: Array<Record<string, unknown>> });
+    expect(creates.flatMap((c) => c.stops).filter((s) => s.placeId === bath.id)).toHaveLength(1);
+    expect(creates.flatMap((c) => c.stops).some((s) => s.placeName === "Bath")).toBe(false);
+    expect(text).toMatch(/I left out Whitby, which you starred: it does not fit these four loops/);
+    expect((await t.services.places.get(bath.id))).toMatchObject({ description: "Our own words.", usedIn: [expect.anything()] });
   });
 
   it("does nothing for any other reply, and a later yes is not taken as one", async () => {

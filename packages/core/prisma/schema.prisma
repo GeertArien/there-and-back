@@ -45,6 +45,7 @@ model Trip {
   updatedAt           DateTime  @updatedAt
 
   itineraries Itinerary[]
+  places      Place[]
   changes     Change[]
 }
 
@@ -70,31 +71,80 @@ model Itinerary {
   @@index([tripId, position])
 }
 
-// An overnight stop. Moving it (also to another itinerary) changes
-// itineraryId/position on this same row, so its id never changes.
+// A location used now or earlier in the trip's itineraries (decision 48).
+// Stops point at places, so "Bath" in three itineraries is one place with
+// one description, one star, one list of ideas and one list of comments.
+// A place stays when no itinerary uses it any more, and can only be deleted
+// then.
+model Place {
+  id          String   @id @default(cuid())
+  tripId      String
+  name        String
+  // Rounded to 5 decimals on write. Within a trip, find-or-create matches
+  // on them.
+  lat         Float
+  lon         Float
+  // What the place is and why it is in the plan: one shared text (it was
+  // Stop.reason).
+  description String   @default("")
+  starred     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stops    Stop[]
+  ideas    Idea[]
+  comments PlaceComment[]
+
+  @@index([tripId, lat, lon])
+}
+
+// A comment on a place, with who wrote it: a person's name or the assistant
+// (the actor of decision 8).
+model PlaceComment {
+  id          String   @id @default(cuid())
+  placeId     String
+  // "person" | "ai"
+  authorKind  String
+  authorLabel String
+  text        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([placeId, createdAt])
+}
+
+// An overnight stop: a place, a number of nights, a position. Moving it
+// (also to another itinerary) changes itineraryId/position on this same row,
+// so its id never changes. Name, coordinates, description and ideas belong
+// to the place.
 model Stop {
   id          String   @id @default(cuid())
   itineraryId String
-  placeName   String
-  // Rounded to 5 decimals on write.
-  lat         Float
-  lon         Float
+  placeId     String
   // At least 1 (decision 4); checked in core.
   nights      Int
   position    Int
-  reason      String   @default("")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
-  ideas     Idea[]
+  // NO ACTION rather than RESTRICT: a place that a stop uses cannot be
+  // deleted, yet deleting a trip, which cascades to its stops and its places
+  // in one statement, still works, since NO ACTION is checked at the end of
+  // the statement.
+  place     Place     @relation(fields: [placeId], references: [id], onDelete: NoAction)
 
   @@index([itineraryId, position])
+  @@index([placeId])
 }
 
+// Something to do or see at a place, shown in every itinerary that uses it.
 model Idea {
   id        String   @id @default(cuid())
-  stopId    String
+  placeId   String
   title     String
   note      String   @default("")
   link      String?
@@ -103,10 +153,11 @@ model Idea {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  stop Stop @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
-  @@index([stopId, position])
+  @@index([placeId, position])
 }
+
 
 // Routing answers, cached by coordinate pair so the same leg is never asked
 // twice. The coordinates are stored already rounded to 5 decimals, which makes
@@ -148,7 +199,9 @@ model Change {
   action     String
   // One sentence, shown in the change list.
   summary    String
-  // Snapshots of the touched scope before and after the change.
+  // Snapshots of the touched scope before and after the change. They carry
+  // a version (`v`); undo refuses the unversioned ones from before places
+  // existed (decision 48).
   before     Json
   after      Json
   undoneAt   DateTime?

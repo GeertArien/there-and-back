@@ -1,52 +1,50 @@
-import type { Idea, Itinerary, Prisma, Stop } from "@prisma/client";
+import type { Itinerary, Prisma } from "@prisma/client";
 import type { Db } from "./db.js";
+import { ideaRecord, placeRow } from "./place-repository.js";
 import type {
   CreatedBy,
-  IdeaRecord,
   ItineraryRecord,
   ItineraryRepository,
-  NewIdea,
+  ItineraryWithStopRows,
   NewItinerary,
   NewStop,
   StopRecord,
 } from "./types.js";
 
-const stopsWithIdeas = {
-  orderBy: { position: "asc" },
-  include: { ideas: { orderBy: { position: "asc" } } },
-} satisfies Prisma.Itinerary$stopsArgs;
+// A stop with its place: the place's ideas, and only the number of its
+// comments (the itinerary view shows the count, the place page the list).
+const stopInclude = {
+  place: {
+    include: {
+      ideas: { orderBy: { position: "asc" } },
+      _count: { select: { comments: true } },
+    },
+  },
+} satisfies Prisma.StopInclude;
 
-const withStops = { stops: stopsWithIdeas } satisfies Prisma.ItineraryInclude;
+type StopRow = Prisma.StopGetPayload<{ include: typeof stopInclude }>;
 
-function ideaRecord(row: Idea): IdeaRecord {
-  return {
-    id: row.id,
-    stopId: row.stopId,
-    title: row.title,
-    note: row.note,
-    link: row.link,
-    bookAhead: row.bookAhead,
-    position: row.position,
-    createdAt: row.createdAt,
-  };
-}
+const withStops = {
+  stops: { orderBy: { position: "asc" }, include: stopInclude },
+} satisfies Prisma.ItineraryInclude;
 
-function stopRecord(row: Stop & { ideas: Idea[] }): StopRecord {
+function stopRecord(row: StopRow): StopRecord {
   return {
     id: row.id,
     itineraryId: row.itineraryId,
-    placeName: row.placeName,
-    lat: row.lat,
-    lon: row.lon,
+    placeId: row.placeId,
     nights: row.nights,
     position: row.position,
-    reason: row.reason,
     createdAt: row.createdAt,
-    ideas: row.ideas.map(ideaRecord),
+    place: {
+      ...placeRow(row.place),
+      ideas: row.place.ideas.map(ideaRecord),
+      commentsCount: row.place._count.comments,
+    },
   };
 }
 
-function itineraryRecord(row: Itinerary & { stops: (Stop & { ideas: Idea[] })[] }): ItineraryRecord {
+function itineraryRecord(row: Itinerary & { stops: StopRow[] }): ItineraryRecord {
   return {
     id: row.id,
     tripId: row.tripId,
@@ -61,26 +59,8 @@ function itineraryRecord(row: Itinerary & { stops: (Stop & { ideas: Idea[] })[] 
   };
 }
 
-function ideaCreate(idea: NewIdea, position: number): Prisma.IdeaCreateWithoutStopInput {
-  return {
-    title: idea.title,
-    note: idea.note ?? "",
-    link: idea.link ?? null,
-    bookAhead: idea.bookAhead ?? false,
-    position,
-  };
-}
-
 function stopCreate(stop: NewStop, position: number): Prisma.StopCreateWithoutItineraryInput {
-  return {
-    placeName: stop.placeName,
-    lat: stop.lat,
-    lon: stop.lon,
-    nights: stop.nights,
-    reason: stop.reason ?? "",
-    position,
-    ideas: { create: (stop.ideas ?? []).map(ideaCreate) },
-  };
+  return { place: { connect: { id: stop.placeId } }, nights: stop.nights, position };
 }
 
 export class PrismaItineraryRepository implements ItineraryRepository {
@@ -101,16 +81,8 @@ export class PrismaItineraryRepository implements ItineraryRepository {
   }
 
   async findStop(id: string): Promise<StopRecord | null> {
-    const row = await this.db.stop.findUnique({
-      where: { id },
-      include: { ideas: { orderBy: { position: "asc" } } },
-    });
+    const row = await this.db.stop.findUnique({ where: { id }, include: stopInclude });
     return row ? stopRecord(row) : null;
-  }
-
-  async findIdea(id: string): Promise<IdeaRecord | null> {
-    const row = await this.db.idea.findUnique({ where: { id } });
-    return row ? ideaRecord(row) : null;
   }
 
   async nextPosition(tripId: string): Promise<number> {
@@ -145,15 +117,12 @@ export class PrismaItineraryRepository implements ItineraryRepository {
   async createStop(itineraryId: string, data: NewStop & { position: number }): Promise<StopRecord> {
     const row = await this.db.stop.create({
       data: { ...stopCreate(data, data.position), itinerary: { connect: { id: itineraryId } } },
-      include: { ideas: { orderBy: { position: "asc" } } },
+      include: stopInclude,
     });
     return stopRecord(row);
   }
 
-  async updateStop(
-    id: string,
-    data: { placeName?: string; lat?: number; lon?: number; nights?: number; reason?: string },
-  ): Promise<void> {
+  async updateStop(id: string, data: { placeId?: string; nights?: number }): Promise<void> {
     await this.db.stop.update({ where: { id }, data });
   }
 
@@ -169,38 +138,13 @@ export class PrismaItineraryRepository implements ItineraryRepository {
     await this.db.stop.delete({ where: { id } });
   }
 
-  async createIdea(stopId: string, data: NewIdea & { position: number }): Promise<IdeaRecord> {
-    const row = await this.db.idea.create({
-      data: { ...ideaCreate(data, data.position), stop: { connect: { id: stopId } } },
-    });
-    return ideaRecord(row);
-  }
-
-  async updateIdea(
-    id: string,
-    data: { title?: string; note?: string; link?: string | null; bookAhead?: boolean },
-  ): Promise<void> {
-    await this.db.idea.update({ where: { id }, data });
-  }
-
-  async placeIdeas(stopId: string, orderedIdeaIds: string[]): Promise<void> {
-    for (const [position, id] of orderedIdeaIds.entries()) {
-      await this.db.idea.update({ where: { id }, data: { stopId, position } });
-    }
-  }
-
-  async deleteIdea(id: string): Promise<void> {
-    await this.db.idea.delete({ where: { id } });
-  }
-
-  async restore(entries: Array<{ id: string; itinerary: ItineraryRecord | null }>): Promise<void> {
+  async restore(entries: Array<{ id: string; itinerary: ItineraryWithStopRows | null }>): Promise<void> {
     const ids = entries.map((e) => e.id);
     const kept = entries.flatMap((e) => (e.itinerary ? [e.itinerary] : []));
     const stopIds = kept.flatMap((it) => it.stops.map((s) => s.id));
 
     // Clear the stops that are there now, and the snapshot's stops wherever
     // they are now (a moved stop lives in another itinerary of the scope).
-    // Their ideas go with them through the cascade.
     await this.db.stop.deleteMany({
       where: { OR: [{ itineraryId: { in: ids } }, { id: { in: stopIds } }] },
     });
@@ -229,24 +173,10 @@ export class PrismaItineraryRepository implements ItineraryRepository {
           data: {
             id: stop.id,
             itinerary: { connect: { id } },
-            placeName: stop.placeName,
-            lat: stop.lat,
-            lon: stop.lon,
+            place: { connect: { id: stop.placeId } },
             nights: stop.nights,
             position: stop.position,
-            reason: stop.reason,
             createdAt: stop.createdAt,
-            ideas: {
-              create: stop.ideas.map((idea) => ({
-                id: idea.id,
-                title: idea.title,
-                note: idea.note,
-                link: idea.link,
-                bookAhead: idea.bookAhead,
-                position: idea.position,
-                createdAt: idea.createdAt,
-              })),
-            },
           },
         });
       }

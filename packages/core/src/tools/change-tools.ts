@@ -21,7 +21,7 @@ export const changeTools = [
     name: "undo_last_change",
     title: "Undo a change",
     description:
-      "Undoes the newest change of the trip that is not undone yet, putting back the exact earlier state (same ids); call it again to go further back. With changeId it undoes that change instead, unless a later change touched the same itinerary or the brief (then it answers conflict). There is no redo. Returns what was undone and the restored itineraries in the get_itinerary shape.",
+      "Undoes the newest change of the trip that is not undone yet, putting back the exact earlier state (same ids); call it again to go further back. With changeId it undoes that change instead, unless a later change touched the same itinerary, place or the brief (then it answers conflict). Changes made before places were introduced cannot be undone (conflict). There is no redo. Returns what was undone (with the ids of the itineraries and places put back or deleted) and the restored itineraries in the get_itinerary shape.",
     input: z.object({
       tripId: id("trip"),
       changeId: id("change").optional().describe("A specific change from list_changes; default: the newest."),
@@ -41,18 +41,18 @@ export const changeTools = [
 
   defineTool({
     name: "find_place",
-    title: "Find a place",
+    title: "Look up a place name",
     description:
-      "Looks a place name up and returns matches (name, label, lat, lon, country), best first. Use it when a name is ambiguous, then pass the chosen lat and lon to add_stop, create_itinerary or update_brief.",
+      "Looks a place name up in the world (the geocoder) and returns matches (name, label, lat, lon, country), best first. It does not list the trip's own places: that is list_places. Use it when a name is ambiguous, then pass the chosen lat and lon to add_stop, create_itinerary, create_place, update_place or update_brief.",
     input: z.object({
       query: z.string().trim().min(1).describe("A place name, e.g. Newport."),
       country: country().optional(),
       limit: queryInt(1, 10).optional().describe("How many matches; default 5, at most 10."),
     }),
     mutates: false,
-    rest: { method: "GET", path: "/places" },
+    rest: { method: "GET", path: "/geocode" },
     run: async ({ services }, { query, country, limit }) => ({
-      places: await services.places.find(query, { ...(country ? { country } : {}), limit: limit ?? 5 }),
+      places: await services.geocoding.find(query, { ...(country ? { country } : {}), limit: limit ?? 5 }),
     }),
   }),
 ];

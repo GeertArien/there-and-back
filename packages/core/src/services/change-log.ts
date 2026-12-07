@@ -6,12 +6,17 @@
 // original ids.
 import type {
   ChangeRecord,
+  CommentRecord,
   CreatedBy,
   IdeaRecord,
   ItineraryRecord,
+  ItineraryRow,
+  ItineraryWithStopRows,
+  PlaceRecord,
+  PlaceRow,
   Repositories,
   Store,
-  StopRecord,
+  StopRow,
   TransportMode,
   TripFields,
 } from "../repositories/types.js";
@@ -20,31 +25,48 @@ import type { TripEvents } from "./events.js";
 
 // --- Snapshots ---------------------------------------------------------------
 // Stored as JSON, so dates are ISO strings. Only what undo writes back is in
-// here; `updatedAt` is left out because undo is itself an update.
+// here; `updatedAt` is left out because undo is itself an update (a
+// comment's is kept: it says when its text was last edited).
+
+/**
+ * The snapshot format. 2 = places (decision 48). Snapshots without a
+ * version were written before places existed; undo refuses them.
+ */
+export const SNAPSHOT_VERSION = 2;
 
 interface TripSnapshot extends Omit<TripFields, "startDate"> {
   startDate: string | null;
 }
+interface StopSnapshot extends Omit<StopRow, "createdAt"> {
+  createdAt: string;
+}
+interface ItinerarySnapshot extends Omit<ItineraryRow, "createdAt"> {
+  createdAt: string;
+  stops: StopSnapshot[];
+}
 interface IdeaSnapshot extends Omit<IdeaRecord, "createdAt"> {
   createdAt: string;
 }
-interface StopSnapshot extends Omit<StopRecord, "createdAt" | "ideas"> {
+interface CommentSnapshot extends Omit<CommentRecord, "createdAt" | "updatedAt"> {
+  createdAt: string;
+  updatedAt: string;
+}
+interface PlaceSnapshot extends Omit<PlaceRow, "createdAt" | "updatedAt"> {
   createdAt: string;
   ideas: IdeaSnapshot[];
-}
-interface ItinerarySnapshot extends Omit<ItineraryRecord, "createdAt" | "stops"> {
-  createdAt: string;
-  stops: StopSnapshot[];
+  comments: CommentSnapshot[];
 }
 
 /**
  * The scope of one change. `trip` is present only when the trip's fields are
- * in scope (null: the trip did not exist). Every itinerary in scope has a key;
- * null means it did not exist.
+ * in scope (null: the trip did not exist). Every itinerary and place in scope
+ * has a key; null means it did not exist.
  */
 export interface ChangeSnapshot {
+  v: typeof SNAPSHOT_VERSION;
   trip?: TripSnapshot | null;
   itineraries: Record<string, ItinerarySnapshot | null>;
+  places: Record<string, PlaceSnapshot | null>;
 }
 
 function tripSnapshot(trip: TripFields): TripSnapshot {
@@ -81,40 +103,104 @@ function tripFromSnapshot(s: TripSnapshot): TripFields {
   };
 }
 
+/** The itinerary's row and its stop rows; the places are snapshotted apart. */
 function itinerarySnapshot(it: ItineraryRecord): ItinerarySnapshot {
   return {
-    ...it,
+    id: it.id,
+    tripId: it.tripId,
+    name: it.name,
+    theme: it.theme,
+    chosen: it.chosen,
+    copiedFromId: it.copiedFromId,
+    createdBy: it.createdBy,
+    position: it.position,
     createdAt: it.createdAt.toISOString(),
     stops: it.stops.map((s) => ({
-      ...s,
+      id: s.id,
+      itineraryId: s.itineraryId,
+      placeId: s.placeId,
+      nights: s.nights,
+      position: s.position,
       createdAt: s.createdAt.toISOString(),
-      ideas: s.ideas.map((i) => ({ ...i, createdAt: i.createdAt.toISOString() })),
     })),
   };
 }
 
-function itineraryFromSnapshot(s: ItinerarySnapshot): ItineraryRecord {
+function itineraryFromSnapshot(s: ItinerarySnapshot): ItineraryWithStopRows {
   return {
     ...s,
     createdBy: s.createdBy as CreatedBy,
     createdAt: new Date(s.createdAt),
-    stops: s.stops.map((stop) => ({
-      ...stop,
-      createdAt: new Date(stop.createdAt),
-      ideas: stop.ideas.map((i) => ({ ...i, createdAt: new Date(i.createdAt) })),
+    stops: s.stops.map((stop) => ({ ...stop, createdAt: new Date(stop.createdAt) })),
+  };
+}
+
+function placeSnapshot(p: PlaceRecord): PlaceSnapshot {
+  return {
+    id: p.id,
+    tripId: p.tripId,
+    name: p.name,
+    lat: p.lat,
+    lon: p.lon,
+    description: p.description,
+    starred: p.starred,
+    createdAt: p.createdAt.toISOString(),
+    ideas: p.ideas.map((i) => ({ ...i, createdAt: i.createdAt.toISOString() })),
+    comments: p.comments.map((c) => ({
+      ...c,
+      createdAt: c.createdAt.toISOString(),
+      updatedAt: c.updatedAt.toISOString(),
     })),
   };
 }
 
-function asSnapshot(value: unknown): ChangeSnapshot {
-  const v = (value ?? {}) as Partial<ChangeSnapshot>;
-  return { ...v, itineraries: v.itineraries ?? {} };
+function placeFromSnapshot(s: PlaceSnapshot): PlaceRecord {
+  const createdAt = new Date(s.createdAt);
+  return {
+    ...s,
+    createdAt,
+    // Not written back (the row's updatedAt moves with the undo itself).
+    updatedAt: createdAt,
+    ideas: s.ideas.map((i) => ({ ...i, createdAt: new Date(i.createdAt) })),
+    comments: s.comments.map((c) => ({
+      ...c,
+      authorKind: c.authorKind as CreatedBy,
+      createdAt: new Date(c.createdAt),
+      updatedAt: new Date(c.updatedAt),
+    })),
+  };
 }
 
-/** What a change touched: the trip's fields and/or these itineraries. */
-function touched(change: ChangeRecord): { trip: boolean; itineraryIds: Set<string> } {
-  const before = asSnapshot(change.before);
-  return { trip: "trip" in before, itineraryIds: new Set(Object.keys(before.itineraries)) };
+/** A stored snapshot in the current format, or null for one from before it. */
+function currentSnapshot(value: unknown): ChangeSnapshot | null {
+  const v = (value ?? {}) as Partial<ChangeSnapshot>;
+  if (v.v !== SNAPSHOT_VERSION) return null;
+  return { ...v, v: SNAPSHOT_VERSION, itineraries: v.itineraries ?? {}, places: v.places ?? {} };
+}
+
+/**
+ * What a change touched: the trip's fields and/or these itineraries and
+ * places. Read from any snapshot version (the old one has no places), since
+ * it only looks at the keys.
+ */
+function touched(change: ChangeRecord): { trip: boolean; itineraryIds: Set<string>; placeIds: Set<string> } {
+  const before = (change.before ?? {}) as { trip?: unknown; itineraries?: object; places?: object };
+  return {
+    trip: "trip" in before,
+    itineraryIds: new Set(Object.keys(before.itineraries ?? {})),
+    placeIds: new Set(Object.keys(before.places ?? {})),
+  };
+}
+
+const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((id) => b.has(id));
+
+/** The places the stops of a snapshot's itineraries point at. */
+function placesOf(s: ChangeSnapshot): Set<string> {
+  return new Set(Object.values(s.itineraries).flatMap((it) => it?.stops.map((st) => st.placeId) ?? []));
+}
+
+function symmetricDifference(a: Set<string>, b: Set<string>): Set<string> {
+  return new Set([...[...a].filter((x) => !b.has(x)), ...[...b].filter((x) => !a.has(x))]);
 }
 
 // --- Recording ---------------------------------------------------------------
@@ -122,16 +208,27 @@ function touched(change: ChangeRecord): { trip: boolean; itineraryIds: Set<strin
 /**
  * How a mutation declares what it is about to change. Declare before
  * writing: the declaration takes the `before` snapshot.
+ *
+ * A place whose stops change (a stop starts or stops pointing at it: add,
+ * remove, repoint, copy, delete an itinerary) must be declared too, even
+ * though its own row does not change. Undo puts those stops back, so the
+ * place has to be there; declaring it makes a later change that deletes it,
+ * or that a place created here depends on, count as touching the same part
+ * of the trip. `record` checks this and fails a mutation that forgets.
  */
 export interface MutationScope {
   /** The trip's fields are part of this change. */
   trip(tripId: string): Promise<void>;
-  /** This existing itinerary (its row, stops and ideas) is part of this change. */
+  /** This existing itinerary (its row and its stops) is part of this change. */
   itinerary(itineraryId: string): Promise<void>;
+  /** This existing place (its row, ideas and comments) is part of this change. */
+  place(placeId: string): Promise<void>;
   /** The change created this trip; it did not exist before. */
   createdTrip(tripId: string): void;
   /** The change created this itinerary; it did not exist before. */
   createdItinerary(itineraryId: string, tripId: string): void;
+  /** The change created this place; it did not exist before. */
+  createdPlace(placeId: string, tripId: string): void;
 }
 
 export interface Mutation {
@@ -195,6 +292,10 @@ export interface UndoOutcome {
   restoredItineraryIds: string[];
   /** The itineraries in the change's scope that the undo deleted. */
   deletedItineraryIds: string[];
+  /** The places in the change's scope that exist again after the undo. */
+  restoredPlaceIds: string[];
+  /** The places in the change's scope that the undo deleted. */
+  deletedPlaceIds: string[];
   /** Whether the trip's fields were put back. */
   tripRestored: boolean;
 }
@@ -216,7 +317,7 @@ export class ChangeLog {
   ): Promise<{ value: T; change: ChangeRecord }> {
     const { value, change } = await this.store.transaction(async (repos) => {
       let tripId: string | null = null;
-      const before: ChangeSnapshot = { itineraries: {} };
+      const before: ChangeSnapshot = { v: SNAPSHOT_VERSION, itineraries: {}, places: {} };
       const sameTrip = (id: string) => {
         if (tripId !== null && tripId !== id) {
           throw new Error("One change cannot span two trips.");
@@ -239,6 +340,13 @@ export class ChangeLog {
           sameTrip(it.tripId);
           before.itineraries[id] = itinerarySnapshot(it);
         },
+        async place(id) {
+          if (id in before.places) return;
+          const place = await repos.places.findById(id);
+          if (!place) throw new ToolError("not_found", `No place with id "${id}".`);
+          sameTrip(place.tripId);
+          before.places[id] = placeSnapshot(place);
+        },
         createdTrip(id) {
           sameTrip(id);
           before.trip = null;
@@ -247,12 +355,16 @@ export class ChangeLog {
           sameTrip(inTrip);
           before.itineraries[id] = null;
         },
+        createdPlace(id, inTrip) {
+          sameTrip(inTrip);
+          before.places[id] = null;
+        },
       };
 
       const outcome = await work({ repos, scope });
       if (tripId === null) throw new Error(`The ${action} mutation declared no scope.`);
 
-      const after: ChangeSnapshot = { itineraries: {} };
+      const after: ChangeSnapshot = { v: SNAPSHOT_VERSION, itineraries: {}, places: {} };
       if ("trip" in before) {
         const trip = await repos.trips.findById(tripId);
         after.trip = trip ? tripSnapshot(trip) : null;
@@ -260,6 +372,14 @@ export class ChangeLog {
       for (const id of Object.keys(before.itineraries)) {
         const it = await repos.itineraries.findById(id);
         after.itineraries[id] = it ? itinerarySnapshot(it) : null;
+      }
+      const undeclared = [...symmetricDifference(placesOf(before), placesOf(after))].find((p) => !(p in before.places));
+      if (undeclared) {
+        throw new Error(`The ${action} mutation changed which stops use place "${undeclared}" without declaring it.`);
+      }
+      for (const id of Object.keys(before.places)) {
+        const place = await repos.places.findById(id);
+        after.places[id] = place ? placeSnapshot(place) : null;
       }
 
       const change = await repos.changes.create({
@@ -325,8 +445,9 @@ export class ChangeLog {
    * Undoes one change. Without `changeId`: the newest change that is not
    * undone yet, so calling it again walks further back. With `changeId`: that
    * change, refused when a later change that is still live touched the same
-   * itinerary or the trip's fields, because putting the old rows back would
-   * silently throw that later change away.
+   * itinerary, place or the trip's fields, because putting the old rows back
+   * would silently throw that later change away. A change made before places
+   * existed is refused: its snapshot has the old shape.
    */
   async undo(tripId: string, actor: Actor, changeId?: string): Promise<UndoOutcome> {
     const outcome = await this.store.transaction(async (repos) => {
@@ -346,11 +467,18 @@ export class ChangeLog {
         change = await repos.changes.newestLive(tripId);
       }
 
-      const before = change ? asSnapshot(change.before) : null;
-      if (!change || !before || before.trip === null) {
+      if (!change || (change.before as { trip?: unknown } | null)?.trip === null) {
         // The trip's own creation is the floor: undoing it would delete the
         // trip together with this change log.
         throw new ToolError("conflict", "There is nothing left to undo in this trip.");
+      }
+      const before = currentSnapshot(change.before);
+      if (!before) {
+        throw new ToolError(
+          "conflict",
+          `That change ("${change.summary}") was made before places were introduced; it can no longer be undone.`,
+          { changeId: change.id },
+        );
       }
 
       if (changeId) {
@@ -358,7 +486,11 @@ export class ChangeLog {
         const later = await repos.changes.listLiveAfter(tripId, change.seq);
         const blocking = later.filter((c) => {
           const theirs = touched(c);
-          return (mine.trip && theirs.trip) || [...theirs.itineraryIds].some((id) => mine.itineraryIds.has(id));
+          return (
+            (mine.trip && theirs.trip) ||
+            overlaps(theirs.itineraryIds, mine.itineraryIds) ||
+            overlaps(theirs.placeIds, mine.placeIds)
+          );
         });
         if (blocking.length > 0) {
           throw new ToolError(
@@ -372,19 +504,38 @@ export class ChangeLog {
       if (before.trip) {
         await repos.trips.update(tripId, tripFromSnapshot(before.trip));
       }
-      const entries = Object.entries(before.itineraries).map(([id, s]) => ({
+      // Places first, so the stops put back below can point at them; places
+      // the change created go last, once no restored stop uses them.
+      const places = Object.entries(before.places).map(([id, s]) => ({ id, place: s ? placeFromSnapshot(s) : null }));
+      await repos.places.restore(places.flatMap((p) => (p.place ? [p.place] : [])));
+      const itineraries = Object.entries(before.itineraries).map(([id, s]) => ({
         id,
         itinerary: s ? itineraryFromSnapshot(s) : null,
       }));
-      await repos.itineraries.restore(entries);
+      await repos.itineraries.restore(itineraries);
+      const created = places.filter((p) => !p.place).map((p) => p.id);
+      const stillUsed = await repos.places.uses(created);
+      if (stillUsed.length > 0) {
+        // Only reachable if a change outside the scope uses the place; the
+        // checks above should prevent that. Refusing rolls everything back.
+        throw new ToolError(
+          "conflict",
+          `That change created a place that "${stillUsed[0]!.itineraryName}" still uses; undo the later changes first.`,
+        );
+      }
+      for (const id of created) {
+        if (await repos.places.findById(id)) await repos.places.delete(id);
+      }
       const undoneAt = new Date();
       await repos.changes.markUndone(change.id, undoneAt);
 
       return {
         undone: changeView({ ...change, undoneAt }),
         tripId,
-        restoredItineraryIds: entries.filter((e) => e.itinerary).map((e) => e.id),
-        deletedItineraryIds: entries.filter((e) => !e.itinerary).map((e) => e.id),
+        restoredItineraryIds: itineraries.filter((e) => e.itinerary).map((e) => e.id),
+        deletedItineraryIds: itineraries.filter((e) => !e.itinerary).map((e) => e.id),
+        restoredPlaceIds: places.filter((p) => p.place).map((p) => p.id),
+        deletedPlaceIds: created,
         tripRestored: Boolean(before.trip),
       } satisfies UndoOutcome;
     });

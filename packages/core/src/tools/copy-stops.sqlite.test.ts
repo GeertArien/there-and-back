@@ -1,7 +1,8 @@
 // Stops given by reference (copyFromStopId) in create_itinerary and add_stop:
 // how the assistant mixes parts of existing itineraries into a new one
-// without touching them. Through runTool, on a real SQLite database with the
-// fake geo services.
+// without touching them. Since places (decision 48) the new stop is at the
+// same shared place as its source, so nothing of the place is copied.
+// Through runTool, on a real SQLite database with the fake geo services.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { createTestServices, type TestServices } from "../testing/index.js";
@@ -51,20 +52,20 @@ async function twoSources() {
       {
         ...BATH,
         nights: 2,
-        reason: "Georgian city.",
+        description: "Georgian city.",
         ideas: [
           { title: "Roman Baths", note: "Go early.", link: "https://www.romanbaths.co.uk", bookAhead: true },
           { title: "Royal Crescent" },
         ],
       },
-      { ...YORK, nights: 3, reason: "Minster and walls." },
+      { ...YORK, nights: 3, description: "Minster and walls." },
     ],
   });
   const { itinerary: b } = await call("create_itinerary", {
     tripId: trip.id,
     name: "Scotland",
     theme: "North.",
-    stops: [{ ...EDINBURGH, nights: 4, reason: "Castle and Old Town." }],
+    stops: [{ ...EDINBURGH, nights: 4, description: "Castle and Old Town." }],
   });
   return { tripId: trip.id as string, a, b };
 }
@@ -76,20 +77,20 @@ async function snapshot(itineraryId: string): Promise<Json> {
 }
 
 describe("create_itinerary with copyFromStopId", () => {
-  it("copies place, coordinates, reason and ideas as new rows; nights and reason override; no lookups", async () => {
+  it("puts new stops at the sources' places (shared description and ideas); nights override; no lookups", async () => {
     const { tripId, a, b } = await twoSources();
     const [bath, york] = a.stops;
     const [edinburgh] = b.stops;
     const before = [await snapshot(a.id), await snapshot(b.id)];
     const lookups = t.geocoder.queries.length;
 
-    const { itinerary } = await call("create_itinerary", {
+    const { itinerary, notices } = await call("create_itinerary", {
       tripId,
       name: "Bath and Scotland",
       theme: "Bath from one, Edinburgh from the other.",
       stops: [
         { copyFromStopId: bath.id },
-        { copyFromStopId: edinburgh.id, nights: 2, reason: "Two nights are enough." },
+        { copyFromStopId: edinburgh.id, nights: 2, description: "Two nights are enough." },
         { copyFromStopId: york.id, nights: 2 },
       ],
     });
@@ -97,30 +98,30 @@ describe("create_itinerary with copyFromStopId", () => {
     expect(t.geocoder.queries.length).toBe(lookups);
     expect(itinerary).toMatchObject({ name: "Bath and Scotland", copiedFromId: null, chosen: false });
     const [cBath, cEdinburgh, cYork] = itinerary.stops;
-    expect(itinerary.stops.map((s: Json) => [s.placeName, s.lat, s.lon, s.nights, s.reason, s.position])).toEqual([
+    expect(itinerary.stops.map((s: Json) => [s.placeName, s.lat, s.lon, s.nights, s.description, s.position])).toEqual([
       ["Bath", BATH.lat, BATH.lon, 2, "Georgian city.", 0],
-      ["Edinburgh", EDINBURGH.lat, EDINBURGH.lon, 2, "Two nights are enough.", 1],
+      ["Edinburgh", EDINBURGH.lat, EDINBURGH.lon, 2, "Castle and Old Town.", 1],
       ["York", YORK.lat, YORK.lon, 2, "Minster and walls.", 2],
     ]);
-    // New ids for the stops and their ideas; the ideas' content comes along.
+    // A description given for a place the trip has is not applied, and the result says so.
+    expect(notices).toEqual([expect.stringMatching(/^Edinburgh was already a place of this trip, so its description was kept/)]);
+    // New stops, at the same places, so with the same ideas.
     for (const [copy, source] of [[cBath, bath], [cEdinburgh, edinburgh], [cYork, york]]) {
       expect(copy.id).not.toBe(source.id);
       expect(copy.itineraryId).toBe(itinerary.id);
+      expect(copy.placeId).toBe(source.placeId);
     }
-    expect(cBath.ideas.map((i: Json) => [i.title, i.note, i.link, i.bookAhead, i.position])).toEqual([
-      ["Roman Baths", "Go early.", "https://www.romanbaths.co.uk", true, 0],
-      ["Royal Crescent", "", null, false, 1],
+    expect(cBath.ideas).toEqual(bath.ideas);
+    expect(itinerary.summary.bookAhead).toEqual([
+      expect.objectContaining({ stopId: cBath.id, placeId: bath.placeId, ideaId: bath.ideas[0].id, title: "Roman Baths" }),
     ]);
-    const sourceIdeaIds = new Set(bath.ideas.map((i: Json) => i.id));
-    for (const idea of cBath.ideas) expect(sourceIdeaIds.has(idea.id)).toBe(false);
-    expect(itinerary.summary.bookAhead).toEqual([expect.objectContaining({ stopId: cBath.id, title: "Roman Baths" })]);
 
-    // Dates and the summary are derived for the copy like for any stop.
+    // Dates and the summary are derived for the new stops like for any stop.
     expect(itinerary.stops.map((s: Json) => s.arrivalDate)).toEqual(["2027-07-01", "2027-07-03", "2027-07-05"]);
     expect(itinerary.summary.totalNights).toBe(6);
     expect(itinerary.violations.filter((v: Json) => v.severity === "error")).toEqual([]);
 
-    // The legs come from the leg service, for the copied coordinates.
+    // The legs come from the leg service, for the places' coordinates.
     const points = [GHENT, BATH, EDINBURGH, YORK, GHENT].map((p) => ({ lat: p.lat, lon: p.lon }));
     expect(t.legs.calls.at(-1)!.points).toEqual(points);
     const expected = points.slice(1).map((to, i) => t.legs.route(points[i]!, to, "driving")!);
@@ -132,20 +133,25 @@ describe("create_itinerary with copyFromStopId", () => {
     expect([await snapshot(a.id), await snapshot(b.id)]).toEqual(before);
   });
 
-  it("mixes copies with new places, and adds given ideas after the copied ones", async () => {
+  it("mixes stops of other itineraries with new places; ideas given go to the shared place", async () => {
     const { tripId, a } = await twoSources();
-    const { itinerary } = await call("create_itinerary", {
+    const { itinerary, notices } = await call("create_itinerary", {
       tripId,
-      name: "Bath and Edinburgh",
+      name: "Bath and London",
       theme: "",
       stops: [
-        { copyFromStopId: a.stops[0].id, ideas: [{ title: "Thermae Spa", bookAhead: true }] },
-        { placeName: "Edinburgh", nights: 4, reason: "New." },
+        { copyFromStopId: a.stops[0].id, ideas: [{ title: "Thermae Spa", bookAhead: true }, { title: "roman baths ", link: "https://www.romanbaths.co.uk" }] },
+        { placeName: "London", nights: 4, description: "New." },
       ],
     });
-    expect(itinerary.stops.map((s: Json) => s.placeName)).toEqual(["Bath", "Edinburgh"]);
-    expect(itinerary.stops[0].ideas.map((i: Json) => i.title)).toEqual(["Roman Baths", "Royal Crescent", "Thermae Spa"]);
-    expect(itinerary.stops[1]).toMatchObject({ lat: 55.95325, nights: 4 });
+    expect(notices).toBeUndefined();
+    expect(itinerary.stops.map((s: Json) => [s.placeName, s.description])).toEqual([["Bath", "Georgian city."], ["London", "New."]]);
+    // The same title and link is the same idea: not added twice.
+    const titles = ["Roman Baths", "Royal Crescent", "Thermae Spa"];
+    expect(itinerary.stops[0].ideas.map((i: Json) => i.title)).toEqual(titles);
+    // Shared: the source itinerary's Bath shows the new idea too.
+    expect((await call("get_itinerary", { itineraryId: a.id })).stops[0].ideas.map((i: Json) => i.title)).toEqual(titles);
+    expect(itinerary.stops[1]).toMatchObject({ lat: 51.50735, nights: 4 });
   });
 
   it("is one change, and undo removes the new itinerary and leaves the sources", async () => {
@@ -172,9 +178,9 @@ describe("create_itinerary with copyFromStopId", () => {
     const bathId = a.stops[0].id;
 
     const both = await fail("create_itinerary", { ...base, stops: [{ copyFromStopId: bathId }, { ...YORK, copyFromStopId: bathId, nights: 1 }] }, "invalid_input");
-    expect(both.message).toMatch(/^Stop 2 has both placeName and copyFromStopId/);
-    const neither = await fail("create_itinerary", { ...base, stops: [{ nights: 2, reason: "?" }] }, "invalid_input");
-    expect(neither.message).toMatch(/^Stop 1 has neither placeName nor copyFromStopId/);
+    expect(both.message).toMatch(/^Stop 2 needs exactly one of placeId .*, placeName .* or copyFromStopId/);
+    const neither = await fail("create_itinerary", { ...base, stops: [{ nights: 2, description: "?" }] }, "invalid_input");
+    expect(neither.message).toMatch(/^Stop 1 needs exactly one of placeId/);
     const noNights = await fail("create_itinerary", { ...base, stops: [{ ...YORK }] }, "invalid_input");
     expect(noNights.message).toMatch(/Stop 1 \(York\) needs nights/);
     const coords = await fail("create_itinerary", { ...base, stops: [{ copyFromStopId: bathId, lat: 51, lon: -2 }] }, "invalid_input");
@@ -193,7 +199,7 @@ describe("create_itinerary with copyFromStopId", () => {
     expect((await call("get_trip", { tripId })).itineraries).toHaveLength(2);
   });
 
-  it("keeps the input schema a plain object, with both ways to give a stop optional", () => {
+  it("keeps the input schema a plain object, with all three ways to give a stop's place optional", () => {
     for (const name of ["create_itinerary", "add_stop"]) {
       const schema = zodToJsonSchema(TOOLS.find((tool) => tool.name === name)!.input, { $refStrategy: "none" }) as Json;
       expect(schema.type).toBe("object");
@@ -202,19 +208,21 @@ describe("create_itinerary with copyFromStopId", () => {
       expect(stop.type).toBe("object");
       expect(stop.properties.copyFromStopId).toMatchObject({ type: "string", description: expect.stringMatching(/new id/) });
       expect(stop.properties.placeName.type).toBe("string");
-      expect(stop.required ?? []).not.toContain("placeName");
-      expect(stop.required ?? []).not.toContain("nights");
+      expect(stop.properties.placeId.type).toBe("string");
+      expect(stop.properties.description.type).toBe("string");
+      expect(stop.properties).not.toHaveProperty("reason");
+      for (const key of ["placeId", "placeName", "copyFromStopId", "nights"]) expect(stop.required ?? []).not.toContain(key);
     }
   });
 });
 
 describe("add_stop with copyFromStopId", () => {
-  it("adds a copy at a position, with new ids, and undo takes it away again", async () => {
+  it("adds a stop at the source's place at a position, with a new id, and undo takes it away again", async () => {
     const { tripId, a, b } = await twoSources();
     const before = await snapshot(a.id);
     const added = await call("add_stop", { itineraryId: b.id, copyFromStopId: a.stops[0].id, nights: 1, position: 0 });
     const [copy, edinburgh] = added.itinerary.stops;
-    expect(copy).toMatchObject({ placeName: "Bath", lat: BATH.lat, nights: 1, reason: "Georgian city.", position: 0 });
+    expect(copy).toMatchObject({ placeName: "Bath", placeId: a.stops[0].placeId, lat: BATH.lat, nights: 1, description: "Georgian city.", position: 0 });
     expect(copy.id).not.toBe(a.stops[0].id);
     expect(copy.ideas.map((i: Json) => i.title)).toEqual(["Roman Baths", "Royal Crescent"]);
     expect(edinburgh.id).toBe(b.stops[0].id);
@@ -227,19 +235,22 @@ describe("add_stop with copyFromStopId", () => {
     expect(await snapshot(a.id)).toEqual(before);
   });
 
-  it("copies a stop within the same itinerary too, and refuses the same mistakes", async () => {
+  it("adds the same place again in the same itinerary too, and refuses the same mistakes", async () => {
     const { a } = await twoSources();
-    const again = await call("add_stop", { itineraryId: a.id, copyFromStopId: a.stops[0].id, reason: "Back to Bath." });
-    expect(again.itinerary.stops.map((s: Json) => [s.placeName, s.nights, s.reason])).toEqual([
+    const again = await call("add_stop", { itineraryId: a.id, copyFromStopId: a.stops[0].id, description: "Back to Bath." });
+    expect(again.itinerary.stops.map((s: Json) => [s.placeName, s.nights, s.description])).toEqual([
       ["Bath", 2, "Georgian city."],
       ["York", 3, "Minster and walls."],
-      ["Bath", 2, "Back to Bath."],
+      ["Bath", 2, "Georgian city."],
     ]);
+    expect(again.notices).toEqual([expect.stringMatching(/its description was kept/)]);
+    // A place twice in a route lists its book-ahead ideas once.
+    expect(again.itinerary.summary.bookAhead).toHaveLength(1);
 
     const both = await fail("add_stop", { itineraryId: a.id, ...YORK, nights: 1, copyFromStopId: a.stops[0].id }, "invalid_input");
-    expect(both.message).toMatch(/^The stop has both placeName and copyFromStopId/);
+    expect(both.message).toMatch(/^The stop needs exactly one of placeId/);
     const neither = await fail("add_stop", { itineraryId: a.id, nights: 1 }, "invalid_input");
-    expect(neither.message).toMatch(/^The stop has neither placeName nor copyFromStopId/);
+    expect(neither.message).toMatch(/^The stop needs exactly one of placeId/);
     await fail("add_stop", { itineraryId: a.id, placeName: "York" }, "invalid_input");
     await fail("add_stop", { itineraryId: a.id, copyFromStopId: "nope" }, "not_found");
     const other = await twoSources();
