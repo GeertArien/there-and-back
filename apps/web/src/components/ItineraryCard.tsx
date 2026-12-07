@@ -17,10 +17,14 @@ import { cn } from "@/lib/utils";
 import { placeViolations, violationText } from "@/lib/violations";
 
 export interface ItineraryCardLinks {
+  /** The itinerary's own page, where its stops are changed by hand. */
+  itinerary: string;
   stop: (stopId: string) => string;
   bookAhead: string;
   /** Router state for the links, so the page they open can come back here. */
   state?: unknown;
+  /** The same, for "Edit stops": also opens the page ready to edit. */
+  editState?: unknown;
 }
 
 export interface ItineraryCardActions {
@@ -31,7 +35,7 @@ export interface ItineraryCardActions {
 }
 
 /**
- * One itinerary on the Compare page: what it is, where it sleeps and for how
+ * One itinerary on the Options page: what it is, where it sleeps and for how
  * long, what the driving adds up to, and what is wrong with it, said in plain
  * sentences next to the stop or leg it concerns. A small still map shows the
  * shape of the route. One itinerary per trip can be chosen.
@@ -82,8 +86,15 @@ export function ItineraryCard({
               Chosen
             </p>
           ) : null}
-          <h3 id={titleId} className="font-display text-xl leading-snug break-words">
-            {itinerary.name}
+          <h3 id={titleId} className="font-display text-xl leading-snug wrap-anywhere">
+            {links ? (
+              // The name opens the itinerary's page, like a stop's name opens the stop's.
+              <Link to={links.itinerary} state={links.state} className="rounded-sm underline decoration-border decoration-1 underline-offset-[5px] outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                {itinerary.name}
+              </Link>
+            ) : (
+              itinerary.name
+            )}
           </h3>
           {itinerary.theme ? <p className="text-[15px] leading-relaxed text-muted-foreground">{itinerary.theme}</p> : null}
           <p className="text-xs text-muted-foreground">{itinerary.createdBy === "ai" ? "By the AI" : "By a person"}</p>
@@ -129,7 +140,7 @@ export function ItineraryCard({
                     {stop.placeName}
                   </Link>
                 ) : (
-                  <span className="min-w-0 font-medium break-words">{stop.placeName}</span>
+                  <span className="min-w-0 font-medium wrap-anywhere">{stop.placeName}</span>
                 )}
                 <span className="shrink-0 text-sm text-muted-foreground">{nights(stop.nights)}</span>
               </div>
@@ -170,10 +181,19 @@ export function ItineraryCard({
 
       <Sentences violations={placed.general.filter((v) => !(v.code === "no_stops" && stops.length === 0))} />
 
-      {links && summary.bookAhead.length > 0 ? (
-        <Link to={links.bookAhead} state={links.state} className="-my-2 flex min-h-11 items-center self-start text-[15px] underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">
-          To book ahead
-        </Link>
+      {links ? (
+        // Two quiet ways on: the card stays a summary; changing the stops by
+        // hand happens on the itinerary's own page.
+        <nav aria-label={`More of ${itinerary.name}`} className="-my-2 flex flex-wrap gap-x-6">
+          <Link to={links.itinerary} state={links.editState ?? links.state} className={cn(TEXT_LINK, CARD_LINK)}>
+            Edit stops
+          </Link>
+          {summary.bookAhead.length > 0 ? (
+            <Link to={links.bookAhead} state={links.state} className={cn(TEXT_LINK, CARD_LINK)}>
+              To book ahead
+            </Link>
+          ) : null}
+        </nav>
       ) : null}
 
       <footer className="flex items-center justify-between gap-3 border-t pt-4">
@@ -198,7 +218,7 @@ function RouteEnd({ label, date, children }: { label: string; date: string | nul
   return (
     <li className="flex flex-col gap-1 py-2.5 text-muted-foreground">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 break-words">{label}</span>
+        <span className="min-w-0 wrap-anywhere">{label}</span>
         {date ? <span className="shrink-0 text-sm">{shortDate(date)}</span> : null}
       </div>
       {children}
@@ -208,9 +228,12 @@ function RouteEnd({ label, date, children }: { label: string; date: string | nul
 
 /** A stop's name that opens its detail: plain text with a quiet underline. */
 export const TEXT_LINK =
-  "min-w-0 rounded-sm font-medium break-words underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "min-w-0 rounded-sm font-medium wrap-anywhere underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Violations as plain sentences; errors in the quiet attention colour. Mix shows them the same way. */
+/** The card's quiet links under its totals: plain weight, a full touch target. */
+const CARD_LINK = "flex min-h-11 items-center text-[15px] font-normal";
+
+/** Violations as plain sentences; errors in the quiet attention colour. The itinerary's page shows them the same way. */
 export function Sentences({ violations }: { violations: Violation[] | undefined }) {
   if (!violations || violations.length === 0) return null;
   return (
@@ -218,7 +241,7 @@ export function Sentences({ violations }: { violations: Violation[] | undefined 
       {violations.map((v, i) => (
         <li
           key={`${v.code}-${i}`}
-          className={cn("text-sm leading-snug", v.severity === "error" ? "text-attention" : "text-muted-foreground")}
+          className={cn("text-sm leading-snug wrap-anywhere", v.severity === "error" ? "text-attention" : "text-muted-foreground")}
         >
           {violationText(v)}
         </li>

@@ -7,17 +7,18 @@ import { LoadState } from "@/components/LoadState";
 import { PromptDialog } from "@/components/PromptDialog";
 import { chooseMutation, copyMutation, deleteMutation, itinerariesQuery, renameMutation } from "@/lib/queries/itineraries";
 import { tripQuery } from "@/lib/queries/trips";
-import { bookAheadPath, stopPath, type FromState } from "@/lib/stop-paths";
+import { bookAheadPath, itineraryPath, stopPath, type FromState, type ItineraryLinkState } from "@/lib/stop-paths";
 import type { ItineraryView } from "@/lib/types";
 
 type Dialog = { kind: "copy" | "rename" | "delete"; itinerary: ItineraryView } | null;
 
 /**
- * Compare: the trip's itineraries side by side (one above the other on a
- * phone), each with its stops, totals, violations and a small map. One can be
- * chosen; each can be copied, renamed or deleted.
+ * Options (it was called Compare): the trip's itineraries one above the
+ * other, each as a read-only summary with its stops, totals, violations and a
+ * small map. One can be chosen; each can be copied, renamed or deleted, and
+ * opened on its own page, where its stops are changed by hand.
  */
-export function CompareSection() {
+export function OptionsSection() {
   const { tripId = "" } = useParams();
   const location = useLocation();
   const trip = useQuery(tripQuery(tripId));
@@ -51,10 +52,10 @@ export function CompareSection() {
   };
 
   return (
-    <section aria-labelledby="compare-heading" className="flex flex-col gap-6">
+    <section aria-labelledby="options-heading" className="flex flex-col gap-6">
       {/* The segmented control above already says where we are. */}
-      <h2 id="compare-heading" className="sr-only">
-        Compare
+      <h2 id="options-heading" className="sr-only">
+        Options
       </h2>
 
       {list.length === 0 ? (
@@ -71,9 +72,11 @@ export function CompareSection() {
               transportMode={trip.data.transportMode}
               busy={busy.has(it.id) || choosing}
               links={{
+                itinerary: itineraryPath(tripId, it.id),
                 stop: (stopId) => stopPath(tripId, stopId),
                 bookAhead: bookAheadPath(tripId, it.id),
                 state: { from: location.pathname } satisfies FromState,
+                editState: { from: location.pathname, edit: true } satisfies ItineraryLinkState,
               }}
               actions={{
                 onChoose: (chosen) => choose.mutate({ tripId, itineraryId: it.id, chosen }),

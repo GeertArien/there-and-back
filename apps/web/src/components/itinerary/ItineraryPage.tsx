@@ -1,0 +1,268 @@
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { MutationObserver, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check, Pencil, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { LazyRouteMap } from "@/components/LazyRouteMap";
+import { PromptDialog } from "@/components/PromptDialog";
+import { AddStopSheet } from "@/components/stop/AddStopSheet";
+import { EditStopSheet } from "@/components/stop/EditStopSheet";
+import { NightsBatcher } from "@/lib/nights-batcher";
+import { chooseMutation, copyMutation, deleteMutation, renameMutation } from "@/lib/queries/itineraries";
+import { moveStopMutation, removeStopMutation, stopNightsMutation } from "@/lib/queries/stops";
+import { orderOf, sameOrder, shownOrder, stopsById, type Order, type StopMove } from "@/lib/reorder";
+import { routeShape } from "@/lib/route-shape";
+import { bookAheadPath, itineraryPath, legPath, stopPath, type ItineraryLinkState } from "@/lib/stop-paths";
+import type { ItineraryView, StopView, TripDetail } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { tripPath } from "@/lib/views";
+import { placeViolations } from "@/lib/violations";
+import { ItineraryHeader } from "./ItineraryHeader";
+import { ItineraryTotals } from "./ItineraryTotals";
+import { StopList } from "./StopList";
+
+type Dialog =
+  | { kind: "edit-stop" | "remove-stop"; stopId: string }
+  | { kind: "add-stop" | "copy" | "rename" | "delete" }
+  | null;
+
+/**
+ * One itinerary on its own page: the place where it is changed by hand.
+ * It reads as an itinerary first (stops, nights, dates, legs, totals, what
+ * is wrong); "Edit" turns the same list into the editing one: handles to
+ * drag, a stepper for the nights, a menu per stop (move up or down, edit,
+ * remove) and "Add a stop". Whether it is editing is kept in the page's
+ * history entry, so going back to it or reloading keeps it.
+ *
+ * The order shown is the server's, except while a stop is dragged (see
+ * StopList) and while a move is on its way: then the order it was dropped
+ * in, laid over the latest data. When the move is answered and refetched,
+ * or fails, the server's order shows again; that is the rollback.
+ */
+export function ItineraryPage({
+  tripId,
+  trip,
+  itinerary,
+  itineraries,
+}: {
+  tripId: string;
+  trip: TripDetail;
+  itinerary: ItineraryView;
+  itineraries: ItineraryView[];
+}) {
+  const client = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const stopsHeading = useId();
+  const state = (location.state ?? {}) as ItineraryLinkState;
+  const editing = state.edit === true;
+  const setEditing = (edit: boolean) =>
+    void navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...state, edit } });
+  // Pages opened from here come back here, under this itinerary's name.
+  const linkState = { from: location.pathname, label: itinerary.name };
+
+  const choose = useMutation(chooseMutation);
+  const copy = useMutation(copyMutation);
+  const rename = useMutation(renameMutation);
+  const remove = useMutation(deleteMutation);
+  const move = useMutation(moveStopMutation);
+  const removeStop = useMutation(removeStopMutation);
+  const busy = [choose, copy, rename, remove].some((m) => m.isPending);
+
+  // Nights: taps counted here, sent once they pause.
+  const [batcher] = useState(
+    () =>
+      new NightsBatcher({
+        send: (stopId, nights, placeName) =>
+          new MutationObserver(client, stopNightsMutation).mutate({ tripId, stopId, placeName, nights }),
+      }),
+  );
+  useSyncExternalStore(batcher.subscribe, batcher.getVersion);
+  useEffect(() => () => batcher.dispose(), [batcher]);
+  const nightsOf = (stop: StopView) => ({ value: batcher.value(stop.id, stop.nights), pending: batcher.busy(stop.id) });
+
+  // The order shown, and the moves on their way.
+  const [pending, setPending] = useState<Order | null>(null);
+  const inFlight = useRef(0);
+  const server = useMemo(() => orderOf(itinerary), [itinerary]);
+  const byId = useMemo(() => stopsById(itinerary.stops), [itinerary]);
+  const order = shownOrder(server, pending, null);
+  const stops = order.map((id) => byId.get(id)).filter((s): s is StopView => s !== undefined);
+  const placed = useMemo(() => placeViolations(itinerary), [itinerary]);
+  const current = sameOrder(order, server);
+  const shape = useMemo(() => routeShape(itinerary, trip.origin), [itinerary, trip.origin]);
+
+  /** Shows the move at once, sends it, and lets the server's answer replace it. */
+  const commit = (m: StopMove, local: Order) => {
+    const stop = byId.get(m.stopId);
+    if (!stop) return;
+    setPending(local);
+    inFlight.current += 1;
+    move
+      .mutateAsync({ tripId, stopId: m.stopId, placeName: stop.placeName, position: m.position })
+      .catch(() => {
+        // The error is a toast; the server's order comes back below.
+      })
+      .finally(() => {
+        inFlight.current -= 1;
+        if (inFlight.current === 0) setPending(null);
+      });
+  };
+
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [open, setOpen] = useState(false);
+  const show = (d: NonNullable<Dialog>) => {
+    setDialog(d);
+    setOpen(true);
+  };
+  const close = (next: boolean) => {
+    if (!next) setOpen(false);
+  };
+  const dialogStop = dialog && "stopId" in dialog ? (byId.get(dialog.stopId) ?? null) : null;
+
+  const nightsShown = stops.reduce((sum, s) => sum + nightsOf(s).value, 0);
+  const hasOrigin = Boolean(trip.origin && trip.origin.lat !== null && trip.origin.lon !== null);
+  const mapLabel = `Map of the route: ${[
+    ...(hasOrigin && trip.origin ? [trip.origin.name] : []),
+    ...itinerary.stops.map((s) => s.placeName),
+    ...(hasOrigin && trip.origin ? [trip.origin.name] : []),
+  ].join(", ")}.`;
+
+  return (
+    <article aria-label={itinerary.name} className="flex flex-col gap-7">
+      <ItineraryHeader
+        itinerary={itinerary}
+        busy={busy}
+        bookAheadHref={bookAheadPath(tripId, itinerary.id)}
+        linkState={linkState}
+        actions={{
+          onChoose: (chosen) => choose.mutate({ tripId, itineraryId: itinerary.id, chosen }),
+          onCopy: () => show({ kind: "copy" }),
+          onRename: () => show({ kind: "rename" }),
+          onDelete: () => show({ kind: "delete" }),
+        }}
+      />
+
+      <LazyRouteMap shape={shape} label={mapLabel} className="h-60 w-full" />
+
+      <section aria-labelledby={stopsHeading} className="flex flex-col gap-1">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3",
+            // While editing, Done stays in reach on a long list: the bar sticks under the trip's header.
+            editing && "sticky top-(--trip-header-height) z-20 -mx-5 border-b bg-background/95 px-5 backdrop-blur supports-[backdrop-filter]:bg-background/85",
+          )}
+        >
+          <h3 id={stopsHeading} className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+            Stops
+          </h3>
+          {editing ? (
+            <Button variant="ghost" className="-mr-3 text-tint hover:text-tint" onClick={() => setEditing(false)}>
+              <Check /> Done
+            </Button>
+          ) : (
+            <Button variant="ghost" className="-mr-3 text-muted-foreground" onClick={() => setEditing(true)}>
+              <Pencil /> Edit stops
+            </Button>
+          )}
+        </div>
+
+        <StopList
+          itineraryName={itinerary.name}
+          stops={stops}
+          itineraries={itineraries}
+          origin={trip.origin}
+          startDate={trip.startDate}
+          transportMode={trip.transportMode}
+          editing={editing}
+          violations={current ? placed : null}
+          nightsOf={nightsOf}
+          stopHref={(stopId) => stopPath(tripId, stopId)}
+          legHref={(from, to) => {
+            // Only this itinerary's own legs, as the server has them: not while a move is on its way.
+            const leg = current ? itinerary.summary.legs.find((l) => l.fromStopId === from && l.toStopId === to) : undefined;
+            return leg ? legPath(tripId, itinerary.id, leg.index) : undefined;
+          }}
+          linkState={linkState}
+          onStep={(stop, delta) => batcher.step(stop.id, stop.nights, delta, stop.placeName)}
+          onMove={commit}
+          onEdit={(stop) => show({ kind: "edit-stop", stopId: stop.id })}
+          onRemove={(stop) => show({ kind: "remove-stop", stopId: stop.id })}
+        />
+
+        {editing ? (
+          <Button variant="ghost" className="mt-1 -ml-3 self-start text-muted-foreground" onClick={() => show({ kind: "add-stop" })}>
+            <Plus /> Add a stop
+          </Button>
+        ) : null}
+      </section>
+
+      <ItineraryTotals
+        summary={itinerary.summary}
+        nightsShown={nightsShown}
+        totalNights={trip.totalNights}
+        transportMode={trip.transportMode}
+        stopCount={stops.length}
+        violations={placed.general}
+      />
+
+      <EditStopSheet open={open && dialog?.kind === "edit-stop"} onOpenChange={close} tripId={tripId} stop={dialogStop} />
+      <AddStopSheet open={open && dialog?.kind === "add-stop"} onOpenChange={close} tripId={tripId} itinerary={itinerary} />
+      <ConfirmDialog
+        open={open && dialog?.kind === "remove-stop"}
+        onOpenChange={close}
+        title={dialogStop ? `Remove ${dialogStop.placeName}?` : "Remove?"}
+        description="Its ideas go with it. You can undo this right after."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={() => dialogStop && removeStop.mutate({ tripId, stopId: dialogStop.id, placeName: dialogStop.placeName })}
+      />
+      <PromptDialog
+        open={open && dialog?.kind === "copy"}
+        onOpenChange={close}
+        title="Copy itinerary"
+        description="The copy has the same stops and ideas, so you can change it and keep the original. It opens here."
+        label="Name of the copy"
+        initial={`${itinerary.name} (copy)`}
+        submitLabel="Copy"
+        onSubmit={(name) =>
+          copy.mutate(
+            { tripId, itineraryId: itinerary.id, name },
+            {
+              onSuccess: (result) =>
+                void navigate(itineraryPath(tripId, result.itinerary.id), {
+                  state: { from: tripPath(tripId, "route", "options"), edit: editing } satisfies ItineraryLinkState,
+                }),
+            },
+          )
+        }
+      />
+      <PromptDialog
+        open={open && dialog?.kind === "rename"}
+        onOpenChange={close}
+        title="Rename itinerary"
+        label="Name"
+        initial={itinerary.name}
+        submitLabel="Rename"
+        onSubmit={(name) => {
+          if (name !== itinerary.name) rename.mutate({ tripId, itineraryId: itinerary.id, name });
+        }}
+      />
+      <ConfirmDialog
+        open={open && dialog?.kind === "delete"}
+        onOpenChange={close}
+        title={`Delete "${itinerary.name}"?`}
+        description="Its stops and ideas go with it. You can undo this right after."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => {
+          // To Options at once: this page is about to have nothing to show. The
+          // notice with Undo comes from the mutation, which outlives the page.
+          remove.mutate({ tripId, itineraryId: itinerary.id, name: itinerary.name });
+          void navigate(tripPath(tripId, "route", "options"), { replace: true });
+        }}
+      />
+    </article>
+  );
+}

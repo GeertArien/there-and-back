@@ -76,9 +76,14 @@ describe("place lookups", () => {
 });
 
 describe("the back link", () => {
-  it("goes where the page was opened from, else to Compare", () => {
-    expect(backTarget("t1", { from: "/trips/t1/route/mix?hide=i2" })).toEqual({ to: "/trips/t1/route/mix?hide=i2", label: "Mix" });
+  it("goes where the page was opened from, else to Options", () => {
+    expect(backTarget("t1", { from: "/trips/t1/route/options" })).toEqual({ to: "/trips/t1/route/options", label: "Options" });
+    expect(backTarget("t1", { from: "/trips/t1/route/itineraries/i1", label: "Slow South" })).toEqual({
+      to: "/trips/t1/route/itineraries/i1",
+      label: "Slow South",
+    });
+    expect(backTarget("t1", { from: "/trips/t1/route/itineraries/i1" }).label).toBe("Itinerary");
     expect(backTarget("t1", { from: "/trips/t1/route/stops/s1" }).label).toBe("Back");
-    expect(backTarget("t1", null)).toEqual({ to: "/trips/t1/route/compare", label: "Compare" });
+    expect(backTarget("t1", null)).toEqual({ to: "/trips/t1/route/options", label: "Options" });
   });
 });

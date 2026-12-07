@@ -67,3 +67,18 @@ export function routeShape(
   }
   return { markers, lines, bounds: [[south, west], [north, east]] };
 }
+
+/** One leg on its own: its two ends as markers (the origin hollow) and its line; null when there is no such leg. */
+export function legShape(
+  itinerary: Pick<ItineraryView, "stops" | "summary">,
+  origin: OriginPoint | null,
+  legIndex: number,
+): RouteShape | null {
+  const leg = itinerary.summary.legs[legIndex];
+  if (!leg) return null;
+  const ends = new Set([leg.fromStopId, leg.toStopId]);
+  return routeShape(
+    { stops: itinerary.stops.filter((s) => ends.has(s.id)), summary: { ...itinerary.summary, legs: [leg] } },
+    ends.has(null) ? origin : null,
+  );
+}

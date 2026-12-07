@@ -20,7 +20,7 @@ function render(it: ItineraryView, origin: typeof antwerp | null = antwerp) {
   return { html, text };
 }
 
-describe("the itinerary card on Compare", () => {
+describe("the itinerary card on Options", () => {
   it("shows the name, theme, who made it, the stops with nights and dates, from and back to the origin", () => {
     const { text } = render(itinerary());
     expect(text).toContain("Slow South");
