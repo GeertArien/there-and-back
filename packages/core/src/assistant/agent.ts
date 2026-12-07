@@ -38,6 +38,12 @@ export interface AssistantOptions {
   /** Per turn; defaults to the provider's own setting. */
   maxTokens?: number;
   maxToolResultChars?: number;
+  /**
+   * Who the assistant acts as: `ASSISTANT_ACTOR` by default. In sign-in mode
+   * the server passes the same label with the signed-in user's id, so the
+   * assistant sees and changes only that person's trips (decision 51).
+   */
+  actor?: Actor;
 }
 
 export interface AssistantRun {
@@ -60,7 +66,7 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
   const specs = toolSpecs(tools);
   const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
   const maxChars = options.maxToolResultChars ?? DEFAULT_MAX_TOOL_RESULT_CHARS;
-  const ctx = { services: options.services, actor: ASSISTANT_ACTOR };
+  const ctx = { services: options.services, actor: options.actor ?? ASSISTANT_ACTOR };
   const messages: AgentMessage[] = [...run.history];
   const aborted = () => run.signal?.aborted === true;
 

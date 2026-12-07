@@ -35,6 +35,11 @@ export class PrismaTripRepository implements TripRepository {
     return rows.map(toRecord);
   }
 
+  async listForUser(userId: string): Promise<TripRecord[]> {
+    const rows = await this.db.trip.findMany({ where: { members: { some: { userId } } }, orderBy: { createdAt: "desc" } });
+    return rows.map(toRecord);
+  }
+
   async findById(id: string): Promise<TripRecord | null> {
     const row = await this.db.trip.findUnique({ where: { id } });
     return row ? toRecord(row) : null;

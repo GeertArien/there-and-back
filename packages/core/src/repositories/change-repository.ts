@@ -9,6 +9,7 @@ function toRecord(row: Change): ChangeRecord {
     tripId: row.tripId,
     actorKind: row.actorKind as CreatedBy,
     actorLabel: row.actorLabel,
+    actorUserId: row.actorUserId,
     action: row.action,
     summary: row.summary,
     before: row.before,
@@ -27,6 +28,7 @@ export class PrismaChangeRepository implements ChangeRepository {
         trip: { connect: { id: data.tripId } },
         actorKind: data.actorKind,
         actorLabel: data.actorLabel,
+        actorUserId: data.actorUserId ?? null,
         action: data.action,
         summary: data.summary,
         before: data.before as Prisma.InputJsonValue,
@@ -54,8 +56,11 @@ export class PrismaChangeRepository implements ChangeRepository {
     return rows.map(toRecord);
   }
 
-  async newestLive(tripId: string): Promise<ChangeRecord | null> {
-    const row = await this.db.change.findFirst({ where: { tripId, undoneAt: null }, orderBy: { seq: "desc" } });
+  async newestLive(tripId: string, skipActions: readonly string[] = []): Promise<ChangeRecord | null> {
+    const row = await this.db.change.findFirst({
+      where: { tripId, undoneAt: null, ...(skipActions.length ? { action: { notIn: [...skipActions] } } : {}) },
+      orderBy: { seq: "desc" },
+    });
     return row ? toRecord(row) : null;
   }
 
@@ -78,7 +83,7 @@ export class PrismaChangeRepository implements ChangeRepository {
       },
       orderBy: { seq: "asc" },
       // The snapshots stay in the database: the feed only needs these.
-      select: { id: true, seq: true, actorKind: true, actorLabel: true, summary: true, undoneAt: true },
+      select: { id: true, seq: true, actorKind: true, actorLabel: true, actorUserId: true, summary: true, undoneAt: true },
     });
     return {
       maxSeq,

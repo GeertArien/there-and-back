@@ -172,6 +172,7 @@ export interface ChangeRecord {
   tripId: string;
   actorKind: CreatedBy;
   actorLabel: string;
+  actorUserId: string | null;
   action: string;
   summary: string;
   before: unknown;
@@ -184,6 +185,8 @@ export interface NewChange {
   tripId: string;
   actorKind: CreatedBy;
   actorLabel: string;
+  /** The signed-in user behind the change; absent in single-user mode. */
+  actorUserId?: string | null;
   action: string;
   summary: string;
   before: unknown;
@@ -193,6 +196,8 @@ export interface NewChange {
 export interface TripRepository {
   /** Newest first. */
   list(): Promise<TripRecord[]>;
+  /** The trips this user is a member of (any role), newest first. */
+  listForUser(userId: string): Promise<TripRecord[]>;
   findById(id: string): Promise<TripRecord | null>;
   create(fields: TripFields): Promise<TripRecord>;
   update(id: string, fields: Partial<TripFields>): Promise<TripRecord>;
@@ -271,6 +276,7 @@ export interface ChangeMark {
   seq: number;
   actorKind: CreatedBy;
   actorLabel: string;
+  actorUserId: string | null;
   summary: string;
   undoneAt: Date | null;
 }
@@ -292,8 +298,8 @@ export interface ChangeRepository {
   listByTrip(tripId: string, limit: number): Promise<ChangeRecord[]>;
   /** Changes of the trip that are not undone, newer than `afterSeq`, oldest first. */
   listLiveAfter(tripId: string, afterSeq: number): Promise<ChangeRecord[]>;
-  /** The newest change of the trip that is not undone. */
-  newestLive(tripId: string): Promise<ChangeRecord | null>;
+  /** The newest change of the trip that is not undone, leaving out these actions. */
+  newestLive(tripId: string, skipActions?: readonly string[]): Promise<ChangeRecord | null>;
   markUndone(id: string, at: Date): Promise<void>;
   /**
    * Cheap enough to poll: how far the trip's log has got, and with `since`
@@ -303,11 +309,112 @@ export interface ChangeRepository {
   activity(tripId: string, since?: { seq: number; undoneAt: Date | null }): Promise<ChangeActivityRecord>;
 }
 
+// --- Users, sharing, sign-in (decision 51) -----------------------------------
+
+export type TripRole = "owner" | "member";
+
+export interface UserRecord {
+  id: string;
+  issuer: string;
+  subject: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  isAdmin: boolean;
+  createdAt: Date;
+  lastSeenAt: Date;
+}
+
+export interface NewUser {
+  issuer: string;
+  subject: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  isAdmin: boolean;
+}
+
+export interface UserRepository {
+  findById(id: string): Promise<UserRecord | null>;
+  findBySubject(issuer: string, subject: string): Promise<UserRecord | null>;
+  findByUsername(username: string): Promise<UserRecord | null>;
+  /** By username. */
+  list(): Promise<UserRecord[]>;
+  count(): Promise<number>;
+  create(data: NewUser): Promise<UserRecord>;
+  update(id: string, data: Partial<Omit<NewUser, "issuer" | "subject">> & { lastSeenAt?: Date }): Promise<UserRecord>;
+}
+
+/** One user's place in one trip, with the few user fields a member list shows. */
+export interface MemberRecord {
+  tripId: string;
+  userId: string;
+  role: TripRole;
+  createdAt: Date;
+  username: string;
+  displayName: string;
+}
+
+/** What a trip-scoped id points at: the kinds of id a tool can be given. */
+export type TripRefKind = "trip" | "itinerary" | "stop" | "place" | "idea" | "comment" | "change";
+
+export interface MemberRepository {
+  /** The owner first, then by when they joined. */
+  listByTrip(tripId: string): Promise<MemberRecord[]>;
+  /** The members of several trips at once (owner first per trip). */
+  listByTrips(tripIds: string[]): Promise<MemberRecord[]>;
+  find(tripId: string, userId: string): Promise<MemberRecord | null>;
+  add(tripId: string, userId: string, role: TripRole): Promise<void>;
+  remove(tripId: string, userId: string): Promise<void>;
+  /** Makes this user the owner of every trip without an owner; the trips' ids. */
+  adoptOwnerless(userId: string): Promise<string[]>;
+  /** The trip an id of this kind belongs to; null when there is no such row. */
+  tripOf(kind: TripRefKind, id: string): Promise<string | null>;
+}
+
+export interface SessionRecord {
+  id: string;
+  userId: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface AccessTokenRecord {
+  id: string;
+  userId: string;
+  name: string;
+  createdAt: Date;
+  lastUsedAt: Date | null;
+}
+
+export interface SessionRepository {
+  /** `id` is the hash of the cookie value, never the value itself. */
+  create(data: { id: string; userId: string; expiresAt: Date }): Promise<SessionRecord>;
+  find(id: string): Promise<SessionRecord | null>;
+  extend(id: string, expiresAt: Date): Promise<void>;
+  delete(id: string): Promise<void>;
+  deleteExpired(now: Date): Promise<number>;
+}
+
+export interface AccessTokenRepository {
+  create(data: { userId: string; name: string; tokenHash: string }): Promise<AccessTokenRecord>;
+  /** Newest first. */
+  listByUser(userId: string): Promise<AccessTokenRecord[]>;
+  findByHash(tokenHash: string): Promise<AccessTokenRecord | null>;
+  touch(id: string, at: Date): Promise<void>;
+  /** Deletes the user's token; false when the user has no token with this id. */
+  delete(userId: string, id: string): Promise<boolean>;
+}
+
 export interface Repositories {
   trips: TripRepository;
   itineraries: ItineraryRepository;
   places: PlaceRepository;
   changes: ChangeRepository;
+  users: UserRepository;
+  members: MemberRepository;
+  sessions: SessionRepository;
+  tokens: AccessTokenRepository;
 }
 
 /** The repositories plus a way to run several calls as one transaction. */

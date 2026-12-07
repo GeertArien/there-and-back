@@ -8,7 +8,36 @@ export { createServices, type CreateServicesOptions } from "./services/create-se
 export * from "./services/events.js";
 export * from "./services/validation.js";
 export type { ItineraryView, ItinerarySummary, StopView, IdeaView, ViewOptions } from "./services/itinerary-view.js";
-export type { TripView, TripDetail, TripListItem, ItineraryCompact, BriefInput } from "./services/trip-service.js";
+export type {
+  TripView,
+  TripDetail,
+  TripListItem,
+  ItineraryCompact,
+  BriefInput,
+  MemberCompact,
+  TripAccess,
+} from "./services/trip-service.js";
+export { createPrismaStore } from "./repositories/store.js";
+export type { Store, TripRole, UserRecord } from "./repositories/types.js";
+
+// Users, sharing and sign-in (decision 51). The account service is not in
+// `Services`: no tool signs anyone in or makes a token.
+export { AccessService, REF_KEYS, collectRefs, refNotFound } from "./services/access-service.js";
+export { SHARING_ACTIONS } from "./services/change-log.js";
+export type { MembersResult, SharingResult, UserListItem } from "./services/member-service.js";
+export {
+  AccountError,
+  AccountService,
+  SESSION_TTL_MS,
+  TOKEN_PREFIX,
+  userView,
+  type AccessTokenView,
+  type AccountErrorCode,
+  type SignInClaims,
+  type SignInOptions,
+  type SignInResult,
+  type UserView,
+} from "./services/account-service.js";
 export type { ChangeActivity, ChangeMarkView, ChangeView, UndoOutcome } from "./services/change-log.js";
 export type {
   CommentView,

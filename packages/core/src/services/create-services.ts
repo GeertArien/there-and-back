@@ -2,6 +2,9 @@ import type { PrismaClient } from "../db/client.js";
 import type { Geocoder, LegService } from "../geo/types.js";
 import type { SearchProvider } from "../search/types.js";
 import { createPrismaStore } from "../repositories/store.js";
+import type { Store } from "../repositories/types.js";
+import { AccessService } from "./access-service.js";
+import { MemberService } from "./member-service.js";
 import { ChangeLog } from "./change-log.js";
 import { TripEvents } from "./events.js";
 import { GeocodingService } from "./geocoding.js";
@@ -14,7 +17,9 @@ import type { Services } from "./types.js";
 import { VALIDATORS, type ItineraryValidator } from "./validation.js";
 
 export interface CreateServicesOptions {
-  prisma: PrismaClient;
+  /** The database; or give `store` to share one with other services (the accounts). */
+  prisma?: PrismaClient;
+  store?: Store;
   /** Legs from the routing service (cached); see src/geo. */
   legs: LegService;
   /** null when no geocoder is configured: places then need coordinates. */
@@ -29,7 +34,7 @@ export interface CreateServicesOptions {
 
 /** Wires the repositories, the change log and the services together. */
 export function createServices(options: CreateServicesOptions): Services {
-  const store = createPrismaStore(options.prisma);
+  const store = options.store ?? createPrismaStore(requirePrisma(options.prisma));
   const events = options.events ?? new TripEvents();
   const changes = new ChangeLog(store, events);
   const geocoding = new GeocodingService(options.geocoder);
@@ -45,6 +50,13 @@ export function createServices(options: CreateServicesOptions): Services {
     changes,
     geocoding,
     events,
+    access: new AccessService(store),
+    members: new MemberService(store, changes),
     search: options.search ?? null,
   };
+}
+
+function requirePrisma(prisma: PrismaClient | undefined): PrismaClient {
+  if (!prisma) throw new Error("createServices needs prisma or store.");
+  return prisma;
 }

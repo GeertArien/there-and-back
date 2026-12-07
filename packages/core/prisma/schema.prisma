@@ -47,6 +47,7 @@ model Trip {
   itineraries Itinerary[]
   places      Place[]
   changes     Change[]
+  members     TripMember[]
 }
 
 model Itinerary {
@@ -196,6 +197,10 @@ model Change {
   // "person" | "ai"
   actorKind  String
   actorLabel String
+  // The signed-in user behind the change (decision 51); null in single-user
+  // mode and for changes from before users. No foreign key: the log keeps
+  // its rows when a user is removed.
+  actorUserId String?
   action     String
   // One sentence, shown in the change list.
   summary    String
@@ -242,4 +247,81 @@ model AiAssistantSetting {
   // A cap per model turn; null means the provider's own default.
   maxTokens  Int?
   updatedAt  DateTime         @updatedAt
+}
+
+// --- Users and sign-in (decision 51) -----------------------------------------
+// Only used when the server signs people in with OpenID Connect
+// (OIDC_ISSUER_URL set). In single-user mode these tables stay empty and
+// every trip is visible to everyone who has the shared token.
+
+// A person who signed in at least once. Who they are comes from the identity
+// provider: `issuer` + `subject` is the stable key; username, display name
+// and email are refreshed on every sign-in.
+model User {
+  id          String   @id @default(cuid())
+  issuer      String
+  subject     String
+  // From `preferred_username`; how a trip is shared with someone.
+  username    String   @unique
+  // From `name`; the label in the change log.
+  displayName String
+  email       String?
+  // The first user ever to sign in: may change Settings → AI.
+  isAdmin     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  memberships TripMember[]
+  tokens      AccessToken[]
+  sessions    Session[]
+
+  @@unique([issuer, subject])
+}
+
+// Who a trip is shared with. Exactly one owner per trip (its creator, or the
+// first user to sign in for trips from before users); everyone else is a
+// member, who can change everything in the trip but not delete it or change
+// who it is shared with.
+model TripMember {
+  id        String   @id @default(cuid())
+  tripId    String
+  userId    String
+  // "owner" | "member"
+  role      String
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
+  @@index([userId])
+}
+
+// A personal access token for MCP clients and scripts. Only the SHA-256 of
+// the token is kept; the token itself is shown once when it is made.
+model AccessToken {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// A browser session after signing in. `id` is the SHA-256 of the random
+// value in the session cookie, so a copy of the database cannot be used to
+// sign in. Expires 30 days after it was last used.
+model Session {
+  id        String   @id
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
