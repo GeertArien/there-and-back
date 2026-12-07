@@ -1,14 +1,14 @@
 import { Suspense } from "react";
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Settings } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { AssistantSlot } from "@/components/AssistantSlot";
 import { LoadState } from "@/components/LoadState";
 import { ApiError } from "@/lib/api";
 import { useLiveUpdates } from "@/lib/live";
 import { tripQuery } from "@/lib/queries/trips";
-import { settingsStore } from "@/lib/stores/settings";
+import { SETTINGS_PATH, settingsFrom } from "@/lib/settings-nav";
 import { cn } from "@/lib/utils";
 import { VIEWS, tripPath } from "@/lib/views";
 
@@ -19,6 +19,7 @@ import { VIEWS, tripPath } from "@/lib/views";
  */
 export function TripShell() {
   const { tripId = "" } = useParams();
+  const location = useLocation();
   useLiveUpdates(tripId);
   const trip = useQuery(tripQuery(tripId));
 
@@ -33,9 +34,14 @@ export function TripShell() {
           </Link>
           <h1 className="min-w-0 flex-1 truncate font-display text-xl">{trip.data?.title ?? ""}</h1>
           <AssistantSlot tripId={tripId} />
-          <Button variant="ghost" size="icon" aria-label="Settings" className="text-muted-foreground" onClick={() => settingsStore.openSheet()}>
+          <Link
+            to={SETTINGS_PATH}
+            state={settingsFrom(location)}
+            aria-label="Settings"
+            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "text-muted-foreground")}
+          >
             <Settings className="size-5" />
-          </Button>
+          </Link>
         </div>
         <ViewSwitcher tripId={tripId} />
       </header>

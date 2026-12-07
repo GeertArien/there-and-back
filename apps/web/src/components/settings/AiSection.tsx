@@ -1,50 +1,33 @@
-import { useId, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useId, useState, type FormEvent, type Ref } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadState } from "@/components/LoadState";
 import { ProviderSheet } from "@/components/ai/ProviderSheet";
+import { SUBHEADING, SettingsSection } from "@/components/settings/SettingsSection";
 import { errorMessage, listAiModels, type AiProviderView, type AiSettings } from "@/lib/api";
 import { KIND_LABELS, addressOf, aiSettingsQuery, keyLine, setAssistantMutation } from "@/lib/queries/ai-settings";
 import { toast } from "@/lib/stores/toast";
 import { cn } from "@/lib/utils";
 
-const heading = "text-sm font-medium tracking-wide text-muted-foreground uppercase";
 const select =
   "h-11 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 /**
- * Settings → AI (decision 42): which provider and model the assistant uses,
- * and the providers with their addresses and keys. Reached from the settings
- * sheet and from the assistant when it is not set up.
+ * Settings → AI (decision 42), a section of the Settings page: which
+ * provider and model the assistant uses, and the providers with their
+ * addresses and keys. Unlike the rest of the page it is the server's, so it
+ * applies to everyone using it. A provider is added or changed in a sheet.
  */
-export function AiSettingsScreen() {
+export function AiSection({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
   const settings = useQuery(aiSettingsQuery);
-  const navigate = useNavigate();
-  // Back where we came from (a trip), or to the trips when opened directly.
-  const back = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navigate(-1);
-    else navigate("/trips");
-  };
-
+  const id = useId();
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
-          <Button variant="ghost" size="icon" aria-label="Back" className="text-muted-foreground" onClick={back}>
-            <ChevronLeft className="size-5" />
-          </Button>
-          <h1 className="min-w-0 flex-1 truncate font-display text-xl">AI</h1>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-5 pt-6 pb-24">
-        {settings.data ? <AiSettingsBody settings={settings.data} /> : <LoadState query={settings} what="the AI settings" />}
-      </main>
-    </div>
+    <SettingsSection id={id} title="AI" note="For everyone using this server." headingRef={headingRef}>
+      {settings.data ? <AiSettingsBody settings={settings.data} /> : <LoadState query={settings} what="the AI settings" />}
+    </SettingsSection>
   );
 }
 
@@ -54,7 +37,7 @@ function AiSettingsBody({ settings }: { settings: AiSettings }) {
   const [editing, setEditing] = useState<AiProviderView | null | undefined>(undefined);
 
   return (
-    <>
+    <div className="flex flex-col gap-8">
       <p className="text-muted-foreground">
         The assistant sends your questions and the trip to the provider chosen here. Keys are saved encrypted on this server and never shown again.
       </p>
@@ -68,9 +51,9 @@ function AiSettingsBody({ settings }: { settings: AiSettings }) {
       <AssistantChoice key={`${settings.assistant?.providerId ?? ""}/${settings.assistant?.model ?? ""}/${settings.assistant?.maxTokens ?? ""}`} settings={settings} />
 
       <section aria-labelledby={providersId} className="flex flex-col gap-3">
-        <h2 id={providersId} className={heading}>
+        <h3 id={providersId} className={SUBHEADING}>
           Providers
-        </h2>
+        </h3>
         {settings.secrets.notice ? <p className="text-sm text-attention">{settings.secrets.notice}</p> : null}
         {settings.providers.length ? (
           <ul className="flex flex-col divide-y divide-border border-y" aria-label="Providers">
@@ -112,7 +95,7 @@ function AiSettingsBody({ settings }: { settings: AiSettings }) {
         secretsNotice={settings.secrets.notice}
         usedByAssistant={!!editing && settings.assistant?.providerId === editing.id}
       />
-    </>
+    </div>
   );
 }
 
@@ -169,9 +152,9 @@ function AssistantChoice({ settings }: { settings: AiSettings }) {
 
   return (
     <section aria-labelledby={`${id}-h`} className="flex flex-col gap-4">
-      <h2 id={`${id}-h`} className={heading}>
+      <h3 id={`${id}-h`} className={SUBHEADING}>
         Assistant
-      </h2>
+      </h3>
       <p className={cn(settings.status.available ? "" : "text-muted-foreground")} aria-live="polite">
         {settings.status.available && saved && !settings.override ? (
           <>

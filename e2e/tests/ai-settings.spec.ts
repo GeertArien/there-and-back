@@ -1,4 +1,4 @@
-// Settings → AI on a phone: add a provider with a key, see only "Key
+// Settings → AI (a section of the Settings page) on a phone: add a provider with a key, see only "Key
 // saved", replace the key and remove it, and test each against the fake
 // endpoint the start script runs on localhost (no network). The key must
 // never be in the page or in any answer from the server. The server keeps
@@ -31,12 +31,12 @@ test("Settings → AI: a provider's key is write-only", async ({ page, context }
   const name = `Fake endpoint ${randomUUID().slice(0, 8)}`;
   const wrongKey = `sk-e2e-wrong-${randomUUID()}`;
 
-  await test.step("from the trip's settings to Settings → AI", async () => {
+  await test.step("from the trip's gear to the AI section of the Settings page", async () => {
     await page.goto(`/trips/${tripId}`);
-    await page.getByRole("button", { name: "Settings" }).click();
-    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: /^AI/ }).click();
-    await expect(page).toHaveURL(/\/settings\/ai$/);
-    await expect(page.getByRole("heading", { level: 1, name: "AI" })).toBeVisible();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "AI" })).toBeVisible();
     // This server runs the demo script (AI_PROVIDER=scripted): shown, not changeable.
     await expect(page.getByRole("note")).toContainText("AI_PROVIDER=scripted");
   });
