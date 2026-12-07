@@ -10,13 +10,14 @@ import { BriefSection } from "@/screens/route/BriefSection";
 import { RouteView } from "@/screens/route/RouteView";
 
 // The first screens (the trips, a trip's brief) load with the app; the rest
-// loads when first opened: Compare with its maps (Leaflet), Mix with drag
-// and drop (dnd-kit), the stop pages. The boundary that waits for them is
+// loads when first opened: Options with its maps (Leaflet), an itinerary's
+// page with drag and drop (dnd-kit), the stop pages. The boundary that waits for them is
 // in TripShell, around the page: navigations run as transitions, so a page
 // that is still loading keeps the previous one on screen instead of showing
 // a fallback.
-const CompareSection = lazy(() => import("@/screens/route/CompareSection").then((m) => ({ default: m.CompareSection })));
-const MixSection = lazy(() => import("@/screens/route/MixSection").then((m) => ({ default: m.MixSection })));
+const OptionsSection = lazy(() => import("@/screens/route/OptionsSection").then((m) => ({ default: m.OptionsSection })));
+const ItineraryScreen = lazy(() => import("@/screens/route/ItineraryScreen").then((m) => ({ default: m.ItineraryScreen })));
+const LegScreen = lazy(() => import("@/screens/route/LegScreen").then((m) => ({ default: m.LegScreen })));
 const StopScreen = lazy(() => import("@/screens/stop/StopScreen").then((m) => ({ default: m.StopScreen })));
 const BookAheadScreen = lazy(() => import("@/screens/stop/BookAheadScreen").then((m) => ({ default: m.BookAheadScreen })));
 const SettingsScreen = lazy(() => import("@/screens/SettingsScreen").then((m) => ({ default: m.SettingsScreen })));
@@ -37,9 +38,13 @@ export function App() {
           <Route path="route" element={<RouteView />}>
             <Route index element={<Navigate to="brief" replace />} />
             <Route path="brief" element={<BriefSection />} />
-            <Route path="compare" element={<CompareSection />} />
-            <Route path="mix" element={<MixSection />} />
+            <Route path="options" element={<OptionsSection />} />
+            {/* Options was called Compare, and Mix was a section until the owner asked for it to go (decision 45): old links land on Options. */}
+            <Route path="compare" element={<Navigate to="../options" replace />} />
+            <Route path="mix" element={<Navigate to="../options" replace />} />
           </Route>
+          <Route path="route/itineraries/:itineraryId" element={<ItineraryScreen />} />
+          <Route path="route/itineraries/:itineraryId/legs/:legIndex" element={<LegScreen />} />
           <Route path="route/stops/:stopId" element={<StopScreen />} />
           <Route path="route/itineraries/:itineraryId/book-ahead" element={<BookAheadScreen />} />
         </Route>

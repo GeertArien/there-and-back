@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, duration, hours, nights, parsePlainDate, shortDate } from "./format";
+import { distanceKm, duration, hours, nights, parsePlainDate, shortDate, shortRange } from "./format";
 
 describe("formatting", () => {
   it("pluralises nights", () => {
@@ -28,6 +28,12 @@ describe("formatting", () => {
     expect(shortDate("2027-07-03", { locale: "en-GB" })).toBe("Sat 3 Jul");
     expect(shortDate("2027-07-03", { locale: "en-GB", year: true })).toBe("Sat, 3 Jul 2027");
     expect(shortDate("not a date")).toBe("not a date");
+  });
+
+  it("shows a stay as a short range where a row has little room", () => {
+    // Intl decides the spacing around the dash (thin spaces in newer ICU versions).
+    expect(shortRange("2027-07-03", "2027-07-05", "en-GB")).toMatch(/^3\s?–\s?5 Jul$/);
+    expect(shortRange("2027-07-30", "2027-08-02", "en-GB")).toMatch(/^30 Jul\s–\s2 Aug$/);
   });
 
   it("reads only real plain dates", () => {

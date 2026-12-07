@@ -45,6 +45,18 @@ export function shortDate(plain: string, options: { year?: boolean; locale?: str
   }).format(date);
 }
 
+/**
+ * A stay as a short range without weekdays, e.g. "3–5 Jul" or "30 Jul – 2 Aug"
+ * (in the device's own order), where a row has little room: the itinerary's
+ * page while editing.
+ */
+export function shortRange(arrival: string, departure: string, locale?: string): string {
+  const from = parsePlainDate(arrival);
+  const to = parsePlainDate(departure);
+  if (!from || !to) return `${arrival} – ${departure}`;
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).formatRange(from, to);
+}
+
 export function parsePlainDate(plain: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(plain);
   if (!m) return null;

@@ -39,7 +39,7 @@ export function StopDetail({
   return (
     <article className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-3xl leading-tight break-words">{stop.placeName}</h2>
+        <h2 className="font-display text-3xl leading-tight wrap-anywhere">{stop.placeName}</h2>
         <p className="text-muted-foreground">
           In &ldquo;{itinerary.name}&rdquo; · {nights(stop.nights)}
         </p>

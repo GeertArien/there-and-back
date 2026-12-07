@@ -11,7 +11,7 @@ import { BackLink } from "./BackLink";
 /**
  * A stop's page, `/trips/:tripId/route/stops/:stopId`: full page on a phone,
  * with a back link to where it was opened from. The stop is found in the
- * trip's itineraries (the query Compare and Mix use), so it follows live
+ * trip's itineraries (the query Options and the itinerary's page use), so it follows live
  * changes; once it is gone (removed, or a change undone elsewhere) the page
  * says so.
  */

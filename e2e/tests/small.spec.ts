@@ -29,7 +29,7 @@ test("a wrong token: the sheet asks for it again, and the right one gets in", as
   expect(errors).toEqual([]);
 });
 
-test("a reload keeps the place: a stop's page opens straight from its link", async ({ page, context }) => {
+test("a reload keeps the place: stop, itinerary and leg pages open straight from their links; old sections redirect", async ({ page, context }) => {
   const api = await Api.as("Setup");
   const tripId = await api.ukTrip("Deep links");
   const bath = (await api.itinerary(tripId, "Southern Coasts")).stops.find((s) => s.placeName === "Bath")!;
@@ -44,12 +44,23 @@ test("a reload keeps the place: a stop's page opens straight from its link", asy
   await expect(page.getByRole("heading", { level: 2, name: "Bath" })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/trips/${tripId}/route/stops/${bath.id}$`));
 
-  // And a section of the Route view, with the hidden itineraries kept in the URL.
-  const hidden = (await api.itinerary(tripId, "Grand North")).id;
-  await page.goto(`/trips/${tripId}/route/mix?hide=${hidden}`);
+  // An itinerary's page, also while editing (kept in the page's history entry), and a leg's page.
+  const slow = await api.itinerary(tripId, "Slow Heart of England");
+  await page.goto(`/trips/${tripId}/route/itineraries/${slow.id}`);
+  await expect(page.getByRole("heading", { level: 2, name: "Slow Heart of England" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit stops" }).click();
   await page.reload();
-  await expect(page.getByRole("region", { name: "Southern Coasts", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Grand North", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Grand North", pressed: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Drag Oxford" })).toBeVisible();
+  await page.goto(`/trips/${tripId}/route/itineraries/${slow.id}/legs/0`);
+  await expect(page.getByRole("heading", { level: 2, name: "Antwerp to Rye" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Slow Heart of England" })).toBeVisible();
+
+  // The sections that moved: Compare is called Options, and Mix is gone.
+  for (const old of ["compare", "mix?hide=x"]) {
+    await page.goto(`/trips/${tripId}/route/${old}`);
+    await expect(page).toHaveURL(new RegExp(`/trips/${tripId}/route/options$`));
+    await expect(page.getByRole("article")).toHaveCount(4);
+  }
+  await expect(page.getByRole("navigation", { name: "Route" }).getByRole("link")).toHaveText(["Brief", "Options"]);
   await api.dispose();
 });

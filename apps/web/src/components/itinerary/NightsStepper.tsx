@@ -1,11 +1,12 @@
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { nights } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * − 2 nights +. Each tap changes the count at once; the screen sends it once
- * the taps pause (lib/nights-batcher.ts). Never below one night.
+ * − 2 +, in the place where the row shows "2 nights" while not editing, so
+ * the figure stays where the eye expects it. Each tap changes the count at
+ * once; the page sends it once the taps pause (lib/nights-batcher.ts). Never
+ * below one night.
  */
 export function NightsStepper({
   placeName,
@@ -20,7 +21,7 @@ export function NightsStepper({
   onStep: (delta: 1 | -1) => void;
 }) {
   return (
-    <div role="group" aria-label={`Nights in ${placeName}`} className="-ml-3 flex items-center">
+    <div role="group" aria-label={`Nights in ${placeName}`} className="flex shrink-0 items-center">
       <Button
         type="button"
         variant="ghost"
@@ -33,11 +34,12 @@ export function NightsStepper({
         <Minus />
       </Button>
       <span
-        className={cn("min-w-[4.5rem] text-center text-[15px] tabular-nums", pending && "text-muted-foreground")}
+        className={cn("min-w-6 text-center text-[17px] tabular-nums", pending && "text-muted-foreground")}
         aria-live="polite"
         aria-atomic="true"
       >
-        {nights(value)}
+        {value}
+        <span className="sr-only"> {value === 1 ? "night" : "nights"}</span>
       </span>
       <Button
         type="button"

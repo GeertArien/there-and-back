@@ -340,8 +340,8 @@ export const addStop = (itineraryId: string, input: StopInput) =>
 export const updateStop = (stopId: string, patch: StopPatch) =>
   call<ItineraryMutationResult>("PATCH", `/stops/${seg(stopId)}`, { body: patch });
 
-/** move_stop: position is 0-based in the target; without toItineraryId it stays in its itinerary. */
-export const moveStop = (stopId: string, input: { toItineraryId?: string; position: number }) =>
+/** move_stop within the stop's itinerary; position is 0-based. (Into another itinerary is the assistant's move.) */
+export const moveStop = (stopId: string, input: { position: number }) =>
   call<MoveStopResult>("POST", `/stops/${seg(stopId)}/move`, { body: input });
 
 /** remove_stop */
