@@ -108,3 +108,55 @@ test("a change through the API shows on Itineraries with a quiet notice", async 
   await robot.dispose();
   await ben.context.close();
 });
+
+// Two moments when a page that just opened could miss a change: before its
+// stream is open, and while its first fetch has read the server but not
+// landed. Request routing holds each moment open, so the order is the same
+// on every run.
+const CHOSEN = "This is the route you will travel.";
+
+test("a change made before the stream opens still shows", async ({ browser }) => {
+  const tripId = await api.ukTrip("Live before the stream");
+  const ben = await newPerson(browser, "Ben");
+  let openStream!: () => void;
+  const streamHeld = new Promise<void>((resolve) => (openStream = resolve));
+  await ben.page.route("**/api/events?*", async (route) => {
+    await streamHeld;
+    await route.continue();
+  });
+  await ben.page.goto(`/trips/${tripId}/route/options`);
+  const grand = ben.page.getByRole("article", { name: "Grand North" });
+  await expect(ben.page.getByRole("article")).toHaveCount(4);
+  await expect(grand).not.toContainText(CHOSEN);
+
+  // No event will tell of this change: the stream is not listening yet.
+  await api.choose((await api.itinerary(tripId, "Grand North")).id);
+  openStream();
+  await expect(grand).toContainText(CHOSEN, LIVE);
+  await ben.context.close();
+});
+
+test("a change whose event arrives during the page's first fetch still shows", async ({ browser }) => {
+  const tripId = await api.ukTrip("Live during the first fetch");
+  const ben = await newPerson(browser, "Ben");
+  // The itineraries' first fetch reads the server, then waits to land.
+  let land!: () => void;
+  const landing = new Promise<void>((resolve) => (land = resolve));
+  let read = 0;
+  await ben.page.route("**/api/itineraries/*?includeGeometry=true", async (route) => {
+    if (read >= 4) return route.continue();
+    const response = await route.fetch();
+    read += 1;
+    await landing;
+    await route.fulfill({ response });
+  });
+  await ben.page.goto(`/trips/${tripId}/route/options`);
+  await expect.poll(() => read).toBe(4);
+
+  await api.choose((await api.itinerary(tripId, "Grand North")).id);
+  // The notice comes with the change's event, while the first fetch is still out.
+  await expect(ben.page.getByRole("status").filter({ hasText: 'Chose "Grand North"' })).toBeVisible();
+  land();
+  await expect(ben.page.getByRole("article", { name: "Grand North" })).toContainText(CHOSEN, LIVE);
+  await ben.context.close();
+});

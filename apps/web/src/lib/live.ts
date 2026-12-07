@@ -63,15 +63,19 @@ export function myActorLabel(name: string): string {
  * - a change to this trip: refetch, and when someone else made it (another
  *   name, or the AI) a one-line notice with its summary; my own changes were
  *   already refetched by the mutation, and need no notice;
- * - hello: refetch only after a reconnect, since changes may have been
- *   missed while the stream was down. The first hello follows a fresh load.
+ * - hello: refetch, quietly. After a reconnect, changes may have been
+ *   missed while the stream was down; on the first connection, the page's
+ *   data was read before (or while) the stream opened, so a change made in
+ *   between came with no event. The server sends hello once it listens, so
+ *   a refetch after it misses nothing. Data on screen stays while it
+ *   refetches.
  */
 export function reactTo(
   event: LiveEvent,
-  ctx: { tripId: string; myName: string; reconnected: boolean },
+  ctx: { tripId: string; myName: string },
 ): { invalidate: boolean; notice: string | null } {
   if (event.tripId !== ctx.tripId) return { invalidate: false, notice: null };
-  if (event.type === "hello") return { invalidate: ctx.reconnected, notice: null };
+  if (event.type === "hello") return { invalidate: true, notice: null };
   const mine = event.actor.kind === "person" && event.actor.label === myActorLabel(ctx.myName);
   return { invalidate: true, notice: mine || !event.summary ? null : event.summary };
 }
@@ -87,8 +91,7 @@ export const SILENCE_MS = 60_000;
 export interface LiveConnectionOptions {
   /** Open the stream; resolves with the response (any status). */
   open: (signal: AbortSignal) => Promise<Response>;
-  /** Each event, with whether it came on a reconnect (not the first connection). */
-  onEvent: (event: LiveEvent, reconnected: boolean) => void;
+  onEvent: (event: LiveEvent) => void;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
 }
@@ -102,7 +105,6 @@ export interface LiveConnectionOptions {
  */
 export class LiveConnection {
   #attempt = 0;
-  #opened = false;
   #stopped = false;
   #running = false;
   #abort: AbortController | null = null;
@@ -152,10 +154,8 @@ export class LiveConnection {
         await response.body?.cancel().catch(() => {});
         return;
       }
-      const reconnected = this.#opened;
-      this.#opened = true;
       this.#attempt = 0;
-      await this.#read(response.body, reconnected, abort);
+      await this.#read(response.body, abort);
     } catch {
       // Network errors and aborts alike: retry below unless stopped.
     } finally {
@@ -165,7 +165,7 @@ export class LiveConnection {
     }
   }
 
-  async #read(body: ReadableStream<Uint8Array>, reconnected: boolean, abort: AbortController): Promise<void> {
+  async #read(body: ReadableStream<Uint8Array>, abort: AbortController): Promise<void> {
     const reader = body.getReader();
     // Hanging up cancels the reader as well as the request, so a pending
     // read ends whatever the fetch implementation does with the abort.
@@ -186,7 +186,7 @@ export class LiveConnection {
         buffer = parsed.rest;
         for (const message of parsed.messages) {
           const event = toLiveEvent(message);
-          if (event) this.options.onEvent(event, reconnected);
+          if (event) this.options.onEvent(event);
         }
       }
     } finally {
@@ -237,8 +237,8 @@ export function muteLiveNotices(test: (event: LiveEvent) => boolean): () => void
 
 /** The handler the page uses: refetch, and the quiet notice for someone else's change. */
 export function liveHandler(client: QueryClient, tripId: string) {
-  return (event: LiveEvent, reconnected: boolean) => {
-    const { invalidate, notice } = reactTo(event, { tripId, myName: settingsStore.state.name, reconnected });
+  return (event: LiveEvent) => {
+    const { invalidate, notice } = reactTo(event, { tripId, myName: settingsStore.state.name });
     if (invalidate) void invalidateTrip(client, tripId);
     if (notice && ![...mutes].some((muted) => muted(event))) toast.info(notice);
   };
