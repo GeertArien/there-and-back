@@ -904,3 +904,53 @@ them as prompts; the in-app chat as starting actions (decision 42).
       core (`testing/fake-oidc-provider.ts`, node:crypto only) that mimics
       Authelia 4.39; the README's client example could not be checked
       against Authelia's documentation from the build environment.
+52. **Sharing, tokens and access in the web app.** Taken on the owner's
+    behalf, on top of decisions 45 and 51; core, MCP and the server are
+    unchanged. Single-user mode looks and works as before.
+    - **Sharing is a page, `…/route/sharing`,** not a sheet: it is a list to
+      come back to (decision 45's rule), with the trip header above it. It
+      is opened from one quiet line at the top of the Brief, next to Edit
+      ("Share this trip", "Shared with Bob", "Shared by Ann"), not from the
+      header, which has no room on a phone. It sits under Route so its tab
+      stays marked, like the place pages. Members come with `get_trip`, so
+      the list follows live changes without a query of its own.
+    - **The owner picks, never types:** the people from `list_users` who
+      are not members yet, each with Share; with nobody to pick, one
+      sentence says someone must sign in once first. Remove and Leave ask
+      first and say that it cannot be undone (undo skips sharing, decision
+      51). Refusals show under the list in the server's words, not as
+      toasts. A member reads the list and has only Leave, which goes to the
+      trips list with "You left …".
+    - **The trips list** has one more quiet line for a shared trip, nothing
+      for a private one. Signed in, the app keeps the per-user stream open
+      while it runs: a trip shared with me appears with a toast naming its
+      owner; one taken away disappears with a toast.
+    - **Losing the open trip** sends me to the trips list, replacing the
+      trip's page in the history, with one sentence at the top of the list;
+      never an error. Three channels can say it (the per-user stream, with
+      the change's summary; the trip's stream; a 404 when its queries
+      refresh), so the first acts and the rest are ignored for ten seconds.
+      The trip's stream waits 400 ms first, because only the per-user
+      stream's summary lets the sentence name who did it ("Ann stopped
+      sharing "UK road trip" with you"; the owner is the only one who can).
+      Without it the sentence does not guess ("… is no longer shared with
+      you"). The trip's queries are dropped once its page has closed, so
+      they do not refetch underneath it.
+    - **My own change** in a live notice is the one with my user id when
+      signed in, not my name, so two people with one display name are both
+      told about each other's changes. The assistant acting for me still
+      shows (as before, its chat mutes what it lists itself).
+    - **Settings** keeps one page: **You** (name and username, "from your
+      account", Sign out), **Access tokens** in place of Access, and **AI**.
+      Making a token is an inline form, like the name was: it is one field.
+      The new token shows once in a box with Copy (or, where the browser
+      has no clipboard, selected for copying), a sentence that it will not
+      be shown again, and the `/api/mcp` address with the
+      `Authorization: Bearer …` line; it lives only in the page's state, so
+      leaving the page forgets it. Revoke asks first. For someone who is not
+      an admin, AI is a short summary (what the assistant uses, the
+      providers' names) and one sentence that an admin changes it, rather
+      than a form of greyed-out fields.
+    - **Browser tests** of sign-in run in order in one worker, so the first
+      always signs in first (the old trips and admin depend on it); each
+      later test makes its own trip.

@@ -21,13 +21,50 @@ const select =
  * addresses and keys. Unlike the rest of the page it is the server's, so it
  * applies to everyone using it. A provider is added or changed in a sheet.
  */
-export function AiSection({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
+export function AiSection({ headingRef, readOnly = false }: { headingRef?: Ref<HTMLHeadingElement>; readOnly?: boolean }) {
   const settings = useQuery(aiSettingsQuery);
   const id = useId();
   return (
     <SettingsSection id={id} title="AI" note="For everyone using this server." headingRef={headingRef}>
-      {settings.data ? <AiSettingsBody settings={settings.data} /> : <LoadState query={settings} what="the AI settings" />}
+      {settings.data ? (
+        readOnly ? (
+          <AiSettingsSummary settings={settings.data} />
+        ) : (
+          <AiSettingsBody settings={settings.data} />
+        )
+      ) : (
+        <LoadState query={settings} what="the AI settings" />
+      )}
     </SettingsSection>
+  );
+}
+
+/**
+ * Signed in without being an admin (decision 51): what the assistant uses,
+ * in sentences, instead of a form that could not be saved. Admins come from
+ * the sign-in, so the way to change this is to ask one.
+ */
+function AiSettingsSummary({ settings }: { settings: AiSettings }) {
+  const saved = settings.assistant;
+  return (
+    <div className="flex flex-col gap-4">
+      <p aria-live="polite">
+        {settings.status.available && saved && !settings.override ? (
+          <>
+            The assistant uses: <span className="font-medium">{saved.providerName}</span> / <span className="inline-block font-medium break-all">{saved.model}</span>
+          </>
+        ) : (
+          settings.status.message
+        )}
+      </p>
+      {settings.providers.length ? (
+        <p className="text-muted-foreground">
+          {settings.providers.length === 1 ? "Provider set up: " : "Providers set up: "}
+          {settings.providers.map((p) => p.name).join(", ")}.
+        </p>
+      ) : null}
+      <p className="text-muted-foreground">Only an admin of this app can change these settings.</p>
+    </div>
   );
 }
 

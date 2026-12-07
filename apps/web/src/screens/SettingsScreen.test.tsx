@@ -28,14 +28,28 @@ const aiSettings: AiSettings = {
 let container: HTMLDivElement;
 let root: Root;
 let sent: SentRequest[];
+let isAdmin: boolean;
+let tokens: Array<{ id: string; name: string; createdAt: string; lastUsedAt: string | null }>;
 beforeEach(() => {
+  isAdmin = true;
+  tokens = [{ id: "k1", name: "Laptop", createdAt: "2026-11-30T20:40:00.000Z", lastUsedAt: null }];
   settingsStore.save({ name: "Ann", token: "right" });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   sent = fakeFetch((req) => {
     if (req.url === "/api/ai-settings") return json(200, aiSettings);
-    if (req.url === "/api/auth/me") return json(200, { mode: "oidc", user: { id: "u1", username: "ann", displayName: "Ann Smith", email: null, isAdmin: true } });
+    if (req.url === "/api/auth/me") return json(200, { mode: "oidc", user: { id: "u1", username: "ann", displayName: "Ann Smith", email: null, isAdmin } });
+    if (req.url === "/api/me/tokens" && req.method === "GET") return json(200, { tokens });
+    if (req.url === "/api/me/tokens" && req.method === "POST") {
+      const token = { id: "k2", name: (req.body as { name: string }).name, createdAt: new Date().toISOString(), lastUsedAt: null };
+      tokens = [token, ...tokens];
+      return json(201, { token, secret: "tab_secret-shown-once" });
+    }
+    if (req.url === "/api/me/tokens/k1" && req.method === "DELETE") {
+      tokens = tokens.filter((t) => t.id !== "k1");
+      return new Response(null, { status: 204 });
+    }
     if (req.url === "/api/auth/logout") return new Response(null, { status: 204 });
     if (req.url === "/api/trips") {
       return req.headers.authorization === "Bearer right" || req.headers.authorization === "Bearer new"
@@ -46,8 +60,8 @@ beforeEach(() => {
   }).sent;
 });
 afterEach(() => {
-  (authStore as unknown as { setState(s: object): void }).setState({ mode: "single-user", user: null });
   act(() => root.unmount());
+  (authStore as unknown as { setState(s: object): void }).setState({ mode: "single-user", user: null });
   container.remove();
   vi.unstubAllGlobals();
 });
@@ -153,7 +167,8 @@ describe("the Settings page", () => {
   it("signed in (decision 51): shows who, has no name or token fields, and signs out", async () => {
     await authStore.load();
     await mount({ pathname: "/settings" });
-    expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["You", "AI"]);
+    // Access tokens takes the place of Access (decision 52).
+    expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["You", "Access tokens", "AI"]);
     expect(container.textContent).toContain("Signed in as Ann Smith (ann)");
     expect([...container.querySelectorAll("label")].map((l) => l.textContent)).not.toContain("Access token");
     const out = [...container.querySelectorAll("button")].find((b) => b.textContent === "Sign out")!;
@@ -165,5 +180,63 @@ describe("the Settings page", () => {
     expect(logout).toMatchObject({ method: "POST" });
     expect(logout.headers["x-requested-by"]).toBe("there-and-back");
     expect(authStore.state.user).toBeNull();
+  });
+
+  it("signed in: lists the tokens, shows a new one once with what a chat client needs, and revokes after asking", async () => {
+    await authStore.load();
+    await mount({ pathname: "/settings" });
+    const list = container.querySelector('ul[aria-label="Your tokens"]')!;
+    expect(list.textContent).toContain("Laptop");
+    expect(list.textContent).toContain("never used");
+
+    const name = field("Name of a new token");
+    const make = saveIn(formOf(name));
+    expect(make.disabled).toBe(true);
+    type(name, "Phone chat");
+    await submit(formOf(name));
+    expect(sent.find((r) => r.url === "/api/me/tokens" && r.method === "POST")).toMatchObject({ body: { name: "Phone chat" } });
+    const shown = container.querySelector<HTMLInputElement>('input[aria-label="The new token"]')!;
+    expect(shown.value).toBe("tab_secret-shown-once");
+    expect(container.textContent).toContain("It will not be shown again");
+    const hint = container.querySelector('pre[aria-label="For a chat client"]')!.textContent!;
+    expect(hint).toContain(`${window.location.origin}/api/mcp`);
+    expect(hint).toContain("Authorization: Bearer tab_secret-shown-once");
+    expect(container.querySelector('ul[aria-label="Your tokens"]')!.textContent).toContain("Phone chat");
+
+    // Done: the secret is gone from the page for good.
+    const done = [...container.querySelectorAll("button")].find((b) => b.textContent === "Done")!;
+    act(() => done.click());
+    expect(container.textContent).not.toContain("tab_secret-shown-once");
+
+    // Revoke asks first and says what happens.
+    const revoke = container.querySelector<HTMLButtonElement>('button[aria-label="Revoke Laptop"]')!;
+    act(() => revoke.click());
+    const dialog = document.querySelector('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain("stops working at once");
+    expect(sent.some((r) => r.method === "DELETE")).toBe(false);
+    const confirm = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Revoke")!;
+    await act(async () => confirm.click());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(sent.find((r) => r.method === "DELETE")!.url).toBe("/api/me/tokens/k1");
+    expect(container.querySelector('ul[aria-label="Your tokens"]')!.textContent).not.toContain("Laptop");
+  });
+
+  it("signed in without being an admin: AI reads as sentences, with no form", async () => {
+    isAdmin = false;
+    await authStore.load();
+    await mount({ pathname: "/settings" });
+    const ai = [...container.querySelectorAll("section")].find((el) => el.querySelector("h2")?.textContent === "AI")!;
+    expect(ai.textContent).toContain("The assistant is off.");
+    expect(ai.textContent).toContain("Only an admin of this app can change these settings.");
+    expect(ai.querySelector("form, select, input")).toBeNull();
+    expect(ai.textContent).not.toContain("Add a provider");
+  });
+
+  it("in single-user mode keeps You and Access and has no tokens section", async () => {
+    await mount({ pathname: "/settings" });
+    expect(container.textContent).not.toContain("Access tokens");
+    expect(sent.some((r) => r.url === "/api/me/tokens")).toBe(false);
   });
 });

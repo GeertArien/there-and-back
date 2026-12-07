@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { AiSection } from "@/components/settings/AiSection";
 import { NameField, TokenField } from "@/components/settings/fields";
 import { SettingsSection } from "@/components/settings/SettingsSection";
+import { TokensSection } from "@/components/settings/TokensSection";
 import { checkToken, errorMessage, signOut } from "@/lib/api";
 import { authStore } from "@/lib/stores/auth";
 import { aiSettingsQuery } from "@/lib/queries/ai-settings";
@@ -20,6 +21,10 @@ import { cn } from "@/lib/utils";
  * Access (the token) and AI (the assistant's provider). `/settings/ai`
  * opens it at the AI section. The back link returns to the page Settings
  * was opened from, or to the trips.
+ *
+ * Signed in (decisions 51 and 52): You shows who is signed in, with Sign
+ * out; Access tokens takes the place of Access (the shared token is not
+ * accepted then); AI only reads for someone who is not an admin.
  */
 export function SettingsScreen({ section }: { section?: "ai" }) {
   const location = useLocation();
@@ -29,6 +34,7 @@ export function SettingsScreen({ section }: { section?: "ai" }) {
   // Signed in (decision 51), the name comes from the sign-in and there is no
   // shared token: You shows who is signed in, with Sign out.
   const signedIn = useStore(authStore, (s) => s.mode === "oidc");
+  const isAdmin = useStore(authStore, (s) => s.user?.isAdmin ?? false);
 
   // The AI section's height is only known once its settings are loaded;
   // scrolling to it before then would stop short of it.
@@ -75,14 +81,17 @@ export function SettingsScreen({ section }: { section?: "ai" }) {
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-5 pt-8 pb-24">
         {signedIn ? (
-          <SignedInSection />
+          <>
+            <SignedInSection />
+            <TokensSection />
+          </>
         ) : (
           <>
             <YouSection />
             <AccessSection />
           </>
         )}
-        <AiSection headingRef={aiHeading} />
+        <AiSection headingRef={aiHeading} readOnly={signedIn && !isAdmin} />
         <p className="border-t pt-8 text-sm text-muted-foreground">The theme follows your device&rsquo;s light or dark setting.</p>
       </main>
     </div>
@@ -109,7 +118,7 @@ function SignedInSection() {
   };
 
   return (
-    <SettingsSection id={id} title="You">
+    <SettingsSection id={id} title="You" note="Your name and username come from your account, so they are changed there.">
       <div className="flex flex-col gap-4">
         <p>
           Signed in as <span className="font-medium">{user?.displayName}</span>{" "}

@@ -427,7 +427,8 @@ export const findPlace = (query: string, options: { country?: string; limit?: nu
 // --- Sign-in, sharing and personal tokens (decision 51) ---------------------
 // The sharing tools come from the tool registry like every other; sign-out
 // and the tokens are routes of their own (the tokens need the browser
-// session). The screens for sharing and tokens are still to come.
+// session). The screens: Sharing (screens/SharingScreen.tsx) and Settings →
+// Access tokens (components/settings/TokensSection.tsx).
 
 import type {
   AccessTokenView,

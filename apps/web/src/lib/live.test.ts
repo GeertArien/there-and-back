@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { LiveConnection, backoffDelay, liveHandler, muteLiveNotices, myActorLabel, reactTo, toLiveEvent, type LiveEvent } from "./live";
+import { LiveConnection, backoffDelay, isMine, liveHandler, muteLiveNotices, myActorLabel, reactTo, toLiveEvent, type LiveEvent } from "./live";
 import { queryKeys } from "./queries/keys";
+import { authStore } from "./stores/auth";
 import { settingsStore } from "./stores/settings";
 import { toast } from "./stores/toast";
 import type { Actor } from "./types";
@@ -49,6 +50,39 @@ describe("live events", () => {
     const hello: LiveEvent = { type: "hello", tripId: "t1", seq: 9 };
     expect(reactTo(hello, { tripId: "t1", myName: "Ann" })).toEqual({ invalidate: true, notice: null });
     expect(reactTo({ ...hello, tripId: "t2" }, { tripId: "t1", myName: "Ann" }).invalidate).toBe(false);
+  });
+
+  it("signed in, reads my own stream's hello and access events, and who made a change", () => {
+    expect(toLiveEvent({ event: "hello", data: '{"userId":"u1"}' })).toEqual({ type: "user-hello", userId: "u1" });
+    expect(toLiveEvent({ event: "access", data: '{"tripId":"t1","change":"granted","summary":"Shared the trip with Bob (bob)"}' })).toEqual({
+      type: "access",
+      tripId: "t1",
+      change: "granted",
+      summary: "Shared the trip with Bob (bob)",
+    });
+    // The trip's own stream sends no summary.
+    expect(toLiveEvent({ event: "access", data: '{"tripId":"t1","change":"revoked"}' })).toEqual({
+      type: "access",
+      tripId: "t1",
+      change: "revoked",
+      summary: null,
+    });
+    expect(toLiveEvent({ event: "access", data: '{"tripId":"t1","change":"maybe"}' })).toBeNull();
+    const parsed = toLiveEvent({
+      event: "change",
+      data: '{"tripId":"t1","seq":4,"changeId":"c4","action":"update_brief","summary":"x","actor":{"kind":"person","label":"Ann","userId":"u1"}}',
+    });
+    expect(parsed).toMatchObject({ actor: { kind: "person", label: "Ann", userId: "u1" } });
+  });
+
+  it("signed in, my own change is the one with my user id, not my name: two people may share one", () => {
+    const ctx = { tripId: "t1", myName: "", myUserId: "u-ann" };
+    expect(reactTo(change({ kind: "person", label: "Ann", userId: "u-ann" }), ctx).notice).toBeNull();
+    expect(reactTo(change({ kind: "person", label: "Ann", userId: "u-other-ann" }), ctx).notice).toBe('Chose "Slow North"');
+    // The assistant working for me is still worth a notice outside its chat.
+    expect(reactTo(change({ kind: "ai", label: "Assistant", userId: "u-ann" }), ctx).notice).toBe('Chose "Slow North"');
+    expect(isMine({ kind: "person", label: "Ann" }, ctx)).toBe(false);
+    expect(reactTo({ type: "access", tripId: "t1", change: "revoked", summary: null }, ctx)).toEqual({ invalidate: false, notice: null });
   });
 
   it("backs off 1 s, 2 s, 4 s, 8 s, then 10 s", () => {
@@ -152,6 +186,22 @@ describe("liveHandler: invalidation through the query client", () => {
     unmute();
     liveHandler(client, "t1")(change({ kind: "ai", label: "Assistant" }));
     expect(info).toHaveBeenCalledWith('Chose "Slow North"');
+  });
+
+  it("signed in, knows my own changes by the signed-in user, whatever this device's name says", () => {
+    const auth = authStore as unknown as { setState(s: object): void };
+    auth.setState({ mode: "oidc", user: { id: "u-ann", username: "ann", displayName: "Ann", email: null, isAdmin: false } });
+    try {
+      const client = new QueryClient();
+      const info = vi.spyOn(toast, "info");
+      liveHandler(client, "t1")(change({ kind: "person", label: "Ann", userId: "u-ann" }));
+      expect(info).not.toHaveBeenCalled();
+      // Another Ann, with the same display name as mine and this device's name.
+      liveHandler(client, "t1")(change({ kind: "person", label: "Ann", userId: "u-ann-2" }));
+      expect(info).toHaveBeenCalledWith('Chose "Slow North"');
+    } finally {
+      auth.setState({ mode: "single-user", user: null });
+    }
   });
 });
 

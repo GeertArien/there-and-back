@@ -102,7 +102,8 @@ ROUTING_PROVIDER=fixture GEOCODING_PROVIDER=fixture docker compose up -d --build
 
 The server serves the web app at `/`, made for a phone first. In sign-in
 mode it starts with a Sign in button, and Settings shows who is signed in
-with Sign out instead of the name and token. Otherwise, on first use it
+with Sign out, your personal access tokens instead of the shared token, and
+the AI settings (to read only, unless you are an admin). Otherwise, on first use it
 asks for your name (it goes with every change you make) and, when the server
 has one, the access token; both stay on that device. Change them later on
 the **Settings** page (the gear in a trip's header or on the trips list),
@@ -349,6 +350,9 @@ group decides at every sign-in, so removing someone from the group takes
 effect when they next sign in. Without it, the first person ever to sign in
 stays the admin.
 
+A checklist for trying all of this on two phones is in
+[`docs/testing-users.md`](docs/testing-users.md).
+
 **There is no local admin account and no password in the app.** If the
 provider is down or misconfigured, the way back in is single-user mode:
 unset the `OIDC_*` variables (and set `API_AUTH_TOKEN`), restart, and every
@@ -358,12 +362,20 @@ trip is visible again. Set them again to go back; nothing is lost.
 The first person to sign in becomes their owner and can share them from
 there. This does not depend on who is admin.
 
-**Sharing.** Through the tools (the assistant or an MCP client can do it for
-you; the web app has no sharing screen yet): `share_trip` with a username,
-`unshare_trip`, `leave_trip`, `list_trip_members`, and `list_users` for the
-people who can be added. Only people who have signed in at least once can be
-added. Access ends at once when someone is removed: their requests for the
-trip are refused and its live stream closes.
+**Sharing.** In the web app, the line at the top of a trip's Brief ("Share
+this trip", "Shared with Bob", "Shared by Ann") opens its **Sharing** page.
+The owner picks someone from the people who have signed in at least once
+(someone who never has cannot be picked yet) and can stop sharing with a
+member; a member sees who has the trip and can leave it. Sharing changes
+cannot be undone: share again instead. The trips list says whom each trip
+is shared with. A trip shared with you appears on your list without a
+reload, with a short notice; when it is taken away it disappears, and if
+it was open you land on the trips list with a sentence saying so. The same
+is possible through the tools (the assistant or an MCP client can do it
+for you): `share_trip` with a username, `unshare_trip`, `leave_trip`,
+`list_trip_members`, and `list_users`. Access ends at once when someone is
+removed: their requests for the trip are refused and its live stream
+closes.
 
 ### Authelia
 
@@ -436,21 +448,13 @@ app from their first sign-in; until then they cannot be added to a trip.
 
 In sign-in mode MCP clients and scripts send a personal access token,
 `Authorization: Bearer tab_…`. It acts as you and sees exactly your trips.
-There is no screen for tokens yet; make one while signed in, in the
-browser's developer console on the app's tab:
-
-```js
-await (await fetch("/api/me/tokens", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", "X-Requested-By": "there-and-back" },
-  body: JSON.stringify({ name: "Claude Desktop" }),
-})).json()
-```
-
-The answer holds `secret`, shown this once; only its hash is kept.
-`GET /api/me/tokens` lists your tokens with when each was last used, and
-`DELETE /api/me/tokens/<id>` revokes one at once. A token cannot manage
-tokens: these three routes need the browser session.
+Make one in **Settings → Access tokens**: give it a name (what will use
+it), and the token is shown this once, with a Copy button and the MCP
+address and header ready to paste; only its hash is kept. The list shows
+when each token was made and last used, and **Revoke** stops one at once.
+Behind the screen are `GET`, `POST /api/me/tokens` and
+`DELETE /api/me/tokens/<id>`; a token cannot manage tokens: these routes
+need the browser session.
 
 The stdio MCP program needs no token: it runs next to the database. In
 sign-in mode it acts for one user, given with `--user <username>` (or
@@ -663,7 +667,9 @@ providers, so the tests never touch the network. The Settings → AI test talks
 to a small fake OpenAI-compatible endpoint the start script runs on the next
 port (4318). A second server from the same build runs in sign-in mode on
 port 4319, with a fake OpenID Connect provider on 4320, for the sign-in
-test. They are not part of `pnpm test`. The first time,
+tests (signing in, sharing from the page, losing access with the trip
+open, leaving, personal tokens, AI settings for someone who is not an
+admin). They are not part of `pnpm test`. The first time,
 install the browser with
 `pnpm --filter @there-and-back/e2e exec playwright install chromium`.
 Playwright options go after `--`, for example

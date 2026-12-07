@@ -3,11 +3,18 @@
 // MCP client). The web app does not merge them: on a change it refetches the
 // trip's queries, as after its own mutations. The stream is read with fetch
 // and a stream reader, because EventSource cannot send the bearer header.
+//
+// Signed in (decision 51) there is a second stream, `GET /api/events`
+// without a tripId: whenever a trip is shared with me or taken away, so the
+// trips list follows (lib/access.ts). A trip's own stream also says when I
+// lose access to it, and then ends.
 import { useEffect } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { apiFetch, headerSafe } from "@/lib/api";
+import { lostAccessSoon } from "@/lib/access";
 import { invalidateTrip } from "@/lib/queries/keys";
 import { parseSse, type SseMessage } from "@/lib/sse";
+import { authStore } from "@/lib/stores/auth";
 import { cleanName, settingsStore } from "@/lib/stores/settings";
 import { toast } from "@/lib/stores/toast";
 import type { Actor } from "@/lib/types";
@@ -22,11 +29,18 @@ export type LiveEvent =
       action: string;
       summary: string;
       actor: Actor;
-    };
+    }
+  /** My own stream is open (sign-in mode); changes may have been missed before it. */
+  | { type: "user-hello"; userId: string }
+  /**
+   * A trip was shared with me or taken away. The per-user stream adds the
+   * change's summary; a trip's own stream does not.
+   */
+  | { type: "access"; tripId: string; change: "granted" | "revoked"; summary: string | null };
 
 /** One SSE message as a live event; null for anything this app does not know. */
 export function toLiveEvent(message: SseMessage): LiveEvent | null {
-  if (message.event !== "hello" && message.event !== "change") return null;
+  if (message.event !== "hello" && message.event !== "change" && message.event !== "access") return null;
   let data: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(message.data);
@@ -35,7 +49,14 @@ export function toLiveEvent(message: SseMessage): LiveEvent | null {
   } catch {
     return null;
   }
+  if (message.event === "hello" && data.tripId === undefined && typeof data.userId === "string") {
+    return { type: "user-hello", userId: data.userId };
+  }
   if (typeof data.tripId !== "string") return null;
+  if (message.event === "access") {
+    if (data.change !== "granted" && data.change !== "revoked") return null;
+    return { type: "access", tripId: data.tripId, change: data.change, summary: typeof data.summary === "string" ? data.summary : null };
+  }
   const seq = typeof data.seq === "number" ? data.seq : 0;
   if (message.event === "hello") return { type: "hello", tripId: data.tripId, seq };
   const actor = data.actor as Partial<Actor> | undefined;
@@ -49,6 +70,7 @@ export function toLiveEvent(message: SseMessage): LiveEvent | null {
     actor: {
       kind: actor?.kind === "ai" ? "ai" : "person",
       label: typeof actor?.label === "string" ? actor.label : "",
+      ...(typeof actor?.userId === "string" ? { userId: actor.userId } : {}),
     },
   };
 }
@@ -59,24 +81,37 @@ export function myActorLabel(name: string): string {
 }
 
 /**
+ * Whether a change is my own, by hand. Signed in, the server says whose it
+ * is (`actor.userId`), and only that counts: two people may share a display
+ * name. Otherwise it is the name this device sends.
+ */
+export function isMine(actor: Actor, me: { myName: string; myUserId?: string | null }): boolean {
+  if (actor.kind !== "person") return false;
+  if (me.myUserId) return actor.userId === me.myUserId;
+  return actor.label === myActorLabel(me.myName);
+}
+
+/**
  * What to do with one live event:
  * - a change to this trip: refetch, and when someone else made it (another
- *   name, or the AI) a one-line notice with its summary; my own changes were
- *   already refetched by the mutation, and need no notice;
+ *   person, or the AI) a one-line notice with its summary; my own changes
+ *   were already refetched by the mutation, and need no notice;
  * - hello: refetch, quietly. After a reconnect, changes may have been
  *   missed while the stream was down; on the first connection, the page's
  *   data was read before (or while) the stream opened, so a change made in
  *   between came with no event. The server sends hello once it listens, so
  *   a refetch after it misses nothing. Data on screen stays while it
  *   refetches.
+ * Access events are not changes to show; liveHandler passes them on.
  */
 export function reactTo(
   event: LiveEvent,
-  ctx: { tripId: string; myName: string },
+  ctx: { tripId: string; myName: string; myUserId?: string | null },
 ): { invalidate: boolean; notice: string | null } {
+  if (event.type === "user-hello" || event.type === "access") return { invalidate: false, notice: null };
   if (event.tripId !== ctx.tripId) return { invalidate: false, notice: null };
   if (event.type === "hello") return { invalidate: true, notice: null };
-  const mine = event.actor.kind === "person" && event.actor.label === myActorLabel(ctx.myName);
+  const mine = isMine(event.actor, ctx);
   return { invalidate: true, notice: mine || !event.summary ? null : event.summary };
 }
 
@@ -238,7 +273,16 @@ export function muteLiveNotices(test: (event: LiveEvent) => boolean): () => void
 /** The handler the page uses: refetch, and the quiet notice for someone else's change. */
 export function liveHandler(client: QueryClient, tripId: string) {
   return (event: LiveEvent) => {
-    const { invalidate, notice } = reactTo(event, { tripId, myName: settingsStore.state.name });
+    if (event.type === "access") {
+      // The server ends the stream after this; the page goes to the trips.
+      if (event.tripId === tripId && event.change === "revoked") lostAccessSoon(client, tripId);
+      return;
+    }
+    const { invalidate, notice } = reactTo(event, {
+      tripId,
+      myName: settingsStore.state.name,
+      myUserId: authStore.state.user?.id ?? null,
+    });
     if (invalidate) void invalidateTrip(client, tripId);
     if (notice && ![...mutes].some((muted) => muted(event))) toast.info(notice);
   };
@@ -251,26 +295,32 @@ export function liveHandler(client: QueryClient, tripId: string) {
  */
 export function useLiveUpdates(tripId: string): void {
   const client = useQueryClient();
-  useEffect(() => {
-    const connection = new LiveConnection({
-      open: (signal) =>
-        apiFetch(`/events?tripId=${encodeURIComponent(tripId)}`, {
-          signal,
-          headers: { Accept: "text/event-stream" },
-          cache: "no-store",
-        }),
-      onEvent: liveHandler(client, tripId),
-    });
-    const wake = () => {
-      if (document.visibilityState === "visible") connection.wake();
-    };
-    document.addEventListener("visibilitychange", wake);
-    window.addEventListener("online", wake);
-    connection.start();
-    return () => {
-      document.removeEventListener("visibilitychange", wake);
-      window.removeEventListener("online", wake);
-      connection.stop();
-    };
-  }, [client, tripId]);
+  useEffect(() => keepOpen(`/events?tripId=${encodeURIComponent(tripId)}`, liveHandler(client, tripId)), [client, tripId]);
+}
+
+/**
+ * Opens the stream at `path` and keeps it open (see LiveConnection) until
+ * the returned function is called. Also the per-user stream's (lib/access.ts).
+ */
+export function keepOpen(path: string, onEvent: (event: LiveEvent) => void): () => void {
+  const connection = new LiveConnection({
+    open: (signal) =>
+      apiFetch(path, {
+        signal,
+        headers: { Accept: "text/event-stream" },
+        cache: "no-store",
+      }),
+    onEvent,
+  });
+  const wake = () => {
+    if (document.visibilityState === "visible") connection.wake();
+  };
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("online", wake);
+  connection.start();
+  return () => {
+    document.removeEventListener("visibilitychange", wake);
+    window.removeEventListener("online", wake);
+    connection.stop();
+  };
 }
