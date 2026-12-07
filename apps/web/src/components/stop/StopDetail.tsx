@@ -17,8 +17,8 @@ function placeShape(stop: StopView): RouteShape {
 
 /**
  * One stop: where, in which itinerary, for how long (and when, once the trip
- * has a start date), the place's description, a small map, its ideas, and below them everything
- * in this itinerary that has to be booked ahead.
+ * has a start date), the place's description, a small map, its ideas, and
+ * below them everything in this itinerary that has to be booked ahead.
  */
 export function StopDetail({
   tripId,

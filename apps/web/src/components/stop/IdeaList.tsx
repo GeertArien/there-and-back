@@ -16,9 +16,9 @@ import { IdeaForm } from "./IdeaForm";
 import { IdeaLink } from "./IdeaLink";
 
 /**
- * The ideas of a stop's place: what to do or see, with a note, a link and whether it must
- * be booked ahead. Added, edited and removed in place; each change's notice
- * offers Undo, so removing asks nothing first.
+ * The ideas of a stop's place: what to do or see, with a note, a link and
+ * whether it must be booked ahead. Added, edited and removed in place; each
+ * change's notice offers Undo, so removing asks nothing first.
  */
 export function IdeaList({ tripId, stop }: { tripId: string; stop: StopView }) {
   // "new", an idea's id, or nothing being edited.

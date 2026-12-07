@@ -5,11 +5,11 @@ import type { IdeaInput, IdeaPatch, PlacePatch, StopInput } from "@/lib/stop-typ
 import { invalidateTrip } from "./keys";
 import { offerUndo } from "./undo";
 
-// Stops, their places and ideas. Like every mutation in the app, each one refetches the
-// trip when it succeeds (the server is the truth; the refetch brings the new
-// legs, totals and violations) and only then resolves, so a screen showing
-// a temporary order can keep it until the real one is there. Its notice
-// offers Undo for exactly that change.
+// Stops, their places and ideas. Like every mutation in the app, each one
+// refetches the trip when it succeeds (the server is the truth; the refetch
+// brings the new legs, totals and violations) and only then resolves, so a
+// screen showing a temporary order can keep it until the real one is there.
+// Its notice offers Undo for exactly that change.
 
 interface Trip {
   tripId: string;
