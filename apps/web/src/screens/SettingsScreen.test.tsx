@@ -9,6 +9,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { apiHeaders, type AiSettings } from "@/lib/api";
 import { createQueryClient } from "@/lib/query-client";
+import { authStore } from "@/lib/stores/auth";
 import { settingsStore } from "@/lib/stores/settings";
 import { fakeFetch, json, type SentRequest } from "@/lib/testing/fake-fetch";
 import { SettingsScreen } from "./SettingsScreen";
@@ -34,6 +35,8 @@ beforeEach(() => {
   root = createRoot(container);
   sent = fakeFetch((req) => {
     if (req.url === "/api/ai-settings") return json(200, aiSettings);
+    if (req.url === "/api/auth/me") return json(200, { mode: "oidc", user: { id: "u1", username: "ann", displayName: "Ann Smith", email: null, isAdmin: true } });
+    if (req.url === "/api/auth/logout") return new Response(null, { status: 204 });
     if (req.url === "/api/trips") {
       return req.headers.authorization === "Bearer right" || req.headers.authorization === "Bearer new"
         ? json(200, { trips: [] })
@@ -43,6 +46,7 @@ beforeEach(() => {
   }).sent;
 });
 afterEach(() => {
+  (authStore as unknown as { setState(s: object): void }).setState({ mode: "single-user", user: null });
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
@@ -144,5 +148,22 @@ describe("the Settings page", () => {
     root = createRoot(container);
     await mount({ pathname: "/settings" });
     expect(container.querySelector('a[aria-label="Back"]')!.getAttribute("href")).toBe("/trips");
+  });
+
+  it("signed in (decision 51): shows who, has no name or token fields, and signs out", async () => {
+    await authStore.load();
+    await mount({ pathname: "/settings" });
+    expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["You", "AI"]);
+    expect(container.textContent).toContain("Signed in as Ann Smith (ann)");
+    expect([...container.querySelectorAll("label")].map((l) => l.textContent)).not.toContain("Access token");
+    const out = [...container.querySelectorAll("button")].find((b) => b.textContent === "Sign out")!;
+    await act(async () => out.click());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const logout = sent.find((r) => r.url === "/api/auth/logout")!;
+    expect(logout).toMatchObject({ method: "POST" });
+    expect(logout.headers["x-requested-by"]).toBe("there-and-back");
+    expect(authStore.state.user).toBeNull();
   });
 });

@@ -3,8 +3,16 @@
 // the browser bundle; the web package lists core as a devDependency for the
 // same reason.
 import type {
+  AccessTokenView,
   Actor,
   ChangeView,
+  MemberCompact,
+  MembersResult,
+  SharingResult,
+  TripAccess,
+  TripRole,
+  UserListItem,
+  UserView,
   CommentView,
   ItineraryCompact,
   ItineraryView,
@@ -24,8 +32,16 @@ import type {
 } from "@there-and-back/core";
 
 export type {
+  AccessTokenView,
   Actor,
   ChangeView,
+  MemberCompact,
+  MembersResult,
+  SharingResult,
+  TripAccess,
+  TripRole,
+  UserListItem,
+  UserView,
   CommentView,
   ItineraryCompact,
   ItineraryView,
