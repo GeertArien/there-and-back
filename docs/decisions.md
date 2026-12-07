@@ -456,3 +456,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     - **Web:** Settings → AI is a page of its own (`/settings/ai`), reached
       from the settings sheet and from the assistant's "not set up" sentence;
       the sheet is too small for a provider list and its edit sheet.
+44. **No special proxy block for SWAG.** The first README advice (a separate
+    streaming `location` with its own `proxy_read_timeout`) broke SWAG's
+    config, because its `proxy.conf` sets the same directives. The app's
+    `X-Accel-Buffering: no` header and 25-second pings are enough, so the
+    README now gives one ordinary `location /` block.

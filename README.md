@@ -472,21 +472,53 @@ JSON. Point your proxy (Caddy, nginx, SWAG, …) at it and terminate TLS there.
 Two routes stream server-sent events: `/api/events` (live updates, open as
 long as a trip is on screen) and `/api/trips/<id>/chat` (the assistant's
 answer). A proxy must pass them on as they come instead of buffering, and
-must not close a quiet stream too early. The app already sends
-`X-Accel-Buffering: no` (which nginx honours) and a `: ping` comment every
-25 seconds, but set it explicitly. For nginx or SWAG:
+must not close a quiet stream too early. The app takes care of both for
+nginx: it sends `X-Accel-Buffering: no`, which nginx honours, and a `: ping`
+comment every 25 seconds, well inside the usual read timeouts.
+
+**SWAG** needs nothing special: one ordinary `location /` block, as in its
+other proxy confs. Save this as
+`nginx/proxy-confs/there-and-back.subdomain.conf` and restart SWAG:
 
 ```nginx
-location ~ ^/api/(events|trips/[^/]+/chat)$ {
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+
+    server_name trips.*;
+
+    include /config/nginx/ssl.conf;
+
+    client_max_body_size 0;
+
+    location / {
+        include /config/nginx/proxy.conf;
+        include /config/nginx/resolver.conf;
+        # The container's name when SWAG shares a Docker network with it,
+        # otherwise the host's address and the published port.
+        set $upstream_app there-and-back;
+        set $upstream_port 3000;
+        set $upstream_proto http;
+        proxy_pass $upstream_proto://$upstream_app:$upstream_port;
+    }
+}
+```
+
+Do not add `proxy_read_timeout` or `proxy_http_version` next to SWAG's
+`proxy.conf`: it sets them already, and nginx refuses a directive given twice
+in one block.
+
+**Plain nginx**, where no shared include sets these, can say it explicitly:
+
+```nginx
+location / {
     proxy_pass http://there-and-back:3000;
     proxy_http_version 1.1;
-    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_buffering off;
-    proxy_cache off;
     proxy_read_timeout 1h;
 }
 ```
 
-(In SWAG, add it to the app's `*.subdomain.conf` next to the main `location /`
-block, with SWAG's usual `include` lines.) Caddy streams these responses
-without extra settings.
+Caddy streams these responses without extra settings.
