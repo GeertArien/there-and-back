@@ -149,7 +149,13 @@ describe("ukDemoScript through runAssistant", () => {
     for (const it of itineraries) {
       expect(it.summary.totalNights, it.name).toBe(21);
       expect(it.violations.filter((v) => v.severity === "error"), it.name).toEqual([]);
-      expect(it.summary.longestLeg!.durationMinutes).toBeLessThanOrEqual(270);
+      expect(it.summary.longestLeg!.drivingMinutes).toBeLessThanOrEqual(270);
+      // Every loop crosses the Channel twice by the tunnel, and the fixture knows
+      // it (a loop through Dartmouth also takes the Dart ferry).
+      const trains = it.summary.legs.flatMap((l) => l.crossings ?? []).filter((c) => c.kind === "train");
+      expect(trains.map((c) => c.name), it.name).toEqual(["Le Shuttle", "Le Shuttle"]);
+      expect(it.summary.crossingsCount, it.name).toBeGreaterThanOrEqual(2);
+      expect(it.summary.totalDrivingMinutes! + it.summary.totalCrossingMinutes!).toBe(it.summary.totalDurationMinutes);
       expect(text).toContain(it.name);
     }
     expect(text).toMatch(/km/);
@@ -201,7 +207,7 @@ describe("ukDemoScript through runAssistant", () => {
     expect(mix.stops.map((s) => [s.placeName, s.nights])).toEqual(UK_DEMO_MIX.stops.map((s) => [s.placeName, s.nights]));
     expect(mix.summary.totalNights).toBe(21);
     expect(mix.violations.filter((v) => v.severity === "error")).toEqual([]);
-    expect(mix.summary.longestLeg!.durationMinutes).toBeLessThanOrEqual(270);
+    expect(mix.summary.longestLeg!.drivingMinutes).toBeLessThanOrEqual(270);
     for (const stop of mix.stops) expect(sourceStopIds.has(stop.id)).toBe(false);
 
     // The ideas found for Bath in Southern Coasts came along, as new ideas.
@@ -217,7 +223,7 @@ describe("ukDemoScript through runAssistant", () => {
     expect(text).toContain("**Coast and Wales**");
     expect(text).toMatch(/From Southern Coasts: Canterbury 2, .*Rye 1\./);
     expect(text).toMatch(/From Wales and the Marches: Tenby 3, St Davids 2, Ludlow 2, Oxford 2\./);
-    expect(text).toMatch(/21 nights\. \d+ km, \d+ h \d+ min of driving in total; longest leg /);
+    expect(text).toMatch(/21 nights\. \d+ km, \d+ h \d+ min of driving in total, plus (\d+ h )?\d+ min on \d crossings; longest leg .+ of driving\./);
     expect(text).toMatch(/Shall I choose it\?$/);
   });
 

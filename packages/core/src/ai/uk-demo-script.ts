@@ -5,7 +5,8 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 // A deterministic stand-in for a model, for browser tests in CI and demos
 // (AI_PROVIDER=scripted). It runs with the fixture routing, geocoding and
 // search, so it only uses places recorded in src/geo/fixtures/uk.json and
-// every leg of its itineraries is a recorded route under 4.5 hours.
+// every leg of its itineraries is a recorded route under 4.5 hours of driving
+// (the Channel Tunnel and the Dart ferry are crossings, not driving).
 //
 // It is a small state machine over the conversation: the latest "mode"
 // message (a flow, or "ideas for <place>") says what it is doing, and the
@@ -269,7 +270,11 @@ interface ItineraryResult {
     totalNights: number;
     totalDistanceKm: number | null;
     totalDurationMinutes: number | null;
-    longestLeg: { index: number; durationMinutes: number } | null;
+    totalDrivingDistanceKm: number | null;
+    totalDrivingMinutes: number | null;
+    totalCrossingMinutes: number | null;
+    crossingsCount: number | null;
+    longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
     legs: Array<{ index: number; fromName: string; toName: string }>;
   };
   violations: Array<{ severity: string; message: string }>;
@@ -287,16 +292,28 @@ function duration(minutes: number): string {
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 }
 
-/** Total distance and driving time and the longest leg, as the tools gave them. */
+/**
+ * Driving distance and time, the crossings apart from them, and the longest
+ * leg by driving, as the tools gave them. A crossing is never driving.
+ */
 function driving(it: ItineraryResult): string {
   const s = it.summary;
+  const crossings = s.crossingsCount ?? 0;
   const totals =
-    s.totalDistanceKm !== null && s.totalDurationMinutes !== null
-      ? `${Math.round(s.totalDistanceKm)} km, ${duration(s.totalDurationMinutes)} of driving in total`
-      : "driving times unknown";
+    s.totalDrivingDistanceKm !== null && s.totalDrivingMinutes !== null
+      ? `${Math.round(s.totalDrivingDistanceKm)} km, ${duration(s.totalDrivingMinutes)} of driving in total` +
+        (crossings > 0 && s.totalCrossingMinutes !== null
+          ? `, plus ${duration(s.totalCrossingMinutes)} on ${crossings === 1 ? "1 crossing" : `${crossings} crossings`}`
+          : "")
+      : s.totalDistanceKm !== null && s.totalDurationMinutes !== null
+        ? `${Math.round(s.totalDistanceKm)} km, ${duration(s.totalDurationMinutes)} in total (how much of it is ferry or shuttle train is unknown)`
+        : "driving times unknown";
   const leg = s.longestLeg ? s.legs.find((l) => l.index === s.longestLeg?.index) : undefined;
   const longest =
-    s.longestLeg && leg ? `; longest leg ${leg.fromName} to ${leg.toName}, ${duration(s.longestLeg.durationMinutes)}` : "";
+    s.longestLeg && leg
+      ? `; longest leg ${leg.fromName} to ${leg.toName}, ${duration(s.longestLeg.drivingMinutes ?? s.longestLeg.durationMinutes)}` +
+        (s.longestLeg.drivingMinutes !== null ? " of driving" : "")
+      : "";
   return totals + longest;
 }
 

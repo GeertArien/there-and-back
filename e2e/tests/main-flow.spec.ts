@@ -65,6 +65,8 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
       await expect(card.getByRole("region", { name: "Stops" }).getByRole("listitem").nth(1)).toBeVisible();
       await expect(card.getByRole("region", { name: "Totals" })).toContainText(/\d km/);
       await expect(card.getByRole("region", { name: "Totals" })).toContainText(/Longest leg: .+ to .+, \d+ h/);
+      // The Channel Tunnel is a crossing, said apart from the driving.
+      await expect(card.getByRole("region", { name: "Totals" })).toContainText(/driving.*plus \d.* on \d crossings/);
       await expect(card.getByRole("img", { name: /^Map of the route: Antwerp, / })).toBeVisible();
     }
     for (const it of await api.itineraries(tripId)) {

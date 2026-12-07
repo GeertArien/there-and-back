@@ -197,7 +197,11 @@ The start-up log has one `geo:` line saying which ones are in use.
 - **none**: the app still works; legs then report "routing unavailable" and
   stops need coordinates.
 
-Durations include ferry and shuttle time, as the routing services report it.
+Each leg reports its ferries and car shuttle trains (the Channel Tunnel) as
+crossings, apart from the driving: "driving" figures and the longest-drive
+rule leave them out, and totals show both. With openrouteservice and OSRM
+this comes from the route itself; a leg cached before this was added is
+fetched again once.
 
 ### The assistant
 
@@ -406,7 +410,7 @@ The same 22 tools are the REST API (see `/docs`).
 | `get_trip` | Returns a trip's brief and a compact list of its itineraries. |
 | `update_brief` | Changes any of the trip's brief fields (dates, origin, nights, max drive per leg, pace, interests, constraints). |
 | `list_itineraries` | Lists a trip's itineraries, compact or in full. |
-| `get_itinerary` | Returns an itinerary with its stops and dates, a summary (legs, totals, longest leg, book-ahead ideas) and violations. |
+| `get_itinerary` | Returns an itinerary with its stops and dates, a summary (legs and totals split into driving and crossings, longest leg by driving, book-ahead ideas) and violations. |
 | `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop is a new place (`placeName`) or a copy of a stop of the same trip (`copyFromStopId`, with its ideas). |
 | `update_itinerary` | Changes an itinerary's name or theme. |
 | `copy_itinerary` | Copies an itinerary with its stops and ideas, to change the copy and keep the original. |

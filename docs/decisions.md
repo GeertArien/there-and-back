@@ -52,7 +52,7 @@ env; tests for services and API.
 | Itinerary | id, tripId, name, theme, chosen, copiedFromId? (plain column, no FK), createdBy (`person` \| `ai`), position |
 | Stop | id, itineraryId, placeName, lat, lon, nights (≥ 1), position, reason |
 | Idea | id, stopId, title, note, link?, bookAhead, position |
-| LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt |
+| LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt, crossings? (JSON), detail |
 | Change | id, seq (autoincrement), tripId, actorKind, actorLabel, action, summary, before (JSON), after (JSON), undoneAt? |
 
 - IDs are cuid strings and never change: moving a stop (also between
@@ -74,11 +74,19 @@ export interface Geocoder {
   /** Best matches first; an empty array when nothing matches. */
   search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
 }
-export interface RouteResult {
+export interface Crossing {            // a car ferry or car shuttle train (decision 47)
+  kind: "ferry" | "train";
   distanceMeters: number;
+  durationSeconds: number;
+  name?: string;
+}
+export interface RouteResult {
+  distanceMeters: number;             // the whole leg, crossings included
   durationSeconds: number;
   /** Encoded polyline, precision 5; null when the provider gives none. */
   geometry: string | null;
+  /** In route order. [] = all driving; null = the provider could not tell. */
+  crossings: Crossing[] | null;
 }
 export interface RoutingProvider {
   readonly id: string;
@@ -164,11 +172,19 @@ summary: {
   endDate: string | null;                 // the day back at the origin
   legs: Array<{ index: number; fromStopId: string | null; toStopId: string | null;
                 fromName: string; toName: string;
-                distanceKm: number | null; durationMinutes: number | null;
+                distanceKm: number | null; durationMinutes: number | null;   // door to door
+                crossings: Array<{ kind: "ferry" | "train"; name: string | null;
+                                   distanceKm: number; durationMinutes: number }> | null;
+                drivingDistanceKm: number | null; drivingMinutes: number | null;
                 geometry: string | null }>;   // null stop id = the origin
   totalDistanceKm: number | null;
   totalDurationMinutes: number | null;
-  longestLeg: { index: number; durationMinutes: number } | null;
+  totalDrivingDistanceKm: number | null;  // driving + crossing totals = the totals
+  totalDrivingMinutes: number | null;
+  totalCrossingDistanceKm: number | null;
+  totalCrossingMinutes: number | null;
+  crossingsCount: number | null;
+  longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
   bookAhead: Array<{ stopId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
 }
 violations: Array<{
@@ -238,9 +254,10 @@ them as prompts; the in-app chat as starting actions (decision 42).
    (geocoding) are included as small second implementations because self-hosted
    OSRM is the stated future and they need no key. Selected by
    `ROUTING_PROVIDER` and `GEOCODING_PROVIDER`.
-6. **Leg duration includes ferry and shuttle time**, because that is what the
-   routing services return. A long ferry leg (Hull, Newcastle) will therefore
-   trip the per-leg limit. Accepted for now; noted as a limitation.
+6. *Superseded by decision 47:* driving time now excludes ferry and shuttle
+   time, and the per-leg limit applies to driving only. (Was: leg duration
+   includes ferry and shuttle time, because that is what the routing services
+   return, so a long ferry leg trips the per-leg limit.)
 7. **Tools beyond the given list:** `list_trips`, `create_trip` (a trip has to
    come from somewhere), `update_itinerary` (rename a copy), `list_changes`
    (what the undo buttons show), `find_place` (disambiguate a place before
@@ -517,3 +534,36 @@ them as prompts; the in-app chat as starting actions (decision 42).
       distance and a map of that leg, a placeholder until the server
       reports what a leg consists of (driving, ferry). While editing they
       are plain lines.
+47. **Driving time excludes ferry and shuttle time; totals show both; the
+    per-leg limit applies to driving only** (replaces decision 6). The owner
+    could not tell whether a total "driving" distance included the ferry.
+    - **Contract:** a `RouteResult` carries `crossings` in route order
+      (`kind` `ferry` | `train`, distance, duration, optional name); `[]` is
+      all driving, `null` means the provider could not tell. The leg's own
+      distance and duration stay the whole leg, door to door.
+    - **Views:** each leg adds `crossings`, `drivingDistanceKm` and
+      `drivingMinutes`; the summary adds `totalDrivingDistanceKm`,
+      `totalDrivingMinutes`, `totalCrossingDistanceKm`,
+      `totalCrossingMinutes` and `crossingsCount`, and `longestLeg` is the
+      leg with the most driving (it gains `drivingMinutes`). Each figure is
+      rounded once (tenths of a km, whole minutes) and driving is the rounded
+      total minus the rounded crossings, so the parts always add up to the
+      totals shown. Unknown crossings make the driving figures null, never
+      equal to the totals.
+    - **Validation:** `leg_too_long` compares driving minutes with
+      `maxDriveHoursPerLeg`; a leg with unknown crossings is compared with its
+      whole duration and the violation says so (`details.crossingsKnown`,
+      `details.note`). No new violation code.
+    - **Providers:** OSRM from its route steps (`steps=true`, step `mode`
+      `ferry`/`train`, consecutive steps merged). The public OSRM server
+      reports the Channel Tunnel as mode `ferry` named "Le Shuttle" (58.5 km,
+      35 min of Antwerp → Canterbury's 295.8 km and 3 h 33), so a crossing
+      named like a shuttle train is a `train`. openrouteservice from the
+      `waytype` extra (type 9, ferry) and the steps: distance from the
+      extra's summary, duration estimated from the overlapping steps; checked
+      against the documented format only (no key yet, see decision 25).
+      Fixture estimates for unrecorded pairs have unknown crossings, since a
+      straight line may cross the sea.
+    - **Cache:** `LegCache` gains `crossings` (JSON, nullable) and `detail`.
+      Rows from before are `detail` 0 and are fetched again when read, so an
+      existing installation gains crossings without clearing anything.

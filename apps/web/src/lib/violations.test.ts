@@ -24,6 +24,13 @@ describe("violations as plain sentences", () => {
     expect(violationText({ code: "origin_missing", severity: "warning", message: "… update_brief." })).not.toContain("update_brief");
   });
 
+  it("keeps a leg's crossings out of the driving time it reports", () => {
+    const withFerry = { ...tooLong, details: { ...tooLong.details, actualMinutes: 310, allowedMinutes: 270, crossingMinutes: 90, crossingsKnown: true } };
+    expect(violationText(withFerry)).toBe("Canterbury to Bath takes 5 h 10 of driving (plus 1 h 30 on crossings), longer than the 4 h 30 limit.");
+    const unknown = { ...tooLong, details: { ...tooLong.details, crossingMinutes: null, crossingsKnown: false } };
+    expect(violationText(unknown)).toBe("Canterbury to Bath takes 4 h 10 in total, longer than the 4 h limit.");
+  });
+
   it("falls back to the server's message for a code it does not know", () => {
     expect(violationText({ code: "stay_unbooked", severity: "warning", message: "York has no stay yet." })).toBe("York has no stay yet.");
   });

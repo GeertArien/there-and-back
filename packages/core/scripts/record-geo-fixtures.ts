@@ -10,7 +10,7 @@
 //
 // Both public services ask for light use: requests are sent one at a time with
 // at least ~1.1 s between them, with a descriptive User-Agent and no personal
-// data. A full run is roughly 300 requests, about six minutes.
+// data. A full run is roughly 330 requests, about seven minutes.
 //
 // Env (all optional):
 //   NOMINATIM_BASE_URL   default https://nominatim.openstreetmap.org
@@ -21,6 +21,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+// The provider's own reading of OSRM steps, so recorded crossings are what
+// the live provider would report. That file has no runtime imports, which is
+// what lets plain Node load it here.
+import { osrmCrossings, type OsrmStep } from "../src/geo/crossings.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixturesDir = join(here, "..", "src", "geo", "fixtures");
@@ -32,7 +36,7 @@ const USER_AGENT = process.env.NOMINATIM_USER_AGENT || "there-and-back-dev (fixt
 const NEIGHBOURS = Number(process.env.GEO_NEIGHBOURS || 6);
 const SPACING_MS = 1100;
 
-interface Spot { query: string; country: string; southEast?: boolean }
+interface Spot { query: string; country: string; southEast?: boolean; ferry?: boolean }
 
 // The origin plus places for a three-week UK road trip. Queries are written so
 // that the first Nominatim answer is the town we mean (St Ives in Cornwall,
@@ -70,6 +74,13 @@ const SPOTS: Spot[] = [
   { query: "Stratford-upon-Avon", country: "gb" },
   { query: "Ludlow", country: "gb" },
   { query: "Bakewell", country: "gb" },
+  // Ferry ports, for legs with a crossing (tests and demos). They get routes
+  // to their own nearest places but are left out of everyone else's
+  // neighbours, so adding them changes none of the routes above.
+  { query: "Oban", country: "gb", ferry: true },
+  { query: "Craignure", country: "gb", ferry: true },
+  { query: "Portsmouth", country: "gb", ferry: true },
+  { query: "Ryde, Isle of Wight", country: "gb", ferry: true },
 ];
 
 interface Place { name: string; label: string; lat: number; lon: number; country?: string }
@@ -125,7 +136,31 @@ function nominatimUrl(query: string, country: string, limit = 3) {
 }
 
 function osrmUrl(from: LatLon, to: LatLon) {
-  return `${OSRM}/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=simplified&geometries=polyline`;
+  return `${OSRM}/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=simplified&geometries=polyline&steps=true`;
+}
+
+interface OsrmBody {
+  code: string;
+  routes?: Array<{ distance: number; duration: number; geometry?: string; legs?: Array<{ steps?: OsrmStep[] }> }>;
+  waypoints?: Array<Record<string, unknown>>;
+}
+
+/**
+ * A raw OSRM answer cut down for a parser test: no waypoint hints and, per
+ * step, only what a step says about itself (no per-step geometry or
+ * intersections, which are most of the bytes and which nothing reads).
+ */
+function trimOsrm(body: OsrmBody): OsrmBody {
+  for (const w of body.waypoints ?? []) delete w.hint;
+  for (const r of body.routes ?? []) {
+    for (const leg of r.legs ?? []) {
+      for (const s of (leg.steps ?? []) as Array<Record<string, unknown>>) {
+        delete s.intersections;
+        delete s.geometry;
+      }
+    }
+  }
+  return body;
 }
 
 function greatCircleMeters(a: LatLon, b: LatLon) {
@@ -167,11 +202,12 @@ async function main() {
   const points = places.map((p) => ({ query: p.query, lat: p.results[0]!.lat, lon: p.results[0]!.lon }));
   const origin = points[0]!;
   const uk = points.slice(1);
+  const ferryPorts = new Set(uk.filter((_, i) => SPOTS[i]!.ferry));
   const pairs = new Map<string, [LatLon, LatLon]>();
   const addPair = (a: LatLon, b: LatLon) => pairs.set(`${a.lat},${a.lon};${b.lat},${b.lon}`, [a, b]);
   for (const p of uk) {
     const nearest = uk
-      .filter((q) => q !== p)
+      .filter((q) => q !== p && (ferryPorts.has(p) || !ferryPorts.has(q)))
       .sort((x, y) => greatCircleMeters(p, x) - greatCircleMeters(p, y))
       .slice(0, NEIGHBOURS);
     for (const q of nearest) { addPair(p, q); addPair(q, p); }
@@ -181,15 +217,16 @@ async function main() {
   });
   console.log(`recording ${pairs.size} routes`);
 
-  const routes: Array<{ profile: "driving"; from: LatLon; to: LatLon; result: null | { distanceMeters: number; durationSeconds: number; geometry: string | null } }> = [];
+  type Recorded = { distanceMeters: number; durationSeconds: number; geometry: string | null; crossings: ReturnType<typeof osrmCrossings> };
+  const routes: Array<{ profile: "driving"; from: LatLon; to: LatLon; result: Recorded | null }> = [];
   let n = 0;
   for (const [from, to] of pairs.values()) {
     const { status, text } = await politeGet(osrmUrl(from, to));
-    const body = JSON.parse(text) as { code: string; routes?: Array<{ distance: number; duration: number; geometry?: string }> };
-    let result: (typeof routes)[number]["result"] = null;
+    const body = JSON.parse(text) as OsrmBody;
+    let result: Recorded | null = null;
     if (body.code === "Ok" && body.routes?.[0]) {
       const r = body.routes[0];
-      result = { distanceMeters: r.distance, durationSeconds: r.duration, geometry: r.geometry ?? null };
+      result = { distanceMeters: r.distance, durationSeconds: r.duration, geometry: r.geometry ?? null, crossings: osrmCrossings(r.legs) };
     } else if (body.code !== "NoRoute" && body.code !== "NoSegment") {
       throw new Error(`OSRM ${status} ${body.code} for ${JSON.stringify([from, to])}`);
     }
@@ -197,16 +234,23 @@ async function main() {
     n++;
     if (n % 25 === 0) console.log(`  ${n}/${pairs.size}`);
   }
+  const crossing = routes.filter((r) => r.result?.crossings?.length);
+  console.log(`${crossing.length} routes have crossings`);
 
-  // Raw OSRM answers for the parser tests: a normal leg and a real NoRoute.
+  // Raw OSRM answers for the parser tests: all driving, the Channel Tunnel,
+  // a ferry, two ferries in one leg, and a real NoRoute.
   {
-    const york = points.find((p) => p.query === "York")!;
-    const edinburgh = points.find((p) => p.query === "Edinburgh")!;
-    const ok = await politeGet(osrmUrl(york, edinburgh));
-    // Trimmed: the waypoint hints are long opaque blobs nothing reads.
-    const route = JSON.parse(ok.text) as { waypoints?: Array<Record<string, unknown>> };
-    for (const w of route.waypoints ?? []) delete w.hint;
-    writeJson(join(samplesDir, "osrm-route-york-edinburgh.json"), route);
+    const at = (query: string) => points.find((p) => p.query === query)!;
+    const samples: Array<[string, LatLon, LatLon]> = [
+      ["osrm-route-york-edinburgh.json", at("York"), at("Edinburgh")],
+      ["osrm-route-antwerp-canterbury.json", at("Antwerp"), at("Canterbury")],
+      ["osrm-route-portsmouth-ryde.json", at("Portsmouth"), at("Ryde, Isle of Wight")],
+      ["osrm-route-oban-craignure.json", at("Oban"), at("Craignure")],
+    ];
+    for (const [file, from, to] of samples) {
+      const ok = await politeGet(osrmUrl(from, to));
+      writeJson(join(samplesDir, file), trimOsrm(JSON.parse(ok.text) as OsrmBody));
+    }
     // Hawaii to California: no road connects them, so OSRM answers NoRoute.
     const none = await politeGet(osrmUrl({ lat: 19.6, lon: -155.5 }, { lat: 34.0, lon: -118.2 }));
     writeJson(join(samplesDir, "osrm-no-route.json"), { status: none.status, body: JSON.parse(none.text) });
@@ -214,7 +258,7 @@ async function main() {
 
   writeJson(join(fixturesDir, "uk.json"), {
     description:
-      "Recorded geocoding (Nominatim) and driving routes (OSRM demo server) for the origin Antwerp and UK road-trip places. Written by scripts/record-geo-fixtures.ts; do not edit by hand.",
+      "Recorded geocoding (Nominatim) and driving routes with their crossings (OSRM demo server, steps) for the origin Antwerp, UK road-trip places and a few ferry ports. Written by scripts/record-geo-fixtures.ts; do not edit by hand.",
     recordedAt: new Date().toISOString(),
     sources: { geocoding: NOMINATIM, routing: OSRM },
     attribution: "Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright",

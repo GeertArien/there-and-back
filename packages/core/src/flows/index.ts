@@ -37,7 +37,7 @@ Your job now is to complete the brief of trip ${tripId(args)}.
    - If the origin is unknown: where do you start and come back to?
    - If the total number of nights is unknown: how many nights are you away?
    - Pace: how many nights do you like per stop? Do you want longer stays in some places (for example cities) and short ones elsewhere?
-   - Driving: what is the longest drive you want between two stops, in hours?
+   - Driving: what is the longest drive you want between two stops, in hours? (Time on a ferry or the Channel Tunnel shuttle does not count.)
    - Crossings: ferry or tunnel, if the route needs one? Anything to avoid?
    - Cities or countryside, or a mix?
    - Must-sees: places or things you do not want to miss.
@@ -65,13 +65,13 @@ Your job now is to create itinerary options for trip ${tripId(args)}.
    - nights: follow the pace rules, and make the nights add up to exactly the trip's total.
    - Add country to each stop to help the place lookup.
 3. Check EACH itinerary: read the summary and the violations that create_itinerary returned, or call get_itinerary. Fix every violation before you present anything:
-   - leg_too_long: add a stop in between, or replace a stop with one closer by (update_stop, add_stop, remove_stop, move_stop).
+   - leg_too_long: add a stop in between, or replace a stop with one closer by (update_stop, add_stop, remove_stop, move_stop). The limit is on driving time; ferries and shuttle trains do not count.
    - nights_total_mismatch: rebalance the nights (update_stop) so they add up to the total.
    - leg_unroutable: replace the place, or give it better coordinates after find_place.
    - other violations: follow what their message says.
    Check again after each fix until no errors are left. If routing is unavailable, say so and do not guess.
-4. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return. If you have no figure, say that you do not know it.
-5. Present a short comparison: for each option, its name, theme, the stops with nights, the total distance and driving time, and the longest leg, all from the tools. End with one or two sentences on which option suits which mood, and ask which one they want to look at more closely or choose (choose_itinerary).`,
+4. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return. If you have no figure, say that you do not know it. Driving and crossings are separate figures: say "X km of driving plus a Y km ferry", never count a ferry or shuttle train as driving.
+5. Present a short comparison: for each option, its name, theme, the stops with nights, the total driving distance and time, any crossings (ferry or shuttle train, with their time), and the longest leg by driving, all from the tools. End with one or two sentences on which option suits which mood, and ask which one they want to look at more closely or choose (choose_itinerary).`,
 };
 
 /** What the people asked for, quoted as their words; or a note that they said nothing yet. */
@@ -112,11 +112,11 @@ ${mixRequest(args)}
 5. Never change, move or delete anything in the source itineraries. The new itinerary is a separate option; only ever change the stops of the new one.
 6. Read the summary and the violations that create_itinerary returned, and fix every error in the new itinerary:
    - nights_total_mismatch: rebalance the nights with update_stop so they add up to exactly the trip's total, following the pace rules.
-   - leg_too_long: change the order with move_stop, or add a stop in between (add_stop; with copyFromStopId when a source has a good one), or replace a stop (update_stop, remove_stop).
+   - leg_too_long: change the order with move_stop, or add a stop in between (add_stop; with copyFromStopId when a source has a good one), or replace a stop (update_stop, remove_stop). The limit is on driving time; crossings do not count.
    - other violations: follow what their message says.
    Check again after each fix until no errors are left. If routing is unavailable, say so and do not guess.
-7. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return.
-8. End with a short summary: which stops came from which itinerary, any stop you added, the total nights, distance and driving time and the longest leg (all from the tools), and anything you could not do as they asked. Then ask whether they want to choose it (choose_itinerary).`,
+7. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return. Report driving and crossings (ferries, shuttle trains) apart; a crossing is never driving.
+8. End with a short summary: which stops came from which itinerary, any stop you added, the total nights, the driving distance and time plus any crossings, and the longest leg by driving (all from the tools), and anything you could not do as they asked. Then ask whether they want to choose it (choose_itinerary).`,
 };
 
 export const FLOWS: Flow[] = [briefInterview, generateOptions, mixOptions];

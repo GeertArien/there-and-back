@@ -18,7 +18,18 @@ const DOVER = { placeName: "Dover", lat: 51.12598, lon: 1.31257 };
 const LONDON = { placeName: "London", lat: 51.50735, lon: -0.12776 };
 const BATH = { placeName: "Bath", lat: 51.38106, lon: -2.35901 };
 
-interface Leg { index: number; fromStopId: string | null; toStopId: string | null; distanceKm: number | null; durationMinutes: number | null; geometry: string | null }
+interface Crossing { kind: "ferry" | "train"; name: string | null; distanceKm: number; durationMinutes: number }
+interface Leg {
+  index: number;
+  fromStopId: string | null;
+  toStopId: string | null;
+  distanceKm: number | null;
+  durationMinutes: number | null;
+  crossings: Crossing[] | null;
+  drivingDistanceKm: number | null;
+  drivingMinutes: number | null;
+  geometry: string | null;
+}
 interface Stop { id: string; placeName: string; nights: number; arrivalDate: string | null; departureDate: string | null; ideas: { id: string; title: string }[] }
 interface Itinerary {
   id: string;
@@ -32,7 +43,12 @@ interface Itinerary {
     legs: Leg[];
     totalDistanceKm: number | null;
     totalDurationMinutes: number | null;
-    longestLeg: { index: number; durationMinutes: number } | null;
+    totalDrivingDistanceKm: number | null;
+    totalDrivingMinutes: number | null;
+    totalCrossingDistanceKm: number | null;
+    totalCrossingMinutes: number | null;
+    crossingsCount: number | null;
+    longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
     bookAhead: { stopId: string; title: string }[];
   };
   violations: { code: string; severity: string; legIndex?: number }[];
@@ -80,6 +96,13 @@ describe("the real registry over REST", () => {
       startDate: "2027-07-01",
     });
 
+    // Ghent to Dover crosses the Channel: a ferry of 50 km and 90 minutes.
+    t.legs.setCrossings(
+      { lat: GHENT.lat, lon: GHENT.lon },
+      { lat: DOVER.lat, lon: DOVER.lon },
+      [{ kind: "ferry", distanceMeters: 50_000, durationSeconds: 5400, name: "Calais - Dover" }],
+    );
+
     // One itinerary with three stops; the coordinates are given, so nothing is geocoded.
     const first = await ok<{ itinerary: Itinerary }>("POST", `/trips/${tripId}/itineraries`, {
       name: "South coast and west",
@@ -113,6 +136,16 @@ describe("the real registry over REST", () => {
       expect(leg.geometry).toBeNull(); // only with includeGeometry
     }
     expect(summary.totalDistanceKm).toBeCloseTo(summary.legs.reduce((a, l) => a + l.distanceKm!, 0), 0);
+    // The ferry is a crossing, apart from the driving; the other legs are all driving.
+    expect(summary.legs[0]!.crossings).toEqual([{ kind: "ferry", name: "Calais - Dover", distanceKm: 50, durationMinutes: 90 }]);
+    expect(summary.legs[0]!.drivingMinutes).toBe(summary.legs[0]!.durationMinutes! - 90);
+    expect(summary.legs[0]!.drivingDistanceKm).toBeCloseTo(summary.legs[0]!.distanceKm! - 50, 5);
+    for (const leg of summary.legs.slice(1)) {
+      expect(leg).toMatchObject({ crossings: [], drivingMinutes: leg.durationMinutes, drivingDistanceKm: leg.distanceKm });
+    }
+    expect(summary).toMatchObject({ crossingsCount: 1, totalCrossingDistanceKm: 50, totalCrossingMinutes: 90 });
+    expect(summary.totalDrivingMinutes! + summary.totalCrossingMinutes!).toBe(summary.totalDurationMinutes);
+    expect(summary.longestLeg).toMatchObject({ index: 3, drivingMinutes: summary.legs[3]!.drivingMinutes });
     // Bath back to Ghent is the long one, well over three hours.
     expect(summary.longestLeg?.index).toBe(3);
     expect(it1.violations).toEqual([expect.objectContaining({ code: "leg_too_long", severity: "error", legIndex: 3 })]);

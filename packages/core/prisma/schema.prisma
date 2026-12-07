@@ -125,6 +125,12 @@ model LegCache {
   geometry        String?
   provider        String
   fetchedAt       DateTime @default(now())
+  // Crossing[] (ferries and shuttle trains, in route order; see the geo
+  // contracts). Null = the provider could not tell.
+  crossings       Json?
+  // How much the row knows (LEG_DETAIL in src/geo/leg-cache.ts). Rows from
+  // before crossings were stored are 0 and get fetched again when read.
+  detail          Int      @default(0)
 
   @@unique([profile, fromLat, fromLon, toLat, toLon])
 }

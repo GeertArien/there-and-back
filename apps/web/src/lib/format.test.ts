@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, duration, hours, nights, parsePlainDate, shortDate, shortRange } from "./format";
+import { crossingsNote, distanceKm, duration, hours, nights, parsePlainDate, shortDate, shortRange } from "./format";
 
 describe("formatting", () => {
   it("pluralises nights", () => {
@@ -22,6 +22,13 @@ describe("formatting", () => {
     expect(duration(59.6)).toBe("1 h");
     expect(duration(null)).toBe("–");
     expect(hours(3.5)).toBe("3 h 30");
+  });
+
+  it("says crossings apart from the driving, and nothing when there are none", () => {
+    expect(crossingsNote(90, 2)).toBe("plus 1 h 30 on 2 crossings");
+    expect(crossingsNote(35, 1)).toBe("plus 35 min on 1 crossing");
+    expect(crossingsNote(0, 0)).toBe("");
+    expect(crossingsNote(null, null)).toBe("");
   });
 
   it("shows plain dates as short dates on the same day in every time zone", () => {

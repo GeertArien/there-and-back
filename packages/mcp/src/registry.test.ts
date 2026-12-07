@@ -106,7 +106,13 @@ describe("the real registry over MCP", () => {
         id: string;
         createdBy: string;
         stops: { placeName: string; lat: number; ideas: unknown[] }[];
-        summary: { totalNights: number; legs: { distanceKm: number | null }[] };
+        summary: {
+          totalNights: number;
+          legs: { distanceKm: number | null; durationMinutes: number | null; crossings: unknown[] | null; drivingMinutes: number | null }[];
+          totalDrivingMinutes: number | null;
+          totalDurationMinutes: number | null;
+          crossingsCount: number | null;
+        };
         violations: { code: string }[];
       };
     };
@@ -117,6 +123,10 @@ describe("the real registry over MCP", () => {
     expect(itinerary.summary.totalNights).toBe(3);
     expect(itinerary.summary.legs).toHaveLength(3);
     expect(itinerary.summary.legs.every((l) => (l.distanceKm ?? 0) > 0)).toBe(true);
+    // Driving and crossings come apart (all driving here: no crossings, same figures).
+    expect(itinerary.summary.legs.every((l) => Array.isArray(l.crossings) && l.drivingMinutes === l.durationMinutes)).toBe(true);
+    expect(itinerary.summary.crossingsCount).toBe(0);
+    expect(itinerary.summary.totalDrivingMinutes).toBe(itinerary.summary.totalDurationMinutes);
     expect(itinerary.violations.map((v) => v.code)).not.toContain("nights_total_mismatch");
 
     // MCP clients send real booleans; the preprocess helper takes them as is.

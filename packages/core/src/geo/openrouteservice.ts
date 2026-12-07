@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { cleanName, crossingKind } from "./crossings.js";
 import { detail, geoRequest, parseJson, RateLimiter, type HttpOptions } from "./http.js";
-import { round5 } from "./math.js";
+import { greatCircleMeters, round5 } from "./math.js";
+import { decodePolyline } from "./polyline.js";
 import {
+  type Crossing,
   GeoUnavailableError,
   type Geocoder,
   type LatLon,
@@ -23,6 +26,10 @@ import {
 // (https://openrouteservice.org/dev/#/api-docs); they have not yet been
 // checked against the live service from this code. The opt-in test in
 // openrouteservice.live.test.ts does that once a key is available.
+//
+// Crossings: the request asks for the `waytype` extra (way type 9 is a
+// ferry; a car shuttle train is routed as a ferry too) and for the steps. See
+// orsCrossings for how their figures are worked out.
 
 export const DEFAULT_ORS_BASE_URL = "https://api.openrouteservice.org";
 
@@ -44,15 +51,33 @@ const NO_ROUTE_CODES = new Set([2009, 2010]);
 
 const AUTH_HINT = "Check ORS_API_KEY (and that the key's daily quota is not used up).";
 
-const directionsAnswer = z.object({
-  routes: z.array(
-    z.object({
-      // ORS leaves distance and duration out when they are zero.
-      summary: z.object({ distance: z.number().optional(), duration: z.number().optional() }),
-      geometry: z.string().optional(),
-    }),
-  ),
+const extraInfo = z.object({
+  /** [first point index, last point index, value] over the route geometry. */
+  values: z.array(z.tuple([z.number(), z.number(), z.number()])),
+  summary: z
+    .array(z.object({ value: z.number(), distance: z.number().optional(), amount: z.number().optional() }))
+    .optional(),
 });
+const orsStep = z.object({
+  distance: z.number().optional(),
+  duration: z.number().optional(),
+  name: z.string().optional(),
+  /** [first, last] point index of the step in the route geometry. */
+  way_points: z.tuple([z.number(), z.number()]),
+});
+const orsRoute = z.object({
+  // ORS leaves distance and duration out when they are zero.
+  summary: z.object({ distance: z.number().optional(), duration: z.number().optional() }),
+  geometry: z.string().optional(),
+  segments: z.array(z.object({ steps: z.array(orsStep).optional() })).optional(),
+  // The documentation calls the extra "waytype" in the request and
+  // "waytypes" in the answer; either key is read.
+  extras: z.object({ waytypes: extraInfo.optional(), waytype: extraInfo.optional() }).optional(),
+});
+const directionsAnswer = z.object({ routes: z.array(orsRoute) });
+
+/** openrouteservice's way type for a ferry (a shuttle train is one too). */
+const WAYTYPE_FERRY = 9;
 const errorAnswer = z.object({
   error: z.union([
     z.object({ code: z.number(), message: z.string().optional() }),
@@ -91,7 +116,9 @@ export class OpenRouteServiceRouting implements RoutingProvider {
               [from.lon, from.lat],
               [to.lon, to.lat],
             ],
-            instructions: false,
+            // The steps give the crossings their durations and names.
+            instructions: true,
+            extra_info: ["waytype"],
           }),
         },
         service: "openrouteservice",
@@ -118,6 +145,7 @@ export function parseOrsDirections(status: number, text: string): RouteResult | 
       distanceMeters: route.summary.distance ?? 0,
       durationSeconds: route.summary.duration ?? 0,
       geometry: route.geometry ?? null,
+      crossings: orsCrossings(route),
     };
   }
   const err = errorAnswer.safeParse(body);
@@ -132,6 +160,71 @@ export function parseOrsDirections(status: number, text: string): RouteResult | 
   throw new GeoUnavailableError(
     `openrouteservice could not compute the route (HTTP ${status})${why ? `: ${why}` : detail(text)}`,
   );
+}
+
+/**
+ * The ferry parts of an openrouteservice route, from the waytype extra.
+ *
+ * The extra marks point ranges of the geometry, and its summary gives the
+ * exact total distance per way type, but nothing per range and no durations.
+ * So:
+ * - distance: each range's length along the geometry, scaled so the ranges add
+ *   up to the summary's ferry distance (exact when there is one crossing);
+ * - duration: ESTIMATED from the steps that overlap the range, each step's
+ *   duration counted in proportion to the part of its length on the ferry. A
+ *   ferry is normally a step of its own, which makes this close to exact;
+ * - name: that of the step with the largest share of the range.
+ * Without the extra, or without the geometry to place it, they are unknown.
+ */
+function orsCrossings(route: z.infer<typeof orsRoute>): Crossing[] | null {
+  const waytypes = route.extras?.waytypes ?? route.extras?.waytype;
+  if (!waytypes) return null;
+  const ranges: Array<[number, number]> = [];
+  for (const [from, to, value] of waytypes.values) {
+    if (value !== WAYTYPE_FERRY || to <= from) continue;
+    const last = ranges.at(-1);
+    if (last && last[1] === from) last[1] = to;
+    else ranges.push([from, to]);
+  }
+  if (ranges.length === 0) return [];
+  if (!route.geometry) return null;
+
+  let points: LatLon[];
+  try {
+    points = decodePolyline(route.geometry);
+  } catch {
+    return null;
+  }
+  // Metres along the geometry up to each point.
+  const along = [0];
+  for (let i = 1; i < points.length; i++) along.push(along[i - 1]! + greatCircleMeters(points[i - 1]!, points[i]!));
+  const at = (i: number) => along[Math.max(0, Math.min(i, along.length - 1))]!;
+  const shared = (a: [number, number], b: [number, number]) =>
+    Math.max(0, Math.min(at(a[1]), at(b[1])) - Math.max(at(a[0]), at(b[0])));
+
+  const lengths = ranges.map(([a, b]) => at(b) - at(a));
+  const measured = lengths.reduce((sum, l) => sum + l, 0);
+  const stated = waytypes.summary?.find((s) => s.value === WAYTYPE_FERRY)?.distance;
+  const scale = stated !== undefined && measured > 0 ? stated / measured : 1;
+  const steps = (route.segments ?? []).flatMap((s) => s.steps ?? []);
+
+  return ranges.map((range, i) => {
+    let durationSeconds = 0;
+    let best: { share: number; name: string | undefined } = { share: 0, name: undefined };
+    for (const step of steps) {
+      const stepLength = at(step.way_points[1]) - at(step.way_points[0]);
+      const share = shared(range, step.way_points);
+      if (stepLength <= 0 || share <= 0) continue;
+      durationSeconds += (step.duration ?? 0) * (share / stepLength);
+      if (share > best.share) best = { share, name: cleanName(step.name) };
+    }
+    return {
+      kind: crossingKind(best.name),
+      distanceMeters: Math.round(lengths[i]! * scale * 10) / 10,
+      durationSeconds: Math.round(durationSeconds * 10) / 10,
+      ...(best.name !== undefined ? { name: best.name } : {}),
+    };
+  });
 }
 
 const geocodeAnswer = z.object({

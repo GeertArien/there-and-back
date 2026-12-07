@@ -1,6 +1,7 @@
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
+import { z } from "zod";
 import type { CachedLeg, LegCacheRepository, LegKey } from "./leg-cache.js";
-import type { RouteProfile } from "./types.js";
+import type { Crossing, RouteProfile } from "./types.js";
 
 // The only geo module that touches Prisma (CLAUDE.md: repositories are the
 // only code that imports it). Works on SQLite now and Postgres later: the
@@ -11,6 +12,15 @@ export type LegCachePrismaClient = Pick<PrismaClient, "legCache">;
 
 // SQLite allows 999 bound variables per statement; a key uses five.
 const CHUNK = 150;
+
+const storedCrossings = z.array(
+  z.object({
+    kind: z.enum(["ferry", "train"]),
+    distanceMeters: z.number(),
+    durationSeconds: z.number(),
+    name: z.string().optional(),
+  }),
+);
 
 export class PrismaLegCacheRepository implements LegCacheRepository {
   constructor(private readonly prisma: LegCachePrismaClient) {}
@@ -32,6 +42,14 @@ export class PrismaLegCacheRepository implements LegCacheRepository {
       });
       for (const r of rows) {
         if (r.profile !== "driving" && r.profile !== "cycling") continue;
+        let crossings: Crossing[] | null = null;
+        let detail = r.detail;
+        if (r.crossings !== null) {
+          const parsed = storedCrossings.safeParse(r.crossings);
+          // A row whose crossings cannot be read is as good as an old one.
+          if (parsed.success) crossings = parsed.data;
+          else detail = 0;
+        }
         out.push({
           profile: r.profile as RouteProfile,
           fromLat: r.fromLat,
@@ -41,7 +59,9 @@ export class PrismaLegCacheRepository implements LegCacheRepository {
           distanceMeters: r.distanceMeters,
           durationSeconds: r.durationSeconds,
           geometry: r.geometry,
+          crossings,
           provider: r.provider,
+          detail,
           fetchedAt: r.fetchedAt,
         });
       }
@@ -54,6 +74,9 @@ export class PrismaLegCacheRepository implements LegCacheRepository {
       distanceMeters: leg.distanceMeters,
       durationSeconds: leg.durationSeconds,
       geometry: leg.geometry,
+      // DbNull: a SQL NULL ("unknown"), not the JSON value null.
+      crossings: leg.crossings === null ? Prisma.DbNull : (leg.crossings as unknown as Prisma.InputJsonValue),
+      detail: leg.detail,
       provider: leg.provider,
       fetchedAt: new Date(),
     };
