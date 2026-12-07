@@ -6,39 +6,57 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SHEET_CLASSES } from "@/components/ui/sheet";
+import { PlaceChoices, usePlaceStep } from "@/components/stop/PlaceChoices";
 import { errorMessage } from "@/lib/api";
 import { notFoundText } from "@/lib/places";
 import { updatePlaceMutation } from "@/lib/queries/stops";
 import type { PlaceMatch, PlacePatch } from "@/lib/stop-types";
-import type { StopView } from "@/lib/types";
-import { PlaceChoices, usePlaceStep } from "./PlaceChoices";
+
+/** What the sheet edits: a place, from its own page or from a stop at it. */
+export interface EditablePlace {
+  id: string;
+  name: string;
+  description: string;
+}
 
 /**
- * The name and description of a stop's place, in a sheet (update_place).
- * A new name is looked up first and the place moves to what is found; a
- * name that cannot be found is said next to the name, and nothing changes.
- * The place is shared by every itinerary that uses it (decision 48); the
- * Places screens will say so, this sheet does not yet.
+ * The one form for a place's name and description (update_place), opened
+ * from the place's page and from a stop's menu on an itinerary's page. The
+ * place is shared by every itinerary that uses it (decision 48), and the
+ * sheet says so: a new name is looked up and the place moves to what is
+ * found, in all of them. A name that cannot be found is said next to the
+ * name, and nothing changes.
  */
-export function EditStopSheet({
+export function EditPlaceSheet({
   open,
   onOpenChange,
   tripId,
-  stop,
+  place,
+  usedIn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tripId: string;
-  stop: StopView | null;
+  place: EditablePlace | null;
+  /** How many itineraries use the place, when known, to say what a change reaches. */
+  usedIn?: number;
 }) {
+  const reach =
+    usedIn === undefined
+      ? "every itinerary that uses it"
+      : usedIn === 0
+        ? "every itinerary that will use it"
+        : usedIn === 1
+          ? "the one itinerary that uses it"
+          : `all ${usedIn} itineraries that use it`;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={SHEET_CLASSES}>
         <div className="flex flex-col gap-1.5 pr-8">
-          <DialogTitle className="font-display text-xl font-normal">{stop ? stop.placeName : "Stop"}</DialogTitle>
-          <DialogDescription>Where you sleep, and its description.</DialogDescription>
+          <DialogTitle className="font-display text-xl font-normal">{place ? place.name : "Place"}</DialogTitle>
+          <DialogDescription>Shared by {reach}: what you change here changes there too.</DialogDescription>
         </div>
-        {open && stop ? <EditStopForm tripId={tripId} stop={stop} onDone={() => onOpenChange(false)} /> : null}
+        {open && place ? <EditPlaceForm tripId={tripId} place={place} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>
     </Dialog>
   );
@@ -46,11 +64,11 @@ export function EditStopSheet({
 
 const COUNTRY = /^[A-Za-z]{2}$/;
 
-function EditStopForm({ tripId, stop, onDone }: { tripId: string; stop: StopView; onDone: () => void }) {
+function EditPlaceForm({ tripId, place: current, onDone }: { tripId: string; place: EditablePlace; onDone: () => void }) {
   const id = useId();
-  const [name, setName] = useState(stop.placeName);
+  const [name, setName] = useState(current.name);
   const [country, setCountry] = useState("");
-  const [description, setDescription] = useState(stop.description);
+  const [description, setDescription] = useState(current.description);
   const [problem, setProblem] = useState<string | null>(null);
   const place = usePlaceStep();
   const save = useMutation({
@@ -64,20 +82,20 @@ function EditStopForm({ tripId, stop, onDone }: { tripId: string; stop: StopView
   const nameError = problem;
   const otherError = save.error ? errorMessage(save.error) : null;
   const busy = save.isPending || place.looking;
-  const renamed = name.trim() !== stop.placeName;
+  const renamed = name.trim() !== current.name;
 
   const send = (coords: { lat?: number; lon?: number }) => {
     const patch: PlacePatch = {
       ...(renamed ? { name: name.trim(), ...coords } : {}),
-      ...(description !== stop.description ? { description } : {}),
+      ...(description !== current.description ? { description } : {}),
     };
     if (Object.keys(patch).length === 0) return onDone();
-    save.mutate({ tripId, placeId: stop.placeId, placeName: stop.placeName, patch });
+    save.mutate({ tripId, placeId: current.id, placeName: current.name, patch });
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setProblem("Give the place where you sleep.");
+    if (!name.trim()) return setProblem("Give the place a name.");
     if (renamed && country.trim() && !COUNTRY.test(country.trim())) {
       return setProblem("Use a two-letter country code, e.g. GB.");
     }
@@ -130,7 +148,9 @@ function EditStopForm({ tripId, stop, onDone }: { tripId: string; stop: StopView
           {nameError}
         </p>
       ) : renamed ? (
-        <p className="-mt-2 text-sm text-muted-foreground">The new name is looked up again; the country is optional.</p>
+        <p className="-mt-2 text-sm text-muted-foreground">
+          The new name is looked up, and the place moves there in every itinerary that uses it. The country is optional.
+        </p>
       ) : null}
       {place.choices ? (
         <PlaceChoices

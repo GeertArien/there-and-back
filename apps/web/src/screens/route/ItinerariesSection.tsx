@@ -13,12 +13,12 @@ import type { ItineraryView } from "@/lib/types";
 type Dialog = { kind: "copy" | "rename" | "delete"; itinerary: ItineraryView } | null;
 
 /**
- * Options (it was called Compare): the trip's itineraries one above the
+ * Itineraries (first Compare, then Options): the trip's itineraries one above the
  * other, each as a read-only summary with its stops, totals, violations and a
  * small map. One can be chosen; each can be copied, renamed or deleted, and
  * opened on its own page, where its stops are changed by hand.
  */
-export function OptionsSection() {
+export function ItinerariesSection() {
   const { tripId = "" } = useParams();
   const location = useLocation();
   const trip = useQuery(tripQuery(tripId));
@@ -52,15 +52,15 @@ export function OptionsSection() {
   };
 
   return (
-    <section aria-labelledby="options-heading" className="flex flex-col gap-6">
+    <section aria-labelledby="itineraries-heading" className="flex flex-col gap-6">
       {/* The segmented control above already says where we are. */}
-      <h2 id="options-heading" className="sr-only">
-        Options
+      <h2 id="itineraries-heading" className="sr-only">
+        Itineraries
       </h2>
 
       {list.length === 0 ? (
         <p className="text-muted-foreground">
-          No itineraries yet. The assistant can work out a few options from the brief.
+          No itineraries yet. The assistant can work out a few from the brief.
         </p>
       ) : (
         <div className="flex flex-col gap-6">
@@ -93,7 +93,7 @@ export function OptionsSection() {
         open={open && dialog?.kind === "copy"}
         onOpenChange={close}
         title="Copy itinerary"
-        description="The copy has the same stops and ideas, so you can change it and keep the original."
+        description="The copy has the same stops at the same places, so you can change it and keep the original."
         label="Name of the copy"
         initial={dialog ? `${dialog.itinerary.name} (copy)` : ""}
         submitLabel="Copy"
@@ -116,7 +116,7 @@ export function OptionsSection() {
         open={open && dialog?.kind === "delete"}
         onOpenChange={close}
         title={dialog ? `Delete "${dialog.itinerary.name}"?` : "Delete?"}
-        description="Its stops and ideas go with it. You can undo this right after."
+        description="Its stops go with it; their places stay in Places. You can undo this right after."
         confirmLabel="Delete"
         destructive
         onConfirm={() =>

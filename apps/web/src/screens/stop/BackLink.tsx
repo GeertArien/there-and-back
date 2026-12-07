@@ -5,10 +5,10 @@ import { backTarget } from "@/lib/stop-paths";
 import { cn } from "@/lib/utils";
 
 /**
- * Back to where this page was opened from (Options, an itinerary's page,
- * another stop), else to Options. Opened from within the app, it goes back in
+ * Back to where this page was opened from (Itineraries, Places, an itinerary's page,
+ * another stop), else to Itineraries. Opened from within the app, it goes back in
  * history, so the page it returns to keeps its own way back (stop → stop →
- * itinerary → Options).
+ * itinerary → Itineraries).
  */
 export function BackLink({ tripId, fallback }: { tripId: string; fallback?: { to: string; label: string } }) {
   const location = useLocation();

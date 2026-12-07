@@ -5,7 +5,7 @@ import { groupBookAhead } from "@/lib/ideas";
 import { stopPath } from "@/lib/stop-paths";
 import type { ItineraryView } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { IdeaLink } from "./IdeaLink";
+import { IdeaLink } from "@/components/place/IdeaLink";
 
 /**
  * "To book ahead": everything in one itinerary flagged to be booked before

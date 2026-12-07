@@ -10,11 +10,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
-import { crossingsNote, distanceKm, duration, nights, shortDate } from "@/lib/format";
+import { StarMark } from "@/components/place/StarMark";
+import { RouteTotals } from "@/components/RouteTotals";
+import { nights, shortDate } from "@/lib/format";
 import { routeShape, type OriginPoint } from "@/lib/route-shape";
 import type { ItineraryView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { placeViolations, violationText } from "@/lib/violations";
+import { placeViolations, violationText, type ViolationContext } from "@/lib/violations";
 
 export interface ItineraryCardLinks {
   /** The itinerary's own page, where its stops are changed by hand. */
@@ -35,7 +37,7 @@ export interface ItineraryCardActions {
 }
 
 /**
- * One itinerary on the Options page: what it is, where it sleeps and for how
+ * One itinerary on the Itineraries page: what it is, where it sleeps and for how
  * long, what the driving adds up to, and what is wrong with it, said in plain
  * sentences next to the stop or leg it concerns. A small still map shows the
  * shape of the route. One itinerary per trip can be chosen.
@@ -62,11 +64,7 @@ export function ItineraryCard({
   const shape = useMemo(() => routeShape(itinerary, origin), [itinerary, origin]);
   const placed = useMemo(() => placeViolations(itinerary), [itinerary]);
   const hasOrigin = Boolean(origin && origin.lat !== null && origin.lon !== null);
-  const longest = summary.longestLeg ? summary.legs[summary.longestLeg.index] : undefined;
-  const travel = transportMode === "bicycle" ? "riding" : "driving";
-  // False only when the route is known but its crossings are not.
-  const driving = summary.totalDrivingMinutes !== null || summary.totalDurationMinutes === null;
-  const crossings = crossingsNote(summary.totalCrossingMinutes, summary.crossingsCount);
+  const context: ViolationContext = { legs: summary.legs, mode: transportMode };
   const mapLabel = `Map of the route: ${[
     ...(hasOrigin && origin ? [origin.name] : []),
     ...stops.map((s) => s.placeName),
@@ -138,13 +136,16 @@ export function ItineraryCard({
           {stops.map((stop) => (
             <li key={stop.id} className="flex flex-col gap-1 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                {links ? (
-                  <Link to={links.stop(stop.id)} state={links.state} className={TEXT_LINK}>
-                    {stop.placeName}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 font-medium wrap-anywhere">{stop.placeName}</span>
-                )}
+                <span className="flex min-w-0 items-baseline gap-1.5">
+                  {links ? (
+                    <Link to={links.stop(stop.id)} state={links.state} className={TEXT_LINK}>
+                      {stop.placeName}
+                    </Link>
+                  ) : (
+                    <span className="min-w-0 font-medium wrap-anywhere">{stop.placeName}</span>
+                  )}
+                  <StarMark starred={stop.starred} />
+                </span>
                 <span className="shrink-0 text-sm text-muted-foreground">{nights(stop.nights)}</span>
               </div>
               {stop.arrivalDate ? (
@@ -153,12 +154,12 @@ export function ItineraryCard({
                   {stop.departureDate ? ` to ${shortDate(stop.departureDate)}` : ""}
                 </p>
               ) : null}
-              <Sentences violations={placed.byStop.get(stop.id)} />
+              <Sentences violations={placed.byStop.get(stop.id)} context={context} />
             </li>
           ))}
           {hasOrigin && origin && stops.length > 0 ? (
             <RouteEnd label={`Back to ${origin.name}`} date={summary.endDate}>
-              <Sentences violations={placed.home} />
+              <Sentences violations={placed.home} context={context} />
             </RouteEnd>
           ) : null}
         </ol>
@@ -167,28 +168,12 @@ export function ItineraryCard({
 
       {stops.length > 0 ? (
         <section aria-label="Totals" className="flex flex-col gap-1 text-[15px]">
-          <p>
-            {nights(summary.totalNights)}
-            <span className="text-muted-foreground"> · </span>
-            {/* Driving without ferries and shuttle trains; while those are
-                unknown, the whole route, said as such. */}
-            {driving ? distanceKm(summary.totalDrivingDistanceKm) : distanceKm(summary.totalDistanceKm)}
-            <span className="text-muted-foreground"> · </span>
-            {driving ? `${duration(summary.totalDrivingMinutes)} ${travel}` : `${duration(summary.totalDurationMinutes)} in total`}
-          </p>
-          {crossings ? <p className="text-muted-foreground">{crossings}</p> : null}
-          {longest && summary.longestLeg ? (
-            <p className="text-muted-foreground">
-              Longest leg: {longest.fromName} to {longest.toName},{" "}
-              {summary.longestLeg.drivingMinutes !== null
-                ? `${duration(summary.longestLeg.drivingMinutes)} ${travel}`
-                : duration(summary.longestLeg.durationMinutes)}
-            </p>
-          ) : null}
+          <p>{nights(summary.totalNights)}</p>
+          <RouteTotals summary={summary} transportMode={transportMode} />
         </section>
       ) : null}
 
-      <Sentences violations={placed.general.filter((v) => !(v.code === "no_stops" && stops.length === 0))} />
+      <Sentences violations={placed.general.filter((v) => !(v.code === "no_stops" && stops.length === 0))} context={context} />
 
       {links ? (
         // Two quiet ways on: the card stays a summary; changing the stops by
@@ -243,7 +228,7 @@ export const TEXT_LINK =
 const CARD_LINK = "flex min-h-11 items-center text-[15px] font-normal";
 
 /** Violations as plain sentences; errors in the quiet attention colour. The itinerary's page shows them the same way. */
-export function Sentences({ violations }: { violations: Violation[] | undefined }) {
+export function Sentences({ violations, context }: { violations: Violation[] | undefined; context?: ViolationContext }) {
   if (!violations || violations.length === 0) return null;
   return (
     <ul className="flex flex-col gap-1">
@@ -252,7 +237,7 @@ export function Sentences({ violations }: { violations: Violation[] | undefined 
           key={`${v.code}-${i}`}
           className={cn("text-sm leading-snug wrap-anywhere", v.severity === "error" ? "text-attention" : "text-muted-foreground")}
         >
-          {violationText(v)}
+          {violationText(v, context)}
         </li>
       ))}
     </ul>

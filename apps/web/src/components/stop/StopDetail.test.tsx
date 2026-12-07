@@ -52,7 +52,7 @@ function mount(it: ItineraryView, stopId: string) {
     root.render(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter>
-          <StopDetail tripId="t1" itinerary={it} stop={s} />
+          <StopDetail tripId="t1" itinerary={it} stop={s} transportMode="car" linkState={{ from: `/trips/t1/route/stops/${stopId}` }} />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -62,16 +62,46 @@ function mount(it: ItineraryView, stopId: string) {
 const text = () => container.textContent!.replace(/\s+/g, " ");
 
 describe("the stop detail", () => {
-  it("shows the place, its itinerary, nights and dates, and its description", () => {
+  it("shows the place, where the stop is in its itinerary, nights and dates, and the description to read", () => {
     mount(withIdeas(), "s2");
     expect(container.querySelector("h2")!.textContent).toBe("Bath");
-    expect(text()).toContain("In “Slow South” · 3 nights");
+    expect(text()).toContain("Stop 2 of 2 in “Slow South” · 3 nights");
     expect(text()).toContain(`${shortDate("2027-07-05")} to ${shortDate("2027-07-08")}`);
     expect(text()).toContain("Roman baths and Georgian crescents.");
     expect(container.querySelector('[aria-label="Description"]')).not.toBeNull();
-    expect(text()).toContain("Edit name and description");
     expect(text()).not.toMatch(/reason/i);
     expect(container.querySelector('[aria-label="Map of Bath."]')).not.toBeNull();
+  });
+
+  it("changes nothing of the place itself: it links to the place's page, where that is done", () => {
+    mount(withIdeas(), "s2");
+    expect(text()).not.toContain("Edit name and description");
+    expect(text()).not.toContain("Add an idea");
+    expect(container.querySelector('[aria-label="Actions for Roman Baths"]')).toBeNull();
+    const open = [...container.querySelectorAll("a")].find((a) => a.textContent?.includes("Open place"))!;
+    expect(open.getAttribute("href")).toBe("/trips/t1/route/places/p-s2");
+    expect(text()).toContain("Shared by every itinerary that goes to Bath");
+  });
+
+  it("says how many comments the place has, and shows a star for a starred place", () => {
+    const it = withIdeas();
+    it.stops[1] = { ...it.stops[1]!, commentsCount: 2, starred: true };
+    mount(it, "s2");
+    expect(text()).toContain("2 comments, on the place's page.");
+    expect(container.querySelector("h2")!.textContent).toBe("Bath(starred)");
+    mount(withIdeas(), "s1");
+    expect(text()).toContain("No comments yet.");
+  });
+
+  it("links to the legs arriving and leaving, in the words of the itinerary's page", () => {
+    mount(withIdeas(), "s1");
+    const legs = [...container.querySelectorAll('a[href*="/legs/"]')];
+    expect(legs.map((a) => a.getAttribute("href"))).toEqual([
+      "/trips/t1/route/itineraries/i1/legs/0",
+      "/trips/t1/route/itineraries/i1/legs/1",
+    ]);
+    expect(text()).toContain("From Antwerp→Drive from Antwerp to Canterbury:3 h 20 driving · 250 km");
+    expect(text()).toContain("On to Bath→Drive from Canterbury to Bath:4 h 10 driving · 300 km");
   });
 
   it("shows the ideas: title, note, the link's site opening in a new tab, and book ahead as plain text", () => {
@@ -88,7 +118,6 @@ describe("the stop detail", () => {
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(ideas.querySelector('[aria-label="Royal Crescent walk"]')!.textContent).not.toContain("Book ahead");
-    expect(container.querySelector('[aria-label="Actions for Roman Baths"]')).not.toBeNull();
   });
 
   it("lists everything to book ahead in the itinerary, by stop in route order, linking to the other stops", () => {
@@ -100,14 +129,4 @@ describe("the stop detail", () => {
     expect(list.textContent).toContain("Cathedral rooftop tour");
   });
 
-  it("opens the idea form with Add an idea; the title is required", () => {
-    mount(withIdeas(), "s1");
-    expect(text()).toContain("No ideas yet");
-    const add = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Add an idea"))!;
-    act(() => add.click());
-    const form = container.querySelector('form[aria-label="New idea"]') as HTMLFormElement;
-    expect(form).not.toBeNull();
-    act(() => form.requestSubmit());
-    expect(form.textContent).toContain("Give the idea a title.");
-  });
 });

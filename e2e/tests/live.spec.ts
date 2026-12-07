@@ -49,8 +49,8 @@ test("a change by one person shows for the other without a reload", async ({ bro
     await expect(stopList(ben.page, slowName).locator(":scope > li").first()).toHaveAttribute("aria-label", "Oxford", LIVE);
   });
 
-  await test.step("a reorder: Anna moves Oxford down again; Ben sees it on Options", async () => {
-    await ben.page.goto(`/trips/${tripId}/route/options`);
+  await test.step("a reorder: Anna moves Oxford down again; Ben sees it on Itineraries", async () => {
+    await ben.page.goto(`/trips/${tripId}/route/itineraries`);
     const benCard = ben.page.getByRole("article", { name: slowName }).getByRole("region", { name: "Stops" });
     await expect(benCard.getByRole("listitem").nth(1)).toContainText("Oxford");
     await stopMenu(anna.page, "Oxford", "Move down");
@@ -60,8 +60,8 @@ test("a change by one person shows for the other without a reload", async ({ bro
     await expect(benCard.getByRole("listitem").nth(2)).toContainText("Oxford");
   });
 
-  await test.step("choosing: Anna chooses Grand North on Options", async () => {
-    await both([anna.page, ben.page], `/trips/${tripId}/route/options`);
+  await test.step("choosing: Anna chooses Grand North on Itineraries", async () => {
+    await both([anna.page, ben.page], `/trips/${tripId}/route/itineraries`);
     await anna.page.getByRole("article", { name: "Grand North" }).getByRole("button", { name: "Choose this route" }).click();
     await expect.poll(async () => (await api.itineraries(tripId)).find((it) => it.chosen)?.name).toBe("Grand North");
     await expect(ben.page.getByRole("article", { name: "Grand North" })).toContainText("This is the route you will travel.", LIVE);
@@ -92,10 +92,10 @@ test("a change by one person shows for the other without a reload", async ({ bro
   await ben.context.close();
 });
 
-test("a change through the API shows on Options with a quiet notice", async ({ browser }) => {
+test("a change through the API shows on Itineraries with a quiet notice", async ({ browser }) => {
   const tripId = await api.ukTrip("Live from elsewhere");
   const ben = await newPerson(browser, "Ben");
-  await ben.page.goto(`/trips/${tripId}/route/options`);
+  await ben.page.goto(`/trips/${tripId}/route/itineraries`);
   await expect(ben.page.getByRole("article")).toHaveCount(4);
 
   const robot = await Api.as("Robot");

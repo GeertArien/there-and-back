@@ -20,7 +20,7 @@ function render(it: ItineraryView, origin: typeof antwerp | null = antwerp) {
   return { html, text };
 }
 
-describe("the itinerary card on Options", () => {
+describe("the itinerary card on Itineraries", () => {
   it("shows the name, theme, who made it, the stops with nights and dates, from and back to the origin", () => {
     const { text } = render(itinerary());
     expect(text).toContain("Slow South");
@@ -45,12 +45,14 @@ describe("the itinerary card on Options", () => {
 
   it("shows the totals and the longest leg", () => {
     const { text } = render(itinerary());
-    expect(text).toContain("5 nights · 1,090 km · 14 h 30 driving");
-    expect(text).toContain("Longest leg: Bath to Antwerp, 7 h driving");
+    expect(text).toContain("5 nights Driving 14 h 30 · 1,090 km");
+    expect(text).toContain("Longest drive: Bath to Antwerp, 7 h");
+    // No crossings: no crossing row and no door-to-door row repeating the same figures.
     expect(text).not.toContain("crossing");
+    expect(text).not.toContain("Door to door");
   });
 
-  it("counts only driving as driving, with the crossings in one quiet line", () => {
+  it("counts only driving as driving, with the crossings on a line of their own and door to door under them", () => {
     const it = itinerary();
     // Antwerp → Canterbury by the tunnel, 35 of its 200 minutes and 58.5 of its 250.4 km.
     it.summary = {
@@ -62,11 +64,10 @@ describe("the itinerary card on Options", () => {
       crossingsCount: 1,
     };
     const { text } = render(it);
-    expect(text).toContain("5 nights · 1,032 km · 13 h 55 driving");
-    expect(text).toContain("plus 35 min on 1 crossing");
+    expect(text).toContain("Driving 13 h 55 · 1,032 km 1 crossing 35 min · 58 km Door to door 14 h 30 · 1,090 km");
   });
 
-  it("says 'in total' while the crossings are unknown", () => {
+  it("says only door to door while the crossings are unknown, never driving", () => {
     const it = itinerary();
     it.summary = {
       ...it.summary,
@@ -78,9 +79,10 @@ describe("the itinerary card on Options", () => {
       longestLeg: { index: 2, durationMinutes: 420, drivingMinutes: null },
     };
     const { text } = render(it);
-    expect(text).toContain("5 nights · 1,090 km · 14 h 30 in total");
-    expect(text).toContain("Longest leg: Bath to Antwerp, 7 h Choose");
-    expect(text).not.toContain("driving");
+    expect(text).toContain("5 nights Door to door 14 h 30 · 1,090 km");
+    expect(text).toContain("did not say which part is a ferry or car shuttle train");
+    expect(text).toContain("Longest leg: Bath to Antwerp, 7 h door to door");
+    expect(text).not.toMatch(/driving/i);
   });
 
   it("says violations in plain sentences, next to the stop they concern or under the totals", () => {
@@ -100,7 +102,7 @@ describe("the itinerary card on Options", () => {
       }),
     );
     // The leg's sentence sits with Bath, before the drive home.
-    expect(text).toMatch(/Bath 3 nights .* Canterbury to Bath takes 4 h 10, longer than the 4 h limit\. Back to Antwerp/);
+    expect(text).toMatch(/Bath 3 nights .* Canterbury to Bath takes 4 h 10 driving, longer than the 4 h limit on driving\. Back to Antwerp/);
     expect(text).toContain("The stops add up to 5 nights, 1 night short of the 6 in the brief.");
   });
 
