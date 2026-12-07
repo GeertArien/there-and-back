@@ -9,7 +9,8 @@ import type {
 import { ToolError, type Actor } from "../tools/types.js";
 import type { ChangeLog } from "./change-log.js";
 import { formatPlainDate, parsePlainDate } from "./dates.js";
-import type { PlaceInput, PlaceService } from "./places.js";
+import type { GeocodingService, PlaceInput } from "./geocoding.js";
+import { listPlaces, placeCompact, type PlaceCompact } from "./place-service.js";
 
 /** The brief fields a caller can set; every one is optional. */
 export interface BriefInput {
@@ -50,11 +51,13 @@ export interface ItineraryCompact {
   chosen: boolean;
   createdBy: CreatedBy;
   totalNights: number;
-  stops: Array<{ placeName: string; nights: number }>;
+  stops: Array<{ stopId: string; placeId: string; placeName: string; nights: number }>;
 }
 
 export interface TripDetail extends TripView {
   itineraries: ItineraryCompact[];
+  /** The trip's places, starred first, then by name (decision 48). */
+  places: PlaceCompact[];
 }
 
 export interface TripListItem {
@@ -92,7 +95,7 @@ export function itineraryCompact(it: ItineraryRecord): ItineraryCompact {
     chosen: it.chosen,
     createdBy: it.createdBy,
     totalNights: it.stops.reduce((sum, s) => sum + s.nights, 0),
-    stops: it.stops.map((s) => ({ placeName: s.placeName, nights: s.nights })),
+    stops: it.stops.map((s) => ({ stopId: s.id, placeId: s.placeId, placeName: s.place.name, nights: s.nights })),
   };
 }
 
@@ -113,7 +116,7 @@ export class TripService {
   constructor(
     private readonly store: Store,
     private readonly changeLog: ChangeLog,
-    private readonly places: PlaceService,
+    private readonly geocoding: GeocodingService,
   ) {}
 
   async list(): Promise<TripListItem[]> {
@@ -130,7 +133,8 @@ export class TripService {
   async get(tripId: string): Promise<TripDetail> {
     const trip = await this.requireTrip(tripId);
     const itineraries = await this.store.itineraries.listByTrip(tripId);
-    return { ...tripView(trip), itineraries: itineraries.map(itineraryCompact) };
+    const places = await listPlaces(this.store, tripId);
+    return { ...tripView(trip), itineraries: itineraries.map(itineraryCompact), places: places.map(placeCompact) };
   }
 
   async create(actor: Actor, input: BriefInput & { title: string }): Promise<{ changeId: string; trip: TripDetail }> {
@@ -155,7 +159,7 @@ export class TripService {
       scope.createdTrip(trip.id);
       return { value: trip, summary: `Created the trip "${trip.title}"` };
     });
-    return { changeId: change.id, trip: { ...tripView(value), itineraries: [] } };
+    return { changeId: change.id, trip: { ...tripView(value), itineraries: [], places: [] } };
   }
 
   async updateBrief(actor: Actor, tripId: string, input: BriefInput): Promise<{ changeId: string; trip: TripDetail }> {
@@ -195,7 +199,7 @@ export class TripService {
         f.originLat = null;
         f.originLon = null;
       } else {
-        const place = await this.places.resolve(input.origin);
+        const place = await this.geocoding.resolve(input.origin);
         f.originName = place.name;
         f.originLat = place.lat;
         f.originLon = place.lon;

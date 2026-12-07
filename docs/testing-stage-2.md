@@ -136,7 +136,6 @@ not on the cards), that is useful to hear.
 
 ## Known limits
 
-- A long ferry counts as driving time.
 - Chats are not saved: closing the browser tab forgets the conversation (the
   changes it made stay).
 - If the phone was asleep, the page catches up when you come back to it.

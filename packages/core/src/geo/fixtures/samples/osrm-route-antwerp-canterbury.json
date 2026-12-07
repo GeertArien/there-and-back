@@ -1,0 +1,1466 @@
+{
+  "code": "Ok",
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 18,
+                "bearing_before": 0,
+                "location": [
+                  4.399478,
+                  51.2216
+                ],
+                "modifier": "straight",
+                "type": "depart"
+              },
+              "name": "Braderijstraat",
+              "mode": "driving",
+              "weight": 26.7,
+              "duration": 26.7,
+              "distance": 90.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 28,
+                "bearing_before": 108,
+                "location": [
+                  4.400026,
+                  51.222171
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Lange Doornikstraat",
+              "mode": "driving",
+              "weight": 28.8,
+              "duration": 28.8,
+              "distance": 111.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 109,
+                "bearing_before": 5,
+                "location": [
+                  4.40046,
+                  51.223117
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Zirkstraat",
+              "mode": "driving",
+              "weight": 34.6,
+              "duration": 34.6,
+              "distance": 144.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 194,
+                "bearing_before": 104,
+                "location": [
+                  4.402411,
+                  51.222699
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "name": "Lange Koepoortstraat",
+              "mode": "driving",
+              "weight": 18.7,
+              "duration": 18.7,
+              "distance": 61.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 92,
+                "bearing_before": 178,
+                "location": [
+                  4.402345,
+                  51.222152
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Jeruzalemstraat",
+              "mode": "driving",
+              "weight": 38.1,
+              "duration": 38.1,
+              "distance": 157.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 146,
+                "bearing_before": 50,
+                "location": [
+                  4.40427,
+                  51.222569
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Minderbroedersrui",
+              "mode": "driving",
+              "weight": 26.4,
+              "duration": 26.4,
+              "distance": 162.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 157,
+                "bearing_before": 158,
+                "location": [
+                  4.40517,
+                  51.221261
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Sint-Katelijnevest",
+              "mode": "driving",
+              "weight": 60,
+              "duration": 60,
+              "distance": 356.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 180,
+                "bearing_before": 160,
+                "location": [
+                  4.40538,
+                  51.218176
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Huidevettersstraat",
+              "mode": "driving",
+              "weight": 37.5,
+              "duration": 37.5,
+              "distance": 249
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 175,
+                "bearing_before": 201,
+                "location": [
+                  4.404789,
+                  51.21613
+                ],
+                "modifier": "slight left",
+                "type": "new name"
+              },
+              "name": "Lange Gasthuisstraat",
+              "mode": "driving",
+              "weight": 24.6,
+              "duration": 24.6,
+              "distance": 164.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 208,
+                "bearing_before": 180,
+                "location": [
+                  4.405098,
+                  51.214677
+                ],
+                "modifier": "slight right",
+                "type": "continue"
+              },
+              "destinations": "Andere richtingen",
+              "name": "Lange Gasthuisstraat",
+              "mode": "driving",
+              "weight": 29.7,
+              "duration": 29.7,
+              "distance": 198.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 125,
+                "bearing_before": 150,
+                "location": [
+                  4.405054,
+                  51.21293
+                ],
+                "modifier": "slight left",
+                "type": "new name"
+              },
+              "name": "Sint-Jorispoort",
+              "mode": "driving",
+              "weight": 47.8,
+              "duration": 47.8,
+              "distance": 294.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 206,
+                "bearing_before": 171,
+                "location": [
+                  4.407688,
+                  51.211295
+                ],
+                "modifier": "slight right",
+                "type": "turn"
+              },
+              "ref": "N113",
+              "name": "Britselei",
+              "mode": "driving",
+              "weight": 44.4,
+              "duration": 44.4,
+              "distance": 448
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 243,
+                "bearing_before": 243,
+                "location": [
+                  4.402584,
+                  51.209017
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "N113",
+              "name": "Amerikalei",
+              "mode": "driving",
+              "weight": 98.3,
+              "duration": 98.3,
+              "distance": 1068.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 243,
+                "bearing_before": 241,
+                "location": [
+                  4.389002,
+                  51.2046
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A112",
+              "name": "Bolivartunnel",
+              "mode": "driving",
+              "weight": 18.5,
+              "duration": 18.5,
+              "distance": 288.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 220,
+                "bearing_before": 236,
+                "location": [
+                  4.385383,
+                  51.203359
+                ],
+                "modifier": "slight left",
+                "type": "off ramp"
+              },
+              "destinations": "Brugge, Gent",
+              "name": "",
+              "mode": "driving",
+              "weight": 53,
+              "duration": 53,
+              "distance": 822.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 316,
+                "bearing_before": 305,
+                "location": [
+                  4.37729,
+                  51.200494
+                ],
+                "modifier": "slight left",
+                "type": "merge"
+              },
+              "ref": "R1",
+              "name": "",
+              "mode": "driving",
+              "weight": 103.7,
+              "duration": 103.7,
+              "distance": 1783.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 295,
+                "bearing_before": 300,
+                "location": [
+                  4.361688,
+                  51.213011
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "destinations": "E 17: Rijsel (Lille), Gent, Sint-Niklaas",
+              "ref": "E17",
+              "name": "",
+              "mode": "driving",
+              "weight": 1919.4,
+              "duration": 1919.4,
+              "distance": 49322.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 241,
+                "bearing_before": 229,
+                "location": [
+                  3.744418,
+                  51.029072
+                ],
+                "modifier": "slight right",
+                "type": "off ramp"
+              },
+              "destinations": "E17, R4|E17, R4|B401",
+              "ref": "E17",
+              "name": "",
+              "mode": "driving",
+              "weight": 8.8,
+              "duration": 8.8,
+              "distance": 176.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 230,
+                "bearing_before": 232,
+                "location": [
+                  3.74236,
+                  51.028165
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "destinations": "Brussel, Oostende, Expo, UZ Gent",
+              "ref": "E17",
+              "name": "",
+              "mode": "driving",
+              "weight": 13.3,
+              "duration": 13.3,
+              "distance": 354
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 227,
+                "bearing_before": 229,
+                "location": [
+                  3.738422,
+                  51.026176
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "destinations": "E40: Brussel, Oostende, Expo",
+              "ref": "E17",
+              "name": "",
+              "mode": "driving",
+              "weight": 43.2,
+              "duration": 43.2,
+              "distance": 1156.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 205,
+                "bearing_before": 201,
+                "location": [
+                  3.730239,
+                  51.017308
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "destinations": "E40: Brussel, Oostende",
+              "ref": "E17",
+              "name": "",
+              "mode": "driving",
+              "weight": 6.6,
+              "duration": 6.6,
+              "distance": 134.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 201,
+                "bearing_before": 202,
+                "location": [
+                  3.72946,
+                  51.0162
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "destinations": "Brussel, Oostende",
+              "ref": "E17",
+              "name": "",
+              "mode": "driving",
+              "weight": 24,
+              "duration": 24,
+              "distance": 478.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 254,
+                "bearing_before": 251,
+                "location": [
+                  3.725883,
+                  51.012791
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "destinations": "Oostende, Brugge",
+              "name": "",
+              "mode": "driving",
+              "weight": 33.1,
+              "duration": 33.1,
+              "distance": 740
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 289,
+                "bearing_before": 284,
+                "location": [
+                  3.715728,
+                  51.01352
+                ],
+                "modifier": "slight left",
+                "type": "merge"
+              },
+              "ref": "E40",
+              "name": "",
+              "mode": "driving",
+              "weight": 1830.7,
+              "duration": 1830.7,
+              "distance": 48794.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 278,
+                "bearing_before": 285,
+                "location": [
+                  3.083618,
+                  51.192491
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "destinations": "Calais, Veurne",
+              "ref": "E40",
+              "name": "",
+              "mode": "driving",
+              "weight": 1569.9,
+              "duration": 1569.9,
+              "distance": 41842.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 250,
+                "bearing_before": 250,
+                "location": [
+                  2.562405,
+                  51.057149
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A 16",
+              "name": "L'Européenne",
+              "mode": "driving",
+              "weight": 2281.3,
+              "duration": 2281.3,
+              "distance": 56459.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 277,
+                "bearing_before": 277,
+                "location": [
+                  1.824559,
+                  50.94159
+                ],
+                "modifier": "slight right",
+                "type": "off ramp"
+              },
+              "destinations": "Tunnel sous la Manche, Terminal Tourisme",
+              "name": "",
+              "mode": "driving",
+              "weight": 17.4,
+              "duration": 17.4,
+              "distance": 269.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 296,
+                "bearing_before": 286,
+                "location": [
+                  1.820783,
+                  50.94197
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "exits": "42b",
+              "destinations": "Tunnel sous la Manche, Terminal Tourisme",
+              "name": "",
+              "mode": "driving",
+              "weight": 73.8,
+              "duration": 73.8,
+              "distance": 820.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 202,
+                "bearing_before": 187,
+                "location": [
+                  1.81532,
+                  50.938078
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 2.5,
+              "duration": 2.5,
+              "distance": 17
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 192,
+                "bearing_before": 199,
+                "location": [
+                  1.815231,
+                  50.937936
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 15.5,
+              "duration": 15.5,
+              "distance": 100.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 201,
+                "bearing_before": 222,
+                "location": [
+                  1.814882,
+                  50.937084
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 6.8,
+              "duration": 6.8,
+              "distance": 27.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 133,
+                "bearing_before": 149,
+                "location": [
+                  1.814889,
+                  50.93685
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 5.1,
+              "duration": 5.1,
+              "distance": 21.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 122,
+                "bearing_before": 92,
+                "location": [
+                  1.815152,
+                  50.936773
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 5.8,
+              "duration": 5.8,
+              "distance": 23.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 170,
+                "bearing_before": 153,
+                "location": [
+                  1.815368,
+                  50.936618
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 136.1,
+              "duration": 136.1,
+              "distance": 568.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 198,
+                "bearing_before": 203,
+                "location": [
+                  1.814285,
+                  50.931609
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 29.1,
+              "duration": 29.1,
+              "distance": 121.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 215,
+                "bearing_before": 208,
+                "location": [
+                  1.813706,
+                  50.930586
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 3.4,
+              "duration": 3.4,
+              "distance": 14.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 202,
+                "bearing_before": 215,
+                "location": [
+                  1.813589,
+                  50.930482
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 64.5,
+              "duration": 64.5,
+              "distance": 269.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 209,
+                "bearing_before": 206,
+                "location": [
+                  1.812011,
+                  50.928273
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 22.6,
+              "duration": 22.6,
+              "distance": 93.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 209,
+                "bearing_before": 248,
+                "location": [
+                  1.811265,
+                  50.927608
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 6.5,
+              "duration": 6.5,
+              "distance": 24.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 163,
+                "bearing_before": 209,
+                "location": [
+                  1.811088,
+                  50.927415
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 2.6,
+              "duration": 2.6,
+              "distance": 10.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 137,
+                "bearing_before": 161,
+                "location": [
+                  1.811128,
+                  50.927333
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 58.7,
+              "duration": 58.7,
+              "distance": 221.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 29,
+                "bearing_before": 120,
+                "location": [
+                  1.813836,
+                  50.926332
+                ],
+                "modifier": "left",
+                "type": "end of road"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 56,
+              "duration": 56,
+              "distance": 356.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 206,
+                "bearing_before": 118,
+                "location": [
+                  1.817525,
+                  50.926735
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 25.5,
+              "duration": 25.5,
+              "distance": 104.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 170,
+                "bearing_before": 206,
+                "location": [
+                  1.816829,
+                  50.925901
+                ],
+                "modifier": "slight left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 3.7,
+              "duration": 3.7,
+              "distance": 15.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 205,
+                "bearing_before": 170,
+                "location": [
+                  1.816864,
+                  50.925764
+                ],
+                "modifier": "slight right",
+                "type": "turn"
+              },
+              "name": "Le Shuttle",
+              "mode": "ferry",
+              "weight": 21053.1,
+              "duration": 2114.8,
+              "distance": 58480.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 105,
+                "bearing_before": 82,
+                "location": [
+                  1.138369,
+                  51.096247
+                ],
+                "modifier": "slight right",
+                "type": "notification"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 24.2,
+              "duration": 24.2,
+              "distance": 144.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 129,
+                "bearing_before": 102,
+                "location": [
+                  1.140399,
+                  51.09631
+                ],
+                "modifier": "slight right",
+                "type": "turn"
+              },
+              "name": "Over Bridge 3",
+              "mode": "driving",
+              "weight": 79.3,
+              "duration": 79.3,
+              "distance": 910.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 254,
+                "bearing_before": 258,
+                "location": [
+                  1.129257,
+                  51.094467
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 90.9,
+              "duration": 90.9,
+              "distance": 1508.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 284,
+                "bearing_before": 286,
+                "location": [
+                  1.10818,
+                  51.092689
+                ],
+                "modifier": "straight",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 24.4,
+              "duration": 24.4,
+              "distance": 372.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 0,
+                "bearing_before": 277,
+                "location": [
+                  1.102936,
+                  51.092959
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Bargrove",
+              "mode": "driving",
+              "weight": 17.9,
+              "duration": 17.9,
+              "distance": 225.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 306,
+                "bearing_before": 336,
+                "location": [
+                  1.102886,
+                  51.094965
+                ],
+                "modifier": "slight left",
+                "type": "roundabout"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 2.2,
+              "duration": 2.2,
+              "distance": 48.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 18,
+                "bearing_before": 49,
+                "location": [
+                  1.102895,
+                  51.095335
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 2.6,
+              "duration": 2.6,
+              "distance": 52.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 351,
+                "bearing_before": 351,
+                "location": [
+                  1.102978,
+                  51.095793
+                ],
+                "modifier": "slight left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 90.4,
+              "duration": 90.4,
+              "distance": 1935.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 293,
+                "bearing_before": 293,
+                "location": [
+                  1.098162,
+                  51.110953
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Canterbury Road",
+              "mode": "driving",
+              "weight": 102.1,
+              "duration": 102.1,
+              "distance": 1437.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 253,
+                "bearing_before": 322,
+                "location": [
+                  1.083053,
+                  51.117557
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Sandling Road",
+              "mode": "driving",
+              "weight": 1.9,
+              "duration": 1.9,
+              "distance": 35.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 299,
+                "bearing_before": 244,
+                "location": [
+                  1.082567,
+                  51.11746
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Loughborough Lane",
+              "mode": "driving",
+              "weight": 71.1,
+              "duration": 71.1,
+              "distance": 1526.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 274,
+                "bearing_before": 277,
+                "location": [
+                  1.062041,
+                  51.120403
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Farthing Common",
+              "mode": "driving",
+              "weight": 42.4,
+              "duration": 42.4,
+              "distance": 908
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 341,
+                "bearing_before": 286,
+                "location": [
+                  1.050766,
+                  51.123894
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "ref": "B2068",
+              "name": "Stone Street",
+              "mode": "driving",
+              "weight": 626.1,
+              "duration": 626.1,
+              "distance": 12372.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 355,
+                "bearing_before": 11,
+                "location": [
+                  1.062848,
+                  51.233486
+                ],
+                "modifier": "slight left",
+                "type": "fork"
+              },
+              "name": "Redhouse Lane",
+              "mode": "driving",
+              "weight": 23.3,
+              "duration": 23.3,
+              "distance": 505.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 8,
+                "bearing_before": 8,
+                "location": [
+                  1.063954,
+                  51.237955
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Iffin Lane",
+              "mode": "driving",
+              "weight": 144.1,
+              "duration": 144.1,
+              "distance": 2608.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 7,
+                "bearing_before": 323,
+                "location": [
+                  1.067625,
+                  51.260893
+                ],
+                "modifier": "right",
+                "type": "new name"
+              },
+              "name": "Hollow Lane",
+              "mode": "driving",
+              "weight": 42,
+              "duration": 42,
+              "distance": 807.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 288,
+                "bearing_before": 320,
+                "location": [
+                  1.068783,
+                  51.267959
+                ],
+                "modifier": "slight left",
+                "type": "roundabout"
+              },
+              "name": "Hollow Lane",
+              "mode": "driving",
+              "weight": 2.2,
+              "duration": 2.2,
+              "distance": 23
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 0,
+                "bearing_before": 36,
+                "location": [
+                  1.068705,
+                  51.268124
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "name": "Hollow Lane",
+              "mode": "driving",
+              "weight": 37.9,
+              "duration": 37.9,
+              "distance": 396.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 59,
+                "bearing_before": 341,
+                "location": [
+                  1.067142,
+                  51.27152
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "ref": "A28",
+              "name": "Wincheap",
+              "mode": "driving",
+              "weight": 59.8,
+              "duration": 59.8,
+              "distance": 638.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 345,
+                "bearing_before": 29,
+                "location": [
+                  1.074239,
+                  51.275046
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "ref": "A2050",
+              "name": "Rheims Way",
+              "mode": "driving",
+              "weight": 0.4,
+              "duration": 0.4,
+              "distance": 4.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 336,
+                "bearing_before": 345,
+                "location": [
+                  1.074225,
+                  51.275084
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A2050",
+              "name": "Rheims Way",
+              "mode": "driving",
+              "weight": 32.6,
+              "duration": 32.6,
+              "distance": 447.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 336,
+                "bearing_before": 345,
+                "location": [
+                  1.072933,
+                  51.278714
+                ],
+                "modifier": "straight",
+                "type": "roundabout"
+              },
+              "ref": "A290",
+              "name": "St. Peter's Place",
+              "mode": "driving",
+              "weight": 3.7,
+              "duration": 3.7,
+              "distance": 50.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 50,
+                "bearing_before": 73,
+                "location": [
+                  1.07322,
+                  51.279057
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "ref": "A290",
+              "name": "St. Peter's Place",
+              "mode": "driving",
+              "weight": 53.1,
+              "duration": 53.1,
+              "distance": 378.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 15,
+                "bearing_before": 333,
+                "location": [
+                  1.075505,
+                  51.281664
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "North Lane",
+              "mode": "driving",
+              "weight": 3321.7,
+              "duration": 47.9,
+              "distance": 322.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 140,
+                "bearing_before": 42,
+                "location": [
+                  1.078524,
+                  51.283821
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "The Causeway",
+              "mode": "driving",
+              "weight": 24.1,
+              "duration": 24.1,
+              "distance": 141.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 94,
+                "bearing_before": 175,
+                "location": [
+                  1.079141,
+                  51.282661
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Pound Lane",
+              "mode": "driving",
+              "weight": 12.4,
+              "duration": 12.4,
+              "distance": 88.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 98,
+                "bearing_before": 98,
+                "location": [
+                  1.080407,
+                  51.282586
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "St Radigund's Street",
+              "mode": "driving",
+              "weight": 19,
+              "duration": 19,
+              "distance": 109
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 195,
+                "bearing_before": 91,
+                "location": [
+                  1.081968,
+                  51.28256
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Knott's Lane",
+              "mode": "driving",
+              "weight": 14.1,
+              "duration": 14.1,
+              "distance": 94.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 270,
+                "bearing_before": 196,
+                "location": [
+                  1.081512,
+                  51.281765
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "name": "King Street",
+              "mode": "driving",
+              "weight": 30.3,
+              "duration": 30.3,
+              "distance": 189.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 133,
+                "bearing_before": 210,
+                "location": [
+                  1.079764,
+                  51.280542
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Orange Street",
+              "mode": "driving",
+              "weight": 8.6,
+              "duration": 8.6,
+              "distance": 48.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 220,
+                "bearing_before": 133,
+                "location": [
+                  1.080267,
+                  51.280236
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 4.2,
+              "duration": 4.2,
+              "distance": 17.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 0,
+                "bearing_before": 222,
+                "location": [
+                  1.080096,
+                  51.280116
+                ],
+                "modifier": "left",
+                "type": "arrive"
+              },
+              "name": "",
+              "mode": "driving",
+              "weight": 0,
+              "duration": 0,
+              "distance": 0
+            }
+          ],
+          "weight": 35018.8,
+          "summary": "E40, L'Européenne",
+          "duration": 12806.7,
+          "distance": 295774.2
+        }
+      ],
+      "weight_name": "routability",
+      "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaSekFfpTij@p`Jf|BffZcpCl_A}nA~_Huo\\uqE",
+      "weight": 35018.8,
+      "duration": 12806.7,
+      "distance": 295774.2
+    }
+  ],
+  "waypoints": [
+    {
+      "location": [
+        4.399478,
+        51.2216
+      ],
+      "name": "Braderijstraat / Zilversmidstraat",
+      "distance": 56.87192972
+    },
+    {
+      "location": [
+        1.080096,
+        51.280116
+      ],
+      "name": "",
+      "distance": 14.38847707
+    }
+  ]
+}

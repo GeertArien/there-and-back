@@ -9,6 +9,8 @@ interface LegDetails {
   leg?: { fromName?: string; toName?: string };
   actualMinutes?: number;
   allowedMinutes?: number;
+  crossingMinutes?: number | null;
+  crossingsKnown?: boolean;
   expected?: number;
   actual?: number;
 }
@@ -32,7 +34,14 @@ export function violationText(v: Violation): string {
       return v.message;
     case "leg_too_long":
       if (d.leg?.fromName && d.leg.toName && typeof d.actualMinutes === "number" && typeof d.allowedMinutes === "number") {
-        return `${d.leg.fromName} to ${d.leg.toName} takes ${duration(d.actualMinutes)}, longer than the ${duration(d.allowedMinutes)} limit.`;
+        // The limit is on driving; a ferry or shuttle train is said apart.
+        const takes =
+          typeof d.crossingMinutes === "number" && d.crossingMinutes > 0
+            ? `${duration(d.actualMinutes)} of driving (plus ${duration(d.crossingMinutes)} on crossings)`
+            : d.crossingsKnown === false
+              ? `${duration(d.actualMinutes)} in total`
+              : duration(d.actualMinutes);
+        return `${d.leg.fromName} to ${d.leg.toName} takes ${takes}, longer than the ${duration(d.allowedMinutes)} limit.`;
       }
       return v.message;
     case "leg_unroutable":

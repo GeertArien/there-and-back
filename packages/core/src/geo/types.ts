@@ -10,11 +10,26 @@ export interface Geocoder {
   /** Best matches first; an empty array when nothing matches. */
   search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
 }
+/**
+ * A part of a leg that is not driving (or riding): a car ferry, or a car
+ * shuttle train such as the Channel Tunnel's. Its figures are included in the
+ * leg's totals.
+ */
+export interface Crossing {
+  kind: "ferry" | "train";
+  distanceMeters: number;
+  durationSeconds: number;
+  /** The provider's name for it, e.g. "Le Shuttle"; absent when it has none. */
+  name?: string;
+}
 export interface RouteResult {
+  /** The whole leg, door to door, crossings included. */
   distanceMeters: number;
   durationSeconds: number;
   /** Encoded polyline, precision 5; null when the provider gives none. */
   geometry: string | null;
+  /** In route order. [] = all driving; null = the provider could not tell. */
+  crossings: Crossing[] | null;
 }
 export interface RoutingProvider {
   readonly id: string;

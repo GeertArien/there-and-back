@@ -65,6 +65,8 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
       await expect(card.getByRole("region", { name: "Stops" }).getByRole("listitem").nth(1)).toBeVisible();
       await expect(card.getByRole("region", { name: "Totals" })).toContainText(/\d km/);
       await expect(card.getByRole("region", { name: "Totals" })).toContainText(/Longest leg: .+ to .+, \d+ h/);
+      // The Channel Tunnel is a crossing, said apart from the driving.
+      await expect(card.getByRole("region", { name: "Totals" })).toContainText(/driving.*plus \d.* on \d crossings/);
       await expect(card.getByRole("img", { name: /^Map of the route: Antwerp, / })).toBeVisible();
     }
     for (const it of await api.itineraries(tripId)) {
@@ -142,11 +144,11 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
   await test.step('ask the assistant for "ideas for Bath": change lines with Undo', async () => {
     const panel = await openAssistant(page);
     await send(panel, "Can you find some ideas for Bath?");
-    await reply(panel, 'two ideas to Bath in "Our mix"');
+    await reply(panel, "two ideas to Bath, in every itinerary that goes there");
     const changes = panel.getByRole("group", { name: /^Change: Added the idea/ });
     await expect(changes).toHaveCount(2);
-    await expect(panel.getByRole("button", { name: 'Undo: Added the idea "The Roman Baths, Bath" to Bath in "Our mix"' })).toBeVisible();
-    await expect(panel.getByRole("button", { name: 'Undo: Added the idea "Thermae Bath Spa" to Bath in "Our mix"' })).toBeVisible();
+    await expect(panel.getByRole("button", { name: 'Undo: Added the idea "The Roman Baths, Bath" to Bath' })).toBeVisible();
+    await expect(panel.getByRole("button", { name: 'Undo: Added the idea "Thermae Bath Spa" to Bath' })).toBeVisible();
     await closeAssistant(page);
   });
 
@@ -169,8 +171,8 @@ test("plan a trip from the first run to researched ideas", async ({ page }) => {
 
   await test.step("undo one of the assistant's changes from the chat", async () => {
     const panel = await openAssistant(page);
-    await panel.getByRole("button", { name: 'Undo: Added the idea "Thermae Bath Spa" to Bath in "Our mix"' }).click();
-    await expect(panel.getByRole("group", { name: 'Change: Added the idea "Thermae Bath Spa" to Bath in "Our mix"' })).toContainText("Undone");
+    await panel.getByRole("button", { name: 'Undo: Added the idea "Thermae Bath Spa" to Bath' }).click();
+    await expect(panel.getByRole("group", { name: 'Change: Added the idea "Thermae Bath Spa" to Bath' })).toContainText("Undone");
     await closeAssistant(page);
     const ideas = page.getByRole("list", { name: "Ideas for Bath" });
     await expect(ideas.getByRole("listitem")).toHaveCount(1);

@@ -1,9 +1,10 @@
 import type { SearchProvider } from "../search/types.js";
 import type { ChangeLog } from "./change-log.js";
 import type { TripEvents } from "./events.js";
+import type { GeocodingService } from "./geocoding.js";
 import type { ItineraryService } from "./itinerary-service.js";
-import type { PlaceService } from "./places.js";
-import type { IdeaService, StopService } from "./stop-service.js";
+import type { IdeaService, PlaceService } from "./place-service.js";
+import type { StopService } from "./stop-service.js";
 import type { TripService } from "./trip-service.js";
 
 /**
@@ -15,10 +16,14 @@ export interface Services {
   trips: TripService;
   itineraries: ItineraryService;
   stops: StopService;
+  /** The trip's places, with their comments (decision 48). */
+  places: PlaceService;
+  /** Ideas, which belong to places. */
   ideas: IdeaService;
   /** The change log: list and undo. */
   changes: ChangeLog;
-  places: PlaceService;
+  /** Looking a place name up in the world (find_place). */
+  geocoding: GeocodingService;
   /** Emits one event per change and per undo; the SSE route subscribes. */
   events: TripEvents;
   /** Web search for the web_search tool; null when none is configured. */

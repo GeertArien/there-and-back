@@ -14,7 +14,7 @@ import { PlaceChoices, usePlaceStep } from "./PlaceChoices";
 
 /**
  * Adds a stop at the end of an itinerary (it can be moved after): a place
- * name, an optional country to help the lookup, nights and why. A name that
+ * name, an optional country to help the lookup, nights and a description. A name that
  * means places far apart asks which one first.
  */
 export function AddStopSheet({
@@ -58,7 +58,7 @@ function AddStopForm({
   const [name, setName] = useState("");
   const [country, setCountry] = useState("");
   const [nightsText, setNightsText] = useState("2");
-  const [reason, setReason] = useState("");
+  const [description, setDescription] = useState("");
   const [problem, setProblem] = useState<{ field: "name" | "country" | "nights"; text: string } | null>(null);
   const place = usePlaceStep();
   const add = useMutation({
@@ -84,7 +84,7 @@ function AddStopForm({
       input: {
         placeName: name.trim(),
         nights: nightsValue,
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
+        ...(description.trim() ? { description: description.trim() } : {}),
         ...(country.trim() ? { country: country.trim().toUpperCase() } : {}),
         ...coords,
       },
@@ -183,8 +183,18 @@ function AddStopForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-reason`}>Why this stop</Label>
-        <Textarea id={`${id}-reason`} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
+        <Label htmlFor={`${id}-description`}>Description</Label>
+        <Textarea
+          id={`${id}-description`}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          aria-describedby={`${id}-description-hint`}
+        />
+        {/* A place the trip already has keeps its own description (decision 48). */}
+        <p id={`${id}-description-hint`} className="text-sm text-muted-foreground">
+          Only used when the place is new to this trip.
+        </p>
       </div>
 
       {otherError ? (

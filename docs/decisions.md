@@ -50,14 +50,21 @@ env; tests for services and API.
 | --- | --- |
 | Trip | id, title, brief (text), startDate? (plain date, UTC midnight), originName?, originLat?, originLon?, transportMode (`car` \| `bicycle`), totalNights?, maxDriveHoursPerLeg?, paceRules (text), interests (JSON string[]), constraints (JSON string[]) |
 | Itinerary | id, tripId, name, theme, chosen, copiedFromId? (plain column, no FK), createdBy (`person` \| `ai`), position |
-| Stop | id, itineraryId, placeName, lat, lon, nights (≥ 1), position, reason |
-| Idea | id, stopId, title, note, link?, bookAhead, position |
-| LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt |
+| Place | id, tripId, name, lat, lon, description (text), starred, createdAt, updatedAt (decision 48) |
+| PlaceComment | id, placeId, authorKind (`person` \| `ai`), authorLabel, text, createdAt, updatedAt |
+| Stop | id, itineraryId, placeId (FK, no delete while used), nights (≥ 1), position |
+| Idea | id, placeId, title, note, link?, bookAhead, position |
+| LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt, crossings? (JSON), detail |
 | Change | id, seq (autoincrement), tripId, actorKind, actorLabel, action, summary, before (JSON), after (JSON), undoneAt? |
 
 - IDs are cuid strings and never change: moving a stop (also between
   itineraries) updates `itineraryId`/`position` on the same row.
 - Coordinates are rounded to 5 decimals on write.
+- A stop is a place with a number of nights at a position: its name,
+  coordinates, description, star, ideas and comments are its place's, shared
+  by every itinerary that uses the place. A place stays when no itinerary
+  uses it any more, and can only be deleted then. The same place may appear
+  more than once in one itinerary. See decision 48.
 - The origin is **implicit**: stops are the overnight stops only; the route is
   always origin → stop 1 → … → stop N → origin. See decision 3.
 - Dates are derived: stop 1 arrival = trip.startDate; departure = arrival +
@@ -74,11 +81,19 @@ export interface Geocoder {
   /** Best matches first; an empty array when nothing matches. */
   search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
 }
-export interface RouteResult {
+export interface Crossing {            // a car ferry or car shuttle train (decision 47)
+  kind: "ferry" | "train";
   distanceMeters: number;
+  durationSeconds: number;
+  name?: string;
+}
+export interface RouteResult {
+  distanceMeters: number;             // the whole leg, crossings included
   durationSeconds: number;
   /** Encoded polyline, precision 5; null when the provider gives none. */
   geometry: string | null;
+  /** In route order. [] = all driving; null = the provider could not tell. */
+  crossings: Crossing[] | null;
 }
 export interface RoutingProvider {
   readonly id: string;
@@ -145,18 +160,46 @@ one tool per entry; the in-app assistant passes the same entries to the model.
 | update_stop | PATCH /stops/:stopId |
 | move_stop | POST /stops/:stopId/move |
 | remove_stop | DELETE /stops/:stopId |
-| add_idea | POST /stops/:stopId/ideas |
+| list_places | GET /trips/:tripId/places |
+| create_place | POST /trips/:tripId/places |
+| get_place | GET /places/:placeId |
+| update_place | PATCH /places/:placeId |
+| delete_place | DELETE /places/:placeId |
+| add_place_comment | POST /places/:placeId/comments |
+| update_place_comment | PATCH /comments/:commentId |
+| remove_place_comment | DELETE /comments/:commentId |
+| add_idea | POST /ideas (`placeId` or `stopId` in the body) |
 | update_idea | PATCH /ideas/:ideaId |
 | remove_idea | DELETE /ideas/:ideaId |
 | list_changes | GET /trips/:tripId/changes |
 | undo_last_change | POST /trips/:tripId/undo |
-| find_place | GET /places |
+| find_place | GET /geocode |
 | web_search (stage 2) | GET /search |
+
+A stop's place, in `create_itinerary.stops[]`, `add_stop` and `update_stop`,
+is exactly one of `placeId` (a place of the trip), `placeName` (with
+optional `lat`, `lon`, `country`: found or created, see decision 48) or
+`copyFromStopId` (that stop's place; its nights by default). `description`
+is only used when the place is created. `create_itinerary.stops[].ideas` are
+added to the place, leaving out ideas it already has (same title ignoring
+case, same link).
 
 ### Summary, legs, validation
 
-`get_itinerary` returns the itinerary, its stops (each with ideas and, when the
-trip has a start date, `arrivalDate`/`departureDate`), plus:
+`get_itinerary` returns the itinerary, its stops, plus a summary and
+violations. A stop:
+
+```ts
+{ id, itineraryId, placeId, nights, position,
+  placeName, lat, lon, description, starred, commentsCount,   // from its place
+  reason,                                // deprecated: the same text as description
+  arrivalDate: string | null, departureDate: string | null,   // with a start date
+  ideas: Array<{ id, title, note, link, bookAhead, position }> }  // the place's
+```
+
+Mutations of an itinerary answer `{ changeId, itinerary, notices? }`;
+`notices` (sentences) is there only when a place was reused in a way worth
+saying, such as a description that was not applied.
 
 ```ts
 summary: {
@@ -164,12 +207,21 @@ summary: {
   endDate: string | null;                 // the day back at the origin
   legs: Array<{ index: number; fromStopId: string | null; toStopId: string | null;
                 fromName: string; toName: string;
-                distanceKm: number | null; durationMinutes: number | null;
+                distanceKm: number | null; durationMinutes: number | null;   // door to door
+                crossings: Array<{ kind: "ferry" | "train"; name: string | null;
+                                   distanceKm: number; durationMinutes: number }> | null;
+                drivingDistanceKm: number | null; drivingMinutes: number | null;
                 geometry: string | null }>;   // null stop id = the origin
   totalDistanceKm: number | null;
   totalDurationMinutes: number | null;
-  longestLeg: { index: number; durationMinutes: number } | null;
-  bookAhead: Array<{ stopId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
+  totalDrivingDistanceKm: number | null;  // driving + crossing totals = the totals
+  totalDrivingMinutes: number | null;
+  totalCrossingDistanceKm: number | null;
+  totalCrossingMinutes: number | null;
+  crossingsCount: number | null;
+  longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
+  // A place that is in the route twice lists its ideas once, at its first stop.
+  bookAhead: Array<{ stopId: string; placeId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
 }
 violations: Array<{
   code: string;            // nights_total_mismatch | leg_too_long | leg_unroutable |
@@ -185,19 +237,50 @@ Validation is a list of validator functions
 `(ctx: { trip, itinerary, stops, legs }) => Violation[]`; a later view adds its
 own validator to the list without touching the existing ones.
 
+### Places
+
+```ts
+// list_places → { places: PlaceSummary[] }, starred first, then by name
+interface PlaceSummary {
+  id: string; tripId: string; name: string; lat: number; lon: number;
+  description: string; starred: boolean; ideasCount: number; commentsCount: number;
+  usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
+  createdAt: string; updatedAt: string;
+}
+// get_place → PlaceDetail
+interface PlaceDetail extends PlaceSummary {
+  ideas: Array<{ id; title; note; link; bookAhead; position }>;
+  comments: Array<{ id: string; author: { kind: "person" | "ai"; label: string };
+                    text: string; createdAt: string; updatedAt: string }>;   // oldest first
+}
+// get_trip adds: places: Array<{ id; name; starred; usedInCount }>  (itineraries using it)
+// and each compact itinerary stop is { stopId, placeId, placeName, nights }.
+```
+
+Place, comment and idea mutations answer `{ changeId, place: PlaceDetail }`
+(`add_place_comment` adds `commentId`, `add_idea` `ideaId`); `delete_place`
+answers `{ changeId, tripId, deletedPlaceId }`.
+
 ### Change log and undo
 
 Every mutation runs through one helper: in a transaction it snapshots the
-scope before (the trip's fields and/or the affected itineraries with their
-stops and ideas), runs the change, snapshots after, writes a `Change` row with
-actor, action and a one-sentence summary, and then emits a trip event.
+scope before (the trip's fields, the affected itineraries with their stop
+rows, and the affected places with their ideas and comments), runs the
+change, snapshots after, writes a `Change` row with actor, action and a
+one-sentence summary, and then emits a trip event. Snapshots carry a version
+(`v: 2` since places). A place whose stops change (a stop starts or stops
+pointing at it) is in scope even when its own row does not change; the
+helper fails a mutation that forgets to declare one.
 
-Undo restores the `before` snapshot of a change: itineraries absent before are
-deleted, the others are put back row by row **with their original IDs**.
-`undo_last_change` undoes the newest change that is not yet undone; called
-again it walks further back. With a `changeId` it undoes that change, refused
-(`conflict`) when a later live change touched the same itinerary or the trip
-fields. An undo is not itself logged; there is no redo.
+Undo restores the `before` snapshot of a change: itineraries and places
+absent before are deleted (a place only once no stop uses it), the others
+are put back row by row **with their original IDs**, places before the stops
+that point at them. `undo_last_change` undoes the newest change that is not
+yet undone; called again it walks further back. With a `changeId` it undoes
+that change, refused (`conflict`) when a later live change touched the same
+itinerary, the same place or the trip fields. A change whose snapshot has no
+version (made before places) is refused with `conflict`. An undo is not
+itself logged; there is no redo.
 
 ### Events
 
@@ -238,14 +321,17 @@ them as prompts; the in-app chat as starting actions (decision 42).
    (geocoding) are included as small second implementations because self-hosted
    OSRM is the stated future and they need no key. Selected by
    `ROUTING_PROVIDER` and `GEOCODING_PROVIDER`.
-6. **Leg duration includes ferry and shuttle time**, because that is what the
-   routing services return. A long ferry leg (Hull, Newcastle) will therefore
-   trip the per-leg limit. Accepted for now; noted as a limitation.
+6. *Superseded by decision 47:* driving time now excludes ferry and shuttle
+   time, and the per-leg limit applies to driving only. (Was: leg duration
+   includes ferry and shuttle time, because that is what the routing services
+   return, so a long ferry leg trips the per-leg limit.)
 7. **Tools beyond the given list:** `list_trips`, `create_trip` (a trip has to
    come from somewhere), `update_itinerary` (rename a copy), `list_changes`
    (what the undo buttons show), `find_place` (disambiguate a place before
    adding it). Stops may be given with or without coordinates; without, the
-   server geocodes the place name.
+   server geocodes the place name. *Since decision 48 `find_place` is at
+   `GET /geocode` and only looks names up in the world; `list_places` lists
+   the trip's own places.*
 8. **Who made a change.** One shared bearer token, so identity is a label:
    REST calls are `person` with the name from an `X-Actor` header (the web app
    asks once and remembers), MCP calls are `ai` labelled with the client's
@@ -266,6 +352,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
 14. **Mutations return the affected itinerary** in the `get_itinerary` shape
     (`{ changeId, itinerary }`), so a caller sees new legs and violations
     without a second call. An out-of-range position is refused, not clamped.
+    *Since decision 48, mutations of a place, its comments or its ideas
+    return the place (`{ changeId, place }`) instead.*
 15. **MCP input checking.** The MCP SDK checks arguments against the tool's
     schema before our code runs, so a malformed call gets the SDK's error text
     rather than our `invalid_input` JSON. Domain errors are ours in both.
@@ -414,6 +502,9 @@ them as prompts; the in-app chat as starting actions (decision 42).
     screen stays as the manual editing surface until the owner says
     otherwise. *That note is superseded by decision 46: the owner said
     otherwise; editing by hand is on an itinerary's own page.*
+    *The copy rule is superseded by decision 48: `copyFromStopId` now means
+    "at that stop's place" (nights by default too); nothing of the place is
+    copied, since its description and ideas are shared.*
 43. **AI providers are configured in the app, Settings → AI** (the owner's
     request, "like clock-compass"; replaces decision 9). Ported from
     clock-compass and cut down to one job, the assistant:
@@ -517,3 +608,117 @@ them as prompts; the in-app chat as starting actions (decision 42).
       distance and a map of that leg, a placeholder until the server
       reports what a leg consists of (driving, ferry). While editing they
       are plain lines.
+47. **Driving time excludes ferry and shuttle time; totals show both; the
+    per-leg limit applies to driving only** (replaces decision 6). The owner
+    could not tell whether a total "driving" distance included the ferry.
+    - **Contract:** a `RouteResult` carries `crossings` in route order
+      (`kind` `ferry` | `train`, distance, duration, optional name); `[]` is
+      all driving, `null` means the provider could not tell. The leg's own
+      distance and duration stay the whole leg, door to door.
+    - **Views:** each leg adds `crossings`, `drivingDistanceKm` and
+      `drivingMinutes`; the summary adds `totalDrivingDistanceKm`,
+      `totalDrivingMinutes`, `totalCrossingDistanceKm`,
+      `totalCrossingMinutes` and `crossingsCount`, and `longestLeg` is the
+      leg with the most driving (it gains `drivingMinutes`). Each figure is
+      rounded once (tenths of a km, whole minutes) and driving is the rounded
+      total minus the rounded crossings, so the parts always add up to the
+      totals shown. Unknown crossings make the driving figures null, never
+      equal to the totals.
+    - **Validation:** `leg_too_long` compares driving minutes with
+      `maxDriveHoursPerLeg`; a leg with unknown crossings is compared with its
+      whole duration and the violation says so (`details.crossingsKnown`,
+      `details.note`). No new violation code.
+    - **Providers:** OSRM from its route steps (`steps=true`, step `mode`
+      `ferry`/`train`, consecutive steps merged). The public OSRM server
+      reports the Channel Tunnel as mode `ferry` named "Le Shuttle" (58.5 km,
+      35 min of Antwerp → Canterbury's 295.8 km and 3 h 33), so a crossing
+      named like a shuttle train is a `train`. openrouteservice from the
+      `waytype` extra (type 9, ferry) and the steps: distance from the
+      extra's summary, duration estimated from the overlapping steps; checked
+      against the documented format only (no key yet, see decision 25).
+      Fixture estimates for unrecorded pairs have unknown crossings, since a
+      straight line may cross the sea.
+    - **Cache:** `LegCache` gains `crossings` (JSON, nullable) and `detail`.
+      Rows from before are `detail` 0 and are fetched again when read, so an
+      existing installation gains crossings without clearing anything.
+48. **Places: one record per location, shared by a trip's itineraries.**
+    The owner's request: a stop existed only inside one itinerary, so "Bath"
+    in three itineraries was three unrelated records. He wants **Places**, a
+    list of every location used now or earlier in a trip's itineraries, which
+    can be starred and commented on, with everything attached to a place
+    showing in every itinerary that uses it. The word for the shared thing
+    is *place*; an itinerary still consists of *stops*, and a stop is a
+    place with a number of nights at a position. His decisions:
+    - **Ideas live on the shared place**: an idea added to Bath shows in
+      every itinerary that includes Bath.
+    - **The reason becomes one shared description per place**; there is no
+      per-itinerary reason.
+    - **Comments are a list**, each with who wrote it (a person's name or the
+      assistant, the actor of decision 8) and when; editable and removable.
+
+    Taken on his behalf:
+    - **Model:** `Place` (trip, name, rounded coordinates, description,
+      starred) with `PlaceComment` and its ideas; `Stop` keeps its id,
+      nights and position and points at a place. A place stays when no
+      itinerary uses it any more; deleting one is refused (`conflict`,
+      naming the itineraries) while a stop uses it, and the foreign key
+      refuses it too.
+    - **The same place may be in one itinerary twice.** Not refused: a loop
+      can come back to a hub, and the live database may already hold such
+      an itinerary, which a uniqueness rule would make the migration fail
+      on. Book-ahead ideas of such a place are listed once, at its first
+      stop.
+    - **Find or create.** A stop given by `placeName` is the trip's place
+      with that name when exactly one has it and no coordinates are given
+      (no lookup); otherwise it is looked up (or the coordinates given are
+      rounded) and is the trip's place at exactly those coordinates, else the
+      trip's place of the same name (ignoring case) within 5 km, else a new
+      place. So asking for "Bath" twice never makes two Baths, also when a
+      model types Bath's coordinates from memory; two towns of one name are
+      much further apart. A `description` is only used for a new place:
+      never silently over a shared one; the result's `notices` say when it
+      was not applied, and when a place was reused under another name or at
+      other coordinates. `update_place` changes the place itself (name,
+      coordinates, description, star) and so every itinerary that uses it;
+      it refuses coordinates another place of the trip already has.
+      `update_stop` puts a stop at another place (or changes nights).
+      `create_place` refuses (`conflict`, `details.placeId`) a place the
+      trip already has.
+    - **Mixing and copying reuse places.** `copyFromStopId` stays (the mix
+      flow and the scripted demo use it) and means "at that stop's place";
+      ideas are no longer copied, since they are shared. `copy_itinerary`
+      makes new stops at the same places. The prompt and the generate and
+      mix flows look at the trip's places first, prefer starred ones and say
+      when a starred one was left out; one line on comments: read them
+      before changing a place, add one only when asked. The interview is
+      unchanged.
+    - **Kept as aliases for one release:** `reason` in a stop of
+      `get_itinerary` (the same text as `description`), `stopId` in
+      `add_idea` (the idea goes to that stop's place). `reason` is no longer
+      accepted as input.
+    - **REST:** the place tools are under `/places/...` and
+      `/trips/:tripId/places`; comments under `/comments/:commentId`, like
+      ideas. `find_place` moved from `GET /places` to `GET /geocode` and
+      says it looks names up in the world. `add_idea` is `POST /ideas`,
+      because it takes `placeId` or `stopId`.
+    - **Migration** (`20261208090000_places`, schema by `prisma migrate
+      diff`, data by hand, plain SQL for SQLite): per trip, stops at the same
+      rounded coordinates become one place; its name is the most common name
+      among them (ties: the oldest stop's), its description the longest
+      non-empty reason (ties: the oldest stop), not starred. Their ideas move
+      to the place in stop order (oldest stop first, each stop's order
+      kept); an idea with the same title (ignoring case and spaces around
+      it) and the same link as an earlier one is dropped, so the first one
+      stays with its id. Stops keep their ids. Places never merge across
+      trips.
+    - **Old changes:** change snapshots now carry a version (`v: 2`) and
+      cover places with their ideas and comments. A change logged before
+      the migration has the old shape and no version; undoing it is refused
+      with `conflict` ("made before places were introduced; it can no longer
+      be undone") and writes nothing, so the walk back stops there. The rows
+      stay in the change list.
+    - **Web, for now:** the stop page reads its place (description, ideas)
+      and its sheet saves the place with `update_place`; labels say
+      "description", not "reason", and adding a stop says the description
+      only counts for a place new to the trip. The Places screens are the
+      next piece of work.

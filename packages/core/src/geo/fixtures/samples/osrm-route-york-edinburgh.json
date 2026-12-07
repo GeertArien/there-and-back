@@ -4,17 +4,1096 @@
     {
       "legs": [
         {
-          "steps": [],
-          "weight": 14916.1,
-          "summary": "",
-          "duration": 14916.1,
+          "steps": [
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 125,
+                "bearing_before": 0,
+                "location": [
+                  -1.074083,
+                  53.965852
+                ],
+                "modifier": "right",
+                "type": "depart"
+              },
+              "name": "Lowther Street",
+              "mode": "driving",
+              "weight": 5.4,
+              "duration": 5.4,
+              "distance": 29.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 205,
+                "bearing_before": 123,
+                "location": [
+                  -1.073715,
+                  53.965702
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "Huntington Road",
+              "mode": "driving",
+              "weight": 8.9,
+              "duration": 8.9,
+              "distance": 80.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 120,
+                "bearing_before": 180,
+                "location": [
+                  -1.074054,
+                  53.965027
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "ref": "A1036",
+              "name": "",
+              "mode": "driving",
+              "weight": 4.3,
+              "duration": 4.3,
+              "distance": 44.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 253,
+                "bearing_before": 274,
+                "location": [
+                  -1.074295,
+                  53.964765
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "ref": "A1036",
+              "name": "",
+              "mode": "driving",
+              "weight": 35.8,
+              "duration": 35.8,
+              "distance": 320.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 279,
+                "bearing_before": 230,
+                "location": [
+                  -1.078164,
+                  53.963036
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "ref": "A1036",
+              "name": "Lord Mayors Walk",
+              "mode": "driving",
+              "weight": 41.3,
+              "duration": 41.3,
+              "distance": 406.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 352,
+                "bearing_before": 270,
+                "location": [
+                  -1.083101,
+                  53.965105
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "ref": "B1363",
+              "name": "Clarence Street",
+              "mode": "driving",
+              "weight": 32.1,
+              "duration": 32.1,
+              "distance": 321.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 5,
+                "bearing_before": 33,
+                "location": [
+                  -1.081488,
+                  53.967735
+                ],
+                "modifier": "slight left",
+                "type": "continue"
+              },
+              "ref": "B1363",
+              "name": "Clarence Street",
+              "mode": "driving",
+              "weight": 5.8,
+              "duration": 5.8,
+              "distance": 41.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 350,
+                "bearing_before": 9,
+                "location": [
+                  -1.081393,
+                  53.968107
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "B1363",
+              "name": "Wigginton Road",
+              "mode": "driving",
+              "weight": 226.9,
+              "duration": 226.9,
+              "distance": 3191.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 239,
+                "bearing_before": 299,
+                "location": [
+                  -1.090505,
+                  53.99569
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "ref": "B1363",
+              "name": "Wiggington Road",
+              "mode": "driving",
+              "weight": 5.2,
+              "duration": 5.2,
+              "distance": 116.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 32,
+                "bearing_before": 59,
+                "location": [
+                  -1.090997,
+                  53.996236
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "ref": "B1363",
+              "name": "Wiggington Road",
+              "mode": "driving",
+              "weight": 2.9,
+              "duration": 2.9,
+              "distance": 59.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 352,
+                "bearing_before": 1,
+                "location": [
+                  -1.090677,
+                  53.996714
+                ],
+                "modifier": "slight left",
+                "type": "turn"
+              },
+              "ref": "B1363",
+              "name": "Wigginton Road",
+              "mode": "driving",
+              "weight": 117.3,
+              "duration": 117.3,
+              "distance": 2438.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 348,
+                "bearing_before": 348,
+                "location": [
+                  -1.09817,
+                  54.018174
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "B1363",
+              "name": "Sutton Road",
+              "mode": "driving",
+              "weight": 16.2,
+              "duration": 16.2,
+              "distance": 188.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 285,
+                "bearing_before": 358,
+                "location": [
+                  -1.098453,
+                  54.019852
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "Corban Lane",
+              "mode": "driving",
+              "weight": 169.5,
+              "duration": 169.5,
+              "distance": 3620.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 205,
+                "bearing_before": 229,
+                "location": [
+                  -1.148365,
+                  54.024916
+                ],
+                "modifier": "slight left",
+                "type": "new name"
+              },
+              "name": "East Lane",
+              "mode": "driving",
+              "weight": 69.4,
+              "duration": 69.4,
+              "distance": 804.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 358,
+                "bearing_before": 272,
+                "location": [
+                  -1.157608,
+                  54.023348
+                ],
+                "modifier": "right",
+                "type": "end of road"
+              },
+              "ref": "A19",
+              "name": "York Road",
+              "mode": "driving",
+              "weight": 459.6,
+              "duration": 459.6,
+              "distance": 9521.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 285,
+                "bearing_before": 336,
+                "location": [
+                  -1.19583,
+                  54.102794
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 1.2,
+              "duration": 1.2,
+              "distance": 31.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 329,
+                "bearing_before": 348,
+                "location": [
+                  -1.196118,
+                  54.10299
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 182.3,
+              "duration": 182.3,
+              "distance": 3886.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 278,
+                "bearing_before": 329,
+                "location": [
+                  -1.228107,
+                  54.132036
+                ],
+                "modifier": "left",
+                "type": "rotary"
+              },
+              "rotary_name": "Northern Roundabout",
+              "name": "York Road",
+              "mode": "driving",
+              "weight": 1.5,
+              "duration": 1.5,
+              "distance": 39.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 333,
+                "bearing_before": 345,
+                "location": [
+                  -1.228502,
+                  54.132261
+                ],
+                "modifier": "straight",
+                "type": "exit rotary"
+              },
+              "name": "York Road",
+              "mode": "driving",
+              "weight": 625.5,
+              "duration": 625.5,
+              "distance": 12925.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 246,
+                "bearing_before": 291,
+                "location": [
+                  -1.327384,
+                  54.228314
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "destinations": "Northallerton, Teesside",
+              "name": "",
+              "mode": "driving",
+              "weight": 6.1,
+              "duration": 6.1,
+              "distance": 128.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 78,
+                "bearing_before": 95,
+                "location": [
+                  -1.327544,
+                  54.228846
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "destinations": "Northallerton, Teesside",
+              "name": "",
+              "mode": "driving",
+              "weight": 14.3,
+              "duration": 14.3,
+              "distance": 355.5
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 357,
+                "bearing_before": 8,
+                "location": [
+                  -1.325795,
+                  54.231663
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 1609.5,
+              "duration": 1609.5,
+              "distance": 39710.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 337,
+                "bearing_before": 348,
+                "location": [
+                  -1.269949,
+                  54.572936
+                ],
+                "modifier": "straight",
+                "type": "off ramp"
+              },
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 23.6,
+              "duration": 23.6,
+              "distance": 548.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 303,
+                "bearing_before": 303,
+                "location": [
+                  -1.27433,
+                  54.57699
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "destinations": "A1046: Haverton Hill, Middlesbrough",
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 7.9,
+              "duration": 7.9,
+              "distance": 96
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 237,
+                "bearing_before": 289,
+                "location": [
+                  -1.275645,
+                  54.577336
+                ],
+                "modifier": "left",
+                "type": "rotary"
+              },
+              "rotary_name": "Portrack Interchange",
+              "destinations": "The North",
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 9.7,
+              "duration": 9.7,
+              "distance": 109.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 313,
+                "bearing_before": 330,
+                "location": [
+                  -1.277027,
+                  54.577613
+                ],
+                "modifier": "straight",
+                "type": "exit rotary"
+              },
+              "destinations": "The North",
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 23.2,
+              "duration": 23.2,
+              "distance": 502.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 293,
+                "bearing_before": 296,
+                "location": [
+                  -1.284315,
+                  54.579082
+                ],
+                "modifier": "slight right",
+                "type": "merge"
+              },
+              "ref": "A19",
+              "name": "Fleet Bridge Road",
+              "mode": "driving",
+              "weight": 1272.5,
+              "duration": 1272.5,
+              "distance": 31849
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 350,
+                "bearing_before": 350,
+                "location": [
+                  -1.375353,
+                  54.836203
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 1495,
+              "duration": 1495,
+              "distance": 31940.7
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 232,
+                "bearing_before": 262,
+                "location": [
+                  -1.577809,
+                  55.065005
+                ],
+                "modifier": "slight left",
+                "type": "rotary"
+              },
+              "rotary_name": "Moor Farm Roundabout",
+              "destinations": "Newcastle, Morpeth, Cramlington town centre",
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 10.1,
+              "duration": 10.1,
+              "distance": 116
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 3,
+                "bearing_after": 303,
+                "bearing_before": 329,
+                "location": [
+                  -1.579228,
+                  55.065348
+                ],
+                "modifier": "slight left",
+                "type": "exit rotary"
+              },
+              "destinations": "Newcastle, Morpeth, Cramlington town centre",
+              "ref": "A19",
+              "name": "",
+              "mode": "driving",
+              "weight": 146.4,
+              "duration": 146.4,
+              "distance": 3429
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 215,
+                "bearing_before": 223,
+                "location": [
+                  -1.632008,
+                  55.06489
+                ],
+                "modifier": "straight",
+                "type": "rotary"
+              },
+              "rotary_name": "Seaton Burn Roundabout",
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 6,
+              "duration": 6,
+              "distance": 81.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 292,
+                "bearing_before": 302,
+                "location": [
+                  -1.63312,
+                  55.064774
+                ],
+                "modifier": "straight",
+                "type": "exit rotary"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 4.4,
+              "duration": 4.4,
+              "distance": 110.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 255,
+                "bearing_before": 255,
+                "location": [
+                  -1.634783,
+                  55.064787
+                ],
+                "modifier": "slight right",
+                "type": "fork"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 812.4,
+              "duration": 812.4,
+              "distance": 19813.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 23,
+                "bearing_before": 23,
+                "location": [
+                  -1.708601,
+                  55.220055
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 2933.8,
+              "duration": 2933.8,
+              "distance": 65601
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 270,
+                "bearing_before": 307,
+                "location": [
+                  -1.99925,
+                  55.738158
+                ],
+                "modifier": "slight left",
+                "type": "roundabout"
+              },
+              "ref": "A1",
+              "name": "Berwick Bypass",
+              "mode": "driving",
+              "weight": 1.4,
+              "duration": 1.4,
+              "distance": 29.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 336,
+                "bearing_before": 351,
+                "location": [
+                  -1.999556,
+                  55.738316
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A1",
+              "name": "Berwick Bypass",
+              "mode": "driving",
+              "weight": 152.3,
+              "duration": 152.3,
+              "distance": 3327.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 260,
+                "bearing_before": 289,
+                "location": [
+                  -2.041347,
+                  55.75628
+                ],
+                "modifier": "slight left",
+                "type": "roundabout"
+              },
+              "ref": "A1",
+              "name": "Berwick Bypass",
+              "mode": "driving",
+              "weight": 3.2,
+              "duration": 3.2,
+              "distance": 69
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 8,
+                "bearing_before": 21,
+                "location": [
+                  -2.0418,
+                  55.756702
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A1",
+              "name": "Berwick Bypass",
+              "mode": "driving",
+              "weight": 177.5,
+              "duration": 177.5,
+              "distance": 3944.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 331,
+                "bearing_before": 18,
+                "location": [
+                  -2.017503,
+                  55.785815
+                ],
+                "modifier": "left",
+                "type": "roundabout"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 2.1,
+              "duration": 2.1,
+              "distance": 37.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 1,
+                "bearing_after": 352,
+                "bearing_before": 26,
+                "location": [
+                  -2.0175,
+                  55.78613
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 1381.2,
+              "duration": 1381.2,
+              "distance": 31154
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 262,
+                "bearing_before": 279,
+                "location": [
+                  -2.36167,
+                  55.939548
+                ],
+                "modifier": "straight",
+                "type": "roundabout"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 1.9,
+              "duration": 1.9,
+              "distance": 42.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 348,
+                "bearing_before": 351,
+                "location": [
+                  -2.362133,
+                  55.939764
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 486.8,
+              "duration": 486.8,
+              "distance": 11202.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 227,
+                "bearing_before": 240,
+                "location": [
+                  -2.51251,
+                  55.987742
+                ],
+                "modifier": "straight",
+                "type": "roundabout"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 2.2,
+              "duration": 2.2,
+              "distance": 47.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 289,
+                "bearing_before": 315,
+                "location": [
+                  -2.513192,
+                  55.987743
+                ],
+                "modifier": "slight left",
+                "type": "exit roundabout"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 121.6,
+              "duration": 121.6,
+              "distance": 3041.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 199,
+                "bearing_before": 226,
+                "location": [
+                  -2.561439,
+                  55.988879
+                ],
+                "modifier": "slight left",
+                "type": "rotary"
+              },
+              "rotary_name": "Thistly Cross Roundabout",
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 2.3,
+              "duration": 2.3,
+              "distance": 45.3
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 260,
+                "bearing_before": 275,
+                "location": [
+                  -2.561995,
+                  55.988686
+                ],
+                "modifier": "straight",
+                "type": "exit rotary"
+              },
+              "ref": "A1",
+              "name": "",
+              "mode": "driving",
+              "weight": 1506.1,
+              "duration": 1506.1,
+              "distance": 36484.2
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 289,
+                "bearing_before": 302,
+                "location": [
+                  -3.102431,
+                  55.94001
+                ],
+                "modifier": "straight",
+                "type": "roundabout"
+              },
+              "ref": "A1",
+              "name": "Milton Link",
+              "mode": "driving",
+              "weight": 6,
+              "duration": 6,
+              "distance": 64.8
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "exit": 2,
+                "bearing_after": 21,
+                "bearing_before": 39,
+                "location": [
+                  -3.102612,
+                  55.940483
+                ],
+                "modifier": "straight",
+                "type": "exit roundabout"
+              },
+              "ref": "A1",
+              "name": "Milton Link",
+              "mode": "driving",
+              "weight": 31.7,
+              "duration": 31.7,
+              "distance": 424.1
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 347,
+                "bearing_before": 358,
+                "location": [
+                  -3.102919,
+                  55.944236
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A199",
+              "name": "Sir Harry Lauder Road",
+              "mode": "driving",
+              "weight": 154.4,
+              "duration": 154.4,
+              "distance": 2205
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 345,
+                "bearing_before": 5,
+                "location": [
+                  -3.122957,
+                  55.95706
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A199",
+              "name": "Portobello Road",
+              "mode": "driving",
+              "weight": 162.5,
+              "duration": 162.5,
+              "distance": 1695.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 268,
+                "bearing_before": 257,
+                "location": [
+                  -3.14917,
+                  55.955006
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A1",
+              "name": "London Road",
+              "mode": "driving",
+              "weight": 130.1,
+              "duration": 130.1,
+              "distance": 1299.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 229,
+                "bearing_before": 272,
+                "location": [
+                  -3.169479,
+                  55.957354
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "ref": "A1",
+              "name": "Montrose Terrace",
+              "mode": "driving",
+              "weight": 32.2,
+              "duration": 32.2,
+              "distance": 214.9
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 217,
+                "bearing_before": 217,
+                "location": [
+                  -3.172279,
+                  55.956333
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A1",
+              "name": "Regent Road",
+              "mode": "driving",
+              "weight": 133.8,
+              "duration": 133.8,
+              "distance": 958.4
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 254,
+                "bearing_before": 257,
+                "location": [
+                  -3.185292,
+                  55.954005
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "ref": "A1",
+              "name": "Waterloo Place",
+              "mode": "driving",
+              "weight": 32.6,
+              "duration": 32.6,
+              "distance": 217.6
+            },
+            {
+              "driving_side": "right",
+              "maneuver": {
+                "bearing_after": 0,
+                "bearing_before": 186,
+                "location": [
+                  -3.188523,
+                  55.953391
+                ],
+                "modifier": "left",
+                "type": "arrive"
+              },
+              "name": "Princes Street",
+              "mode": "driving",
+              "weight": 0,
+              "duration": 0,
+              "distance": 0
+            }
+          ],
+          "weight": 14907.9,
+          "summary": "A19, A1",
+          "duration": 14907.9,
           "distance": 328966.9
         }
       ],
       "weight_name": "routability",
-      "geometry": "qekhI~wpEizw@bqt@_bh@_lCgfRqlJ_oG|dI_lMogBo}ItdKorStrA_wCn`M}rXzaFclKl{OhAr{KepRbrO}se@tM{pIqtHm|c@nvZgu\\voj@iyD{vCwwGpdGmcIrnp@mhJ~|HgcHhxZ`~EhowAzkDblQgnEzsLjX~vK",
-      "weight": 14916.1,
-      "duration": 14916.1,
+      "geometry": "qekhI|wpEizw@dqt@_bh@_lCgfRqlJ_oG|dI_lMogBo}ItdKorStrA_wCn`M}rXzaFclKl{OhAr{KepRbrO}se@tM{pIqtHm|c@nvZgu\\voj@iyD{vCwwGpdGmcIrnp@mhJ~|HgcHhxZ`~EhowAzkDblQgnEzsLhX~vK",
+      "weight": 14907.9,
+      "duration": 14907.9,
       "distance": 328966.9
     }
   ],

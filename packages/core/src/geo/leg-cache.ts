@@ -12,9 +12,18 @@ export interface LegKey {
   toLon: number;
 }
 
+/**
+ * How much a cached row knows. Rows written before crossings existed are
+ * detail 0: they lack crossings, so the leg service fetches them again.
+ * Raise this when a later change adds more to what a leg carries.
+ */
+export const LEG_DETAIL = 1;
+
 export interface CachedLeg extends LegKey, RouteResult {
   /** Which provider computed it (RoutingProvider.id). */
   provider: string;
+  /** LEG_DETAIL when the row was written; older rows are stale. */
+  detail: number;
   fetchedAt: Date;
 }
 

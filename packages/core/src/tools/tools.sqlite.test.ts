@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestServices, type TestServices } from "../testing/index.js";
 import { TOOLS } from "./index.js";
 import { runTool, type ToolErrorCode } from "./types.js";
-import { placeNotFoundMessage } from "../services/places.js";
+import { placeNotFoundMessage } from "../services/geocoding.js";
 
 let t: TestServices;
 
@@ -50,9 +50,15 @@ describe("the registry", () => {
         "list_trips", "create_trip", "get_trip", "update_brief", "list_itineraries", "create_itinerary",
         "get_itinerary", "update_itinerary", "copy_itinerary", "choose_itinerary", "delete_itinerary",
         "add_stop", "update_stop", "move_stop", "remove_stop", "add_idea", "update_idea", "remove_idea",
+        "list_places", "get_place", "create_place", "update_place", "delete_place",
+        "add_place_comment", "update_place_comment", "remove_place_comment",
         "list_changes", "undo_last_change", "find_place", "web_search",
       ].sort(),
     );
+    const rest = (name: string) => TOOLS.find((tool) => tool.name === name)!.rest;
+    expect(rest("find_place")).toEqual({ method: "GET", path: "/geocode" });
+    expect(rest("list_places")).toEqual({ method: "GET", path: "/trips/:tripId/places" });
+    expect(rest("add_idea")).toEqual({ method: "POST", path: "/ideas" });
     const bindings = TOOLS.map((tool) => `${tool.rest.method} ${tool.rest.path}`);
     expect(new Set(bindings).size).toBe(TOOLS.length);
     for (const tool of TOOLS) {
@@ -115,8 +121,9 @@ describe("trips", () => {
 
   it("get_trip lists the itineraries compactly", async () => {
     const tripId = await newTrip();
-    await call("create_itinerary", { tripId, name: "A", theme: "Old towns", stops: [{ ...BATH, nights: 2, reason: "Baths" }] });
+    await call("create_itinerary", { tripId, name: "A", theme: "Old towns", stops: [{ ...BATH, nights: 2, description: "Baths" }] });
     const trip = await call("get_trip", { tripId });
+    const [place] = trip.places;
     expect(trip.itineraries).toEqual([
       {
         id: expect.any(String),
@@ -125,9 +132,10 @@ describe("trips", () => {
         chosen: false,
         createdBy: "person",
         totalNights: 2,
-        stops: [{ placeName: "Bath", nights: 2 }],
+        stops: [{ stopId: expect.any(String), placeId: place.id, placeName: "Bath", nights: 2 }],
       },
     ]);
+    expect(trip.places).toEqual([{ id: expect.any(String), name: "Bath", starred: false, usedInCount: 1 }]);
   });
 
   it("update_brief: an unknown origin is invalid_input that points to find_place", async () => {
@@ -173,8 +181,8 @@ describe("itineraries", () => {
       name: "Classic",
       theme: "The famous ones.",
       stops: [
-        { placeName: "Bath", nights: 2, reason: "Georgian city.", ideas: [{ title: "Roman Baths", bookAhead: true, link: "https://www.romanbaths.co.uk" }] },
-        { placeName: "York", country: "GB", nights: 3, reason: "Minster and walls." },
+        { placeName: "Bath", nights: 2, description: "Georgian city.", ideas: [{ title: "Roman Baths", bookAhead: true, link: "https://www.romanbaths.co.uk" }] },
+        { placeName: "York", country: "GB", nights: 3, description: "Minster and walls." },
       ],
     });
     expect(result.changeId).toEqual(expect.any(String));
@@ -198,7 +206,7 @@ describe("itineraries", () => {
     const outcome = await runTool(
       TOOLS,
       "create_itinerary",
-      { tripId, name: "AI", theme: "", stops: [{ ...BATH, nights: 1, reason: "" }, { ...YORK, nights: 1, reason: "" }] },
+      { tripId, name: "AI", theme: "", stops: [{ ...BATH, nights: 1 }, { ...YORK, nights: 1 }] },
       t.ctx(ai),
     );
     expect(outcome.ok).toBe(true);
@@ -212,13 +220,13 @@ describe("itineraries", () => {
   it("create_itinerary input checks", async () => {
     const tripId = await newTrip();
     const base = { tripId, name: "X", theme: "" };
-    await fail("create_itinerary", { ...base, stops: [{ ...BATH, nights: 0, reason: "" }] }, "invalid_input");
-    await fail("create_itinerary", { ...base, stops: [{ ...BATH, nights: 1.5, reason: "" }] }, "invalid_input");
-    await fail("create_itinerary", { ...base, stops: [{ placeName: "Bath", lat: 51, nights: 1, reason: "" }] }, "invalid_input");
-    await fail("create_itinerary", { ...base, stops: [{ ...BATH, lat: 91, nights: 1, reason: "" }] }, "invalid_input");
+    await fail("create_itinerary", { ...base, stops: [{ ...BATH, nights: 0 }] }, "invalid_input");
+    await fail("create_itinerary", { ...base, stops: [{ ...BATH, nights: 1.5 }] }, "invalid_input");
+    await fail("create_itinerary", { ...base, stops: [{ placeName: "Bath", lat: 51, nights: 1 }] }, "invalid_input");
+    await fail("create_itinerary", { ...base, stops: [{ ...BATH, lat: 91, nights: 1 }] }, "invalid_input");
     await fail(
       "create_itinerary",
-      { ...base, stops: [{ ...BATH, nights: 1, reason: "", ideas: [{ title: "x", link: "ftp://example.com" }] }] },
+      { ...base, stops: [{ ...BATH, nights: 1, ideas: [{ title: "x", link: "ftp://example.com" }] }] },
       "invalid_input",
     );
     await fail("create_itinerary", { ...base, tripId: "nope", stops: [] }, "not_found");
@@ -229,10 +237,10 @@ describe("itineraries", () => {
   it("list_itineraries compact and full; get_itinerary with and without geometry, from query strings", async () => {
     const tripId = await newTrip({ origin: { name: "Ghent" } });
     const { itinerary } = await call("create_itinerary", {
-      tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2, reason: "" }],
+      tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2 }],
     });
     const compact = await call("list_itineraries", { tripId });
-    expect(compact.itineraries[0]).toEqual(expect.objectContaining({ id: itinerary.id, stops: [{ placeName: "Bath", nights: 2 }] }));
+    expect(compact.itineraries[0]).toEqual(expect.objectContaining({ id: itinerary.id, stops: [{ stopId: itinerary.stops[0].id, placeId: itinerary.stops[0].placeId, placeName: "Bath", nights: 2 }] }));
     expect(compact.itineraries[0]).not.toHaveProperty("summary");
     const full = await call("list_itineraries", { tripId, detail: "full" });
     expect(full.itineraries[0].summary.legs).toHaveLength(2);
@@ -248,7 +256,7 @@ describe("itineraries", () => {
   it("update_itinerary, copy_itinerary, choose_itinerary and delete_itinerary", async () => {
     const tripId = await newTrip();
     const { itinerary: a } = await call("create_itinerary", {
-      tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2, reason: "", ideas: [{ title: "Baths" }] }],
+      tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2, ideas: [{ title: "Baths" }] }],
     });
     const renamed = await call("update_itinerary", { itineraryId: a.id, name: "Bath only", theme: "Just Bath." });
     expect(renamed.itinerary).toMatchObject({ name: "Bath only", theme: "Just Bath." });
@@ -272,18 +280,31 @@ describe("itineraries", () => {
 describe("stops and ideas", () => {
   it("add_stop, update_stop, move_stop and remove_stop", async () => {
     const tripId = await newTrip({ totalNights: 4 });
-    const { itinerary } = await call("create_itinerary", { tripId, name: "Coast", theme: "", stops: [{ ...BATH, nights: 2, reason: "" }] });
+    const { itinerary } = await call("create_itinerary", { tripId, name: "Coast", theme: "", stops: [{ ...BATH, nights: 2 }] });
     const added = await call("add_stop", { itineraryId: itinerary.id, placeName: "York", nights: 1, position: 0 });
     expect(added.itinerary.stops.map((s: Json) => [s.placeName, s.position])).toEqual([["York", 0], ["Bath", 1]]);
 
     const bath = added.itinerary.stops[1];
-    const updated = await call("update_stop", { stopId: bath.id, nights: 3, reason: "More time." });
-    expect(updated.itinerary.stops[1]).toMatchObject({ id: bath.id, nights: 3, reason: "More time." });
+    const updated = await call("update_stop", { stopId: bath.id, nights: 3 });
+    expect(updated.itinerary.stops[1]).toMatchObject({ id: bath.id, nights: 3 });
     const changes = await call("list_changes", { tripId, limit: "1" });
     expect(changes.changes[0].summary).toBe('Changed Bath to 3 nights in "Coast"');
 
-    const renamed = await call("update_stop", { stopId: bath.id, placeName: "Edinburgh" });
-    expect(renamed.itinerary.stops[1]).toMatchObject({ id: bath.id, placeName: "Edinburgh", lat: 55.95325 });
+    // Another place for the stop: found or added, and the stop keeps its id.
+    const renamed = await call("update_stop", { stopId: bath.id, placeName: "Edinburgh", description: "Castle." });
+    expect(renamed.itinerary.stops[1]).toMatchObject({ id: bath.id, placeName: "Edinburgh", lat: 55.95325, description: "Castle." });
+    expect(renamed.itinerary.stops[1].placeId).not.toBe(bath.placeId);
+    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe(
+      'Edinburgh is now used at stop 2 in "Coast", instead of Bath',
+    );
+    const back = await call("update_stop", { stopId: bath.id, placeId: bath.placeId, nights: 2 });
+    expect(back.itinerary.stops[1]).toMatchObject({ id: bath.id, placeId: bath.placeId, placeName: "Bath", nights: 2 });
+    await call("update_stop", { stopId: bath.id, placeName: "Edinburgh" });
+    // Not the place's own fields: those are update_place's.
+    const own = await fail("update_stop", { stopId: bath.id, description: "x" }, "invalid_input");
+    expect(own.message).toMatch(/use update_place/);
+    await fail("update_stop", { stopId: bath.id }, "invalid_input");
+    await fail("update_stop", { stopId: bath.id, placeId: "nope" }, "not_found");
 
     const moved = await call("move_stop", { stopId: bath.id, position: 0 });
     expect(moved.itinerary.stops.map((s: Json) => s.placeName)).toEqual(["Edinburgh", "York"]);
@@ -301,8 +322,8 @@ describe("stops and ideas", () => {
 
   it("move_stop between itineraries returns both", async () => {
     const tripId = await newTrip();
-    const { itinerary: a } = await call("create_itinerary", { tripId, name: "Slow North", theme: "", stops: [{ ...YORK, nights: 2, reason: "" }] });
-    const { itinerary: b } = await call("create_itinerary", { tripId, name: "Our mix", theme: "", stops: [{ ...BATH, nights: 2, reason: "" }] });
+    const { itinerary: a } = await call("create_itinerary", { tripId, name: "Slow North", theme: "", stops: [{ ...YORK, nights: 2 }] });
+    const { itinerary: b } = await call("create_itinerary", { tripId, name: "Our mix", theme: "", stops: [{ ...BATH, nights: 2 }] });
     const moved = await call("move_stop", { stopId: a.stops[0].id, toItineraryId: b.id, position: 1 });
     expect(moved.itinerary.stops.map((s: Json) => s.id)).toEqual([b.stops[0].id, a.stops[0].id]);
     expect(moved.fromItinerary.stops).toEqual([]);
@@ -314,29 +335,188 @@ describe("stops and ideas", () => {
     await fail("move_stop", { stopId: a.stops[0].id, toItineraryId: c.id, position: 0 }, "invalid_input");
   });
 
-  it("add_idea, update_idea and remove_idea", async () => {
+  it("add_idea (at a place, or at a stop's place), update_idea and remove_idea", async () => {
     const tripId = await newTrip();
-    const { itinerary } = await call("create_itinerary", { tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2, reason: "" }] });
+    const { itinerary } = await call("create_itinerary", { tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2 }] });
+    const { itinerary: other } = await call("create_itinerary", { tripId, name: "B", theme: "", stops: [{ placeName: "Bath", nights: 1 }] });
     const stopId = itinerary.stops[0].id;
+    const placeId = itinerary.stops[0].placeId;
+    expect(other.stops[0].placeId).toBe(placeId);
+
     const first = await call("add_idea", { stopId, title: "Roman Baths", bookAhead: true, link: "https://example.com/baths" });
     expect(first.ideaId).toEqual(expect.any(String));
-    const second = await call("add_idea", { stopId, title: "Thermae Spa" });
-    expect(second.itinerary.stops[0].ideas.map((i: Json) => [i.title, i.position])).toEqual([
+    expect(first.place).toMatchObject({ id: placeId, name: "Bath", ideasCount: 1 });
+    const second = await call("add_idea", { placeId, title: "Thermae Spa" });
+    expect(second.place.ideas.map((i: Json) => [i.title, i.position])).toEqual([
       ["Roman Baths", 0],
       ["Thermae Spa", 1],
     ]);
-    expect(second.itinerary.summary.bookAhead).toHaveLength(1);
+    const { changes } = await call("list_changes", { tripId, limit: 1 });
+    expect(changes[0].summary).toBe('Added the idea "Thermae Spa" to Bath');
+    // Shared: both itineraries show the ideas, and both list the one to book ahead.
+    for (const id of [itinerary.id, other.id]) {
+      const it = await call("get_itinerary", { itineraryId: id });
+      expect(it.stops[0].ideas.map((i: Json) => i.title)).toEqual(["Roman Baths", "Thermae Spa"]);
+      expect(it.summary.bookAhead).toEqual([expect.objectContaining({ stopId: it.stops[0].id, placeId, title: "Roman Baths" })]);
+    }
 
     const updated = await call("update_idea", { ideaId: first.ideaId, link: null, note: "Go early." });
-    expect(updated.itinerary.stops[0].ideas[0]).toMatchObject({ link: null, note: "Go early." });
+    expect(updated.place.ideas[0]).toMatchObject({ link: null, note: "Go early." });
 
     const removed = await call("remove_idea", { ideaId: first.ideaId });
-    expect(removed.itinerary.stops[0].ideas.map((i: Json) => [i.title, i.position])).toEqual([["Thermae Spa", 0]]);
+    expect(removed.place.ideas.map((i: Json) => [i.title, i.position])).toEqual([["Thermae Spa", 0]]);
 
     await fail("add_idea", { stopId, title: "x", link: "javascript:alert(1)" }, "invalid_input");
     await fail("add_idea", { stopId, title: "" }, "invalid_input");
+    await fail("add_idea", { title: "Neither" }, "invalid_input");
+    await fail("add_idea", { stopId, placeId, title: "Both" }, "invalid_input");
+    await fail("add_idea", { placeId: "nope", title: "x" }, "not_found");
+    await fail("add_idea", { stopId: "nope", title: "x" }, "not_found");
     await fail("update_idea", { ideaId: first.ideaId, title: "x" }, "not_found");
     await fail("update_idea", { ideaId: second.ideaId }, "invalid_input");
+  });
+});
+
+describe("places", () => {
+  it("find-or-create: asking for a place twice never makes two", async () => {
+    const tripId = await newTrip();
+    const base = { tripId, theme: "" };
+    const { itinerary: a } = await call("create_itinerary", { ...base, name: "A", stops: [{ placeName: "Bath", nights: 1, description: "Georgian." }] });
+    const bath = a.stops[0].placeId;
+    const lookups = t.geocoder.queries.length;
+    // By name only, ignoring case: the trip's place, without a lookup.
+    const { itinerary: b, notices } = await call("create_itinerary", { ...base, name: "B", stops: [{ placeName: "bath", nights: 1, description: "Other." }] });
+    expect(b.stops[0]).toMatchObject({ placeId: bath, placeName: "Bath", description: "Georgian." });
+    expect(notices).toEqual([expect.stringMatching(/^Bath was already a place of this trip, so its description was kept \(places share one description\); use update_place/)]);
+    expect(t.geocoder.queries.length).toBe(lookups);
+    // The same coordinates under another name: the same place, and a notice.
+    const same = await call("add_stop", { itineraryId: b.id, placeName: "Bath Spa", lat: 51.381061, lon: -2.359009, nights: 1 });
+    expect(same.itinerary.stops[1].placeId).toBe(bath);
+    expect(same.notices).toEqual([expect.stringMatching(/same spot as "Bath Spa"; use update_place to rename it/)]);
+    // The same name a little way off (coordinates from memory): the same place.
+    const near = await call("add_stop", { itineraryId: b.id, placeName: "Bath", lat: 51.39, lon: -2.37, nights: 1 });
+    expect(near.itinerary.stops[2].placeId).toBe(bath);
+    expect(near.notices).toEqual([expect.stringMatching(/^Used the trip's place Bath, 1\.3 km from the coordinates given/)]);
+    // The same name far away is another place.
+    const far = await call("add_stop", { itineraryId: b.id, placeName: "Bath", lat: 43.91, lon: -69.82, nights: 1 });
+    expect(far.itinerary.stops[3].placeId).not.toBe(bath);
+    // By id.
+    const byId = await call("add_stop", { itineraryId: b.id, placeId: bath, nights: 2, position: 0 });
+    expect(byId.itinerary.stops[0]).toMatchObject({ placeId: bath, nights: 2 });
+    expect(byId).not.toHaveProperty("notices");
+
+    const places = await call("list_places", { tripId });
+    expect(places.places.map((p: Json) => [p.name, p.usedIn.length])).toEqual([["Bath", 5], ["Bath", 1]]);
+
+    const otherTrip = await newTrip();
+    const { itinerary: c } = await call("create_itinerary", { tripId: otherTrip, name: "C", theme: "", stops: [] });
+    await fail("add_stop", { itineraryId: c.id, placeId: bath, nights: 1 }, "not_found");
+    const coords = await fail("add_stop", { itineraryId: b.id, placeId: bath, lat: 1, lon: 1, nights: 1 }, "invalid_input");
+    expect(coords.message).toMatch(/use update_place/);
+  });
+
+  it("list_places, get_place, create_place, update_place and delete_place", async () => {
+    const tripId = await newTrip({ origin: { name: "Ghent" } });
+    const { itinerary: a } = await call("create_itinerary", { tripId, name: "A", theme: "", stops: [{ ...YORK, nights: 2, description: "Walls." }, { ...BATH, nights: 1 }] });
+    const { itinerary: b } = await call("create_itinerary", { tripId, name: "B", theme: "", stops: [{ placeName: "York", nights: 3 }] });
+    const york = a.stops[0].placeId;
+
+    const created = await call("create_place", { tripId, name: "Edinburgh", country: "GB", description: "For later." });
+    expect(created.place).toMatchObject({ name: "Edinburgh", lat: 55.95325, description: "For later.", starred: false, usedIn: [], ideas: [], comments: [] });
+    const again = await fail("create_place", { tripId, name: "York" }, "conflict");
+    expect(again).toMatchObject({ message: "York is already a place of this trip; use update_place to change it.", details: { placeId: york } });
+
+    const starred = await call("update_place", { placeId: york, starred: true });
+    expect(starred.place).toMatchObject({ starred: true });
+    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe("Starred York");
+
+    const listed = await call("list_places", { tripId });
+    expect(listed.places.map((p: Json) => p.name)).toEqual(["York", "Bath", "Edinburgh"]);
+    expect(listed.places[0]).toEqual({
+      id: york,
+      tripId,
+      name: "York",
+      lat: YORK.lat,
+      lon: YORK.lon,
+      description: "Walls.",
+      starred: true,
+      ideasCount: 0,
+      commentsCount: 0,
+      usedIn: [
+        { itineraryId: a.id, itineraryName: "A", stopId: a.stops[0].id, nights: 2 },
+        { itineraryId: b.id, itineraryName: "B", stopId: b.stops[0].id, nights: 3 },
+      ],
+      createdAt: expect.any(String),
+      updatedAt: expect.any(String),
+    });
+    expect((await call("get_trip", { tripId })).places).toEqual([
+      { id: york, name: "York", starred: true, usedInCount: 2 },
+      { id: a.stops[1].placeId, name: "Bath", starred: false, usedInCount: 1 },
+      { id: created.place.id, name: "Edinburgh", starred: false, usedInCount: 0 },
+    ]);
+
+    // Renaming, moving and describing the place changes every itinerary that uses it.
+    const renamed = await call("update_place", { placeId: york, name: "York (centre)", description: "The Minster.", lat: 53.96, lon: -1.08 });
+    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe("Updated York: name, description, coordinates");
+    expect(renamed.place).toMatchObject({ name: "York (centre)", lat: 53.96, lon: -1.08 });
+    for (const id of [a.id, b.id]) {
+      const it = await call("get_itinerary", { itineraryId: id });
+      expect(it.stops[0]).toMatchObject({ placeName: "York (centre)", lat: 53.96, lon: -1.08, description: "The Minster.", reason: "The Minster.", starred: true });
+      expect(it.summary.legs[0].toName).toBe("York (centre)");
+    }
+    expect((await call("update_place", { placeId: york, name: "York" })).place.name).toBe("York");
+    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe("Renamed York (centre) to York");
+    // Onto another place's spot: refused.
+    await fail("update_place", { placeId: york, lat: BATH.lat, lon: BATH.lon }, "conflict");
+    await fail("update_place", { placeId: york, lat: 50 }, "invalid_input");
+    await fail("update_place", { placeId: york }, "invalid_input");
+    await fail("update_place", { placeId: york, name: " " }, "invalid_input");
+    await fail("update_place", { placeId: "nope", starred: true }, "not_found");
+
+    // Deleting: only a place no stop uses.
+    const inUse = await fail("delete_place", { placeId: york }, "conflict");
+    expect(inUse.message).toBe('York is still used in "A" and "B"; remove it from those itineraries first (remove_stop, or update_stop to use another place).');
+    expect(inUse.details).toEqual({ itineraryIds: [a.id, b.id] });
+    const deleted = await call("delete_place", { placeId: created.place.id });
+    expect(deleted).toEqual({ changeId: expect.any(String), tripId, deletedPlaceId: created.place.id });
+    await fail("get_place", { placeId: created.place.id }, "not_found");
+    const undone = await call("undo_last_change", { tripId });
+    expect(undone).toMatchObject({ restoredPlaceIds: [created.place.id], deletedPlaceIds: [] });
+    expect((await call("get_place", { placeId: created.place.id })).description).toBe("For later.");
+    await fail("list_places", { tripId: "nope" }, "not_found");
+  });
+
+  it("add_place_comment, update_place_comment and remove_place_comment, with the author", async () => {
+    const tripId = await newTrip();
+    const { itinerary } = await call("create_itinerary", { tripId, name: "A", theme: "", stops: [{ ...BATH, nights: 2 }] });
+    const placeId = itinerary.stops[0].placeId;
+    const anna = { kind: "person" as const, label: "Anna" };
+    const added = await runTool(TOOLS, "add_place_comment", { placeId, text: "  Too busy in August. " }, t.ctx(anna));
+    if (!added.ok) throw new Error(JSON.stringify(added.error));
+    const { commentId, place } = added.result as Json;
+    expect(place.comments).toEqual([
+      { id: commentId, author: anna, text: "Too busy in August.", createdAt: expect.any(String), updatedAt: expect.any(String) },
+    ]);
+    const ai = await runTool(TOOLS, "add_place_comment", { placeId, text: "The spa is open late." }, t.ctx({ kind: "ai", label: "Assistant" }));
+    expect(ai.ok).toBe(true);
+    const { changes } = await call("list_changes", { tripId, limit: 2 });
+    expect(changes.map((c: Json) => c.summary)).toEqual(["Assistant commented on Bath", "Anna commented on Bath"]);
+    expect((await call("get_itinerary", { itineraryId: itinerary.id })).stops[0].commentsCount).toBe(2);
+
+    const edited = await call("update_place_comment", { commentId, text: "Busy in August; fine in June." });
+    expect(edited.place.comments[0]).toMatchObject({ id: commentId, author: anna, text: "Busy in August; fine in June." });
+    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe("Test edited a comment on Bath");
+    const removed = await call("remove_place_comment", { commentId });
+    expect(removed.place.comments.map((c: Json) => c.text)).toEqual(["The spa is open late."]);
+
+    await call("undo_last_change", { tripId });
+    expect((await call("get_place", { placeId })).comments.map((c: Json) => [c.id, c.text])).toEqual([
+      [commentId, "Busy in August; fine in June."],
+      [expect.any(String), "The spa is open late."],
+    ]);
+    await fail("add_place_comment", { placeId, text: "   " }, "invalid_input");
+    await fail("update_place_comment", { commentId: "nope", text: "x" }, "not_found");
+    await fail("remove_place_comment", { commentId: "nope" }, "not_found");
   });
 });
 

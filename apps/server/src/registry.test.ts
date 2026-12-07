@@ -18,7 +18,18 @@ const DOVER = { placeName: "Dover", lat: 51.12598, lon: 1.31257 };
 const LONDON = { placeName: "London", lat: 51.50735, lon: -0.12776 };
 const BATH = { placeName: "Bath", lat: 51.38106, lon: -2.35901 };
 
-interface Leg { index: number; fromStopId: string | null; toStopId: string | null; distanceKm: number | null; durationMinutes: number | null; geometry: string | null }
+interface Crossing { kind: "ferry" | "train"; name: string | null; distanceKm: number; durationMinutes: number }
+interface Leg {
+  index: number;
+  fromStopId: string | null;
+  toStopId: string | null;
+  distanceKm: number | null;
+  durationMinutes: number | null;
+  crossings: Crossing[] | null;
+  drivingDistanceKm: number | null;
+  drivingMinutes: number | null;
+  geometry: string | null;
+}
 interface Stop { id: string; placeName: string; nights: number; arrivalDate: string | null; departureDate: string | null; ideas: { id: string; title: string }[] }
 interface Itinerary {
   id: string;
@@ -32,7 +43,12 @@ interface Itinerary {
     legs: Leg[];
     totalDistanceKm: number | null;
     totalDurationMinutes: number | null;
-    longestLeg: { index: number; durationMinutes: number } | null;
+    totalDrivingDistanceKm: number | null;
+    totalDrivingMinutes: number | null;
+    totalCrossingDistanceKm: number | null;
+    totalCrossingMinutes: number | null;
+    crossingsCount: number | null;
+    longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
     bookAhead: { stopId: string; title: string }[];
   };
   violations: { code: string; severity: string; legIndex?: number }[];
@@ -80,14 +96,21 @@ describe("the real registry over REST", () => {
       startDate: "2027-07-01",
     });
 
+    // Ghent to Dover crosses the Channel: a ferry of 50 km and 90 minutes.
+    t.legs.setCrossings(
+      { lat: GHENT.lat, lon: GHENT.lon },
+      { lat: DOVER.lat, lon: DOVER.lon },
+      [{ kind: "ferry", distanceMeters: 50_000, durationSeconds: 5400, name: "Calais - Dover" }],
+    );
+
     // One itinerary with three stops; the coordinates are given, so nothing is geocoded.
     const first = await ok<{ itinerary: Itinerary }>("POST", `/trips/${tripId}/itineraries`, {
       name: "South coast and west",
       theme: "Short drives, two cities.",
       stops: [
-        { ...DOVER, nights: 1, reason: "Off the ferry." },
-        { ...LONDON, nights: 2, reason: "Museums." },
-        { ...BATH, nights: 2, reason: "Baths and Georgian streets." },
+        { ...DOVER, nights: 1, description: "Off the ferry." },
+        { ...LONDON, nights: 2, description: "Museums." },
+        { ...BATH, nights: 2, description: "Baths and Georgian streets." },
       ],
     });
     const itineraryId = first.itinerary.id;
@@ -113,6 +136,16 @@ describe("the real registry over REST", () => {
       expect(leg.geometry).toBeNull(); // only with includeGeometry
     }
     expect(summary.totalDistanceKm).toBeCloseTo(summary.legs.reduce((a, l) => a + l.distanceKm!, 0), 0);
+    // The ferry is a crossing, apart from the driving; the other legs are all driving.
+    expect(summary.legs[0]!.crossings).toEqual([{ kind: "ferry", name: "Calais - Dover", distanceKm: 50, durationMinutes: 90 }]);
+    expect(summary.legs[0]!.drivingMinutes).toBe(summary.legs[0]!.durationMinutes! - 90);
+    expect(summary.legs[0]!.drivingDistanceKm).toBeCloseTo(summary.legs[0]!.distanceKm! - 50, 5);
+    for (const leg of summary.legs.slice(1)) {
+      expect(leg).toMatchObject({ crossings: [], drivingMinutes: leg.durationMinutes, drivingDistanceKm: leg.distanceKm });
+    }
+    expect(summary).toMatchObject({ crossingsCount: 1, totalCrossingDistanceKm: 50, totalCrossingMinutes: 90 });
+    expect(summary.totalDrivingMinutes! + summary.totalCrossingMinutes!).toBe(summary.totalDurationMinutes);
+    expect(summary.longestLeg).toMatchObject({ index: 3, drivingMinutes: summary.legs[3]!.drivingMinutes });
     // Bath back to Ghent is the long one, well over three hours.
     expect(summary.longestLeg?.index).toBe(3);
     expect(it1.violations).toEqual([expect.objectContaining({ code: "leg_too_long", severity: "error", legIndex: 3 })]);
@@ -140,20 +173,41 @@ describe("the real registry over REST", () => {
     expect(chosen.statusCode).toBe(200);
     expect((chosen.json() as { itinerary: Itinerary }).itinerary.chosen).toBe(true);
 
-    // An idea to book ahead shows up in the summary.
-    const idea = await ok<{ ideaId: string; itinerary: Itinerary }>("POST", `/stops/${bath.id}/ideas`, {
+    // The copy and the moved stop are at the same Bath: one place, used twice.
+    const { places } = await ok<{ places: Array<{ id: string; name: string; usedIn: unknown[] }> }>("GET", `/trips/${tripId}/places`);
+    expect(places.map((p) => [p.name, p.usedIn.length])).toEqual([["Bath", 2], ["Dover", 2], ["London", 2]]);
+    const bathPlace = places[0]!.id;
+
+    // An idea to book ahead, given at the stop, goes to its place and shows up in the summary.
+    const idea = await ok<{ ideaId: string; place: { id: string; ideas: unknown[] } }>("POST", "/ideas", {
+      stopId: bath.id,
       title: "Thermae Bath Spa",
       bookAhead: true,
       link: "https://www.thermaebathspa.com/",
     });
-    expect(idea.itinerary.summary.bookAhead).toEqual([expect.objectContaining({ stopId: bath.id, title: "Thermae Bath Spa" })]);
+    expect(idea.place).toMatchObject({ id: bathPlace, ideas: [expect.objectContaining({ id: idea.ideaId })] });
+    const withIdea = await ok<Itinerary>("GET", `/itineraries/${copy.itinerary.id}`);
+    // Bath is in the copy twice; its idea is listed once, at its first stop.
+    expect(withIdea.summary.bookAhead).toEqual([expect.objectContaining({ stopId: bath.id, title: "Thermae Bath Spa" })]);
+
+    // Star it and comment on it, under /places.
+    const starred = await ok<{ place: { starred: boolean } }>("PATCH", `/places/${bathPlace}`, { starred: true });
+    expect(starred.place.starred).toBe(true);
+    const commented = await ok<{ commentId: string; place: { comments: unknown[] } }>("POST", `/places/${bathPlace}/comments`, {
+      text: "Spa in the evening.",
+    });
+    expect(commented.place.comments).toEqual([expect.objectContaining({ author: { kind: "person", label: "Anna" }, text: "Spa in the evening." })]);
+    expect((await call("DELETE", `/places/${bathPlace}`)).status).toBe(409);
 
     // The change log, newest first, by the person named in X-Actor.
-    const { changes } = await ok<{ changes: { id: string; action: string; actor: unknown; undone: boolean }[] }>(
+    const { changes } = await ok<{ changes: { id: string; action: string; actor: unknown; summary: string; undone: boolean }[] }>(
       "GET",
       `/trips/${tripId}/changes`,
     );
+    expect(changes.slice(0, 2).map((c) => c.summary)).toEqual(["Anna commented on Bath", "Starred Bath"]);
     expect(changes.map((c) => c.action)).toEqual([
+      "add_place_comment",
+      "update_place",
       "add_idea",
       "choose_itinerary",
       "move_stop",
@@ -164,9 +218,13 @@ describe("the real registry over REST", () => {
     ]);
     expect(changes[0]!.actor).toEqual({ kind: "person", label: "Anna" });
 
-    // Undo takes the idea away again, with the stop's id unchanged.
-    const undo = await ok<{ undone: { action: string }; itineraries: Itinerary[] }>("POST", `/trips/${tripId}/undo`);
+    // Undo takes the comment, the star and the idea away again, with the stop's id unchanged.
+    for (const action of ["add_place_comment", "update_place"]) {
+      expect((await ok<{ undone: { action: string } }>("POST", `/trips/${tripId}/undo`)).undone.action).toBe(action);
+    }
+    const undo = await ok<{ undone: { action: string }; itineraries: Itinerary[]; restoredPlaceIds: string[] }>("POST", `/trips/${tripId}/undo`);
     expect(undo.undone.action).toBe("add_idea");
+    expect(undo.restoredPlaceIds).toEqual([bathPlace]);
     const after = await ok<Itinerary>("GET", `/itineraries/${copy.itinerary.id}`);
     expect(after.stops[0]).toMatchObject({ id: bath.id, ideas: [] });
     expect(after.summary.bookAhead).toEqual([]);
@@ -179,7 +237,7 @@ describe("the real registry over REST", () => {
     const { itinerary } = await ok<{ itinerary: Itinerary }>("POST", `/trips/${trip.id}/itineraries`, {
       name: "One",
       theme: "",
-      stops: [{ ...DOVER, nights: 2, reason: "" }],
+      stops: [{ ...DOVER, nights: 2 }],
     });
     for (let i = 0; i < 6; i++) await ok("PATCH", `/trips/${trip.id}`, { brief: `edit ${i}` });
 
@@ -201,8 +259,8 @@ describe("the real registry over REST", () => {
     expect(limited.changes).toHaveLength(5);
     expect((await call("GET", `/trips/${trip.id}/changes?limit=abc`)).status).toBe(400);
 
-    // find_place: a query string with a number in it.
-    const found = await ok<{ places: unknown[] }>("GET", "/places?query=St%20Ives&limit=1");
+    // find_place (the geocoder): a query string with a number in it.
+    const found = await ok<{ places: unknown[] }>("GET", "/geocode?query=St%20Ives&limit=1");
     expect(found.places).toHaveLength(1);
   });
 
@@ -250,10 +308,10 @@ describe("the OpenAPI document of the real registry", () => {
     );
   const operation = (id: string) => operations().find((o) => o.op.operationId === id)!.op;
 
-  it("lists all 22 tools, one operation each", () => {
+  it("lists all 30 tools, one operation each", () => {
     const ids = operations().map((o) => o.op.operationId).filter(Boolean);
-    // 21 from stage 1, plus web_search (stage 2).
-    expect(TOOLS).toHaveLength(22);
+    // 21 from stage 1, web_search (stage 2) and the eight place tools (decision 48).
+    expect(TOOLS).toHaveLength(30);
     expect(ids).toContain("web_search");
     // Plus the live and assistant routes, which are not tools.
     expect(ids.sort()).toEqual([...TOOLS.map((t) => t.name), ...NON_TOOL_OPERATIONS].sort());
@@ -287,18 +345,20 @@ describe("the OpenAPI document of the real registry", () => {
       .content["application/json"]!.schema as { properties: Record<string, { type: string; items?: { properties: Record<string, unknown>; required?: string[] } }> };
     expect(body.properties).not.toHaveProperty("tripId"); // a path param
     expect(body.properties.stops!.type).toBe("array");
-    // A stop is a new place or a copy: both optional, checked by core.
+    // A stop's place is placeId, placeName or copyFromStopId: all optional, checked by core.
     expect(body.properties.stops!.items!.required ?? []).toEqual([]);
     expect(body.properties.stops!.items!.properties.placeName).toMatchObject({ type: "string", minLength: 1 });
     expect(body.properties.stops!.items!.properties.copyFromStopId).toMatchObject({ type: "string", minLength: 1 });
     expect(body.properties.stops!.items!.properties.nights).toMatchObject({ type: "integer", minimum: 1 });
   });
 
-  it("documents add_stop's two ways to give a stop", () => {
+  it("documents add_stop's three ways to give a stop's place", () => {
     const body = (operation("add_stop").requestBody as { content: Record<string, { schema: Record<string, unknown> }> })
       .content["application/json"]!.schema as { properties: Record<string, { type: string; description?: string }>; required?: string[] };
     expect(body.required ?? []).toEqual([]);
     expect(body.properties.placeName).toMatchObject({ type: "string" });
-    expect(body.properties.copyFromStopId).toMatchObject({ type: "string", description: expect.stringMatching(/^Instead of placeName/) });
+    expect(body.properties.placeId).toMatchObject({ type: "string", description: expect.stringMatching(/^A place of this trip/) });
+    expect(body.properties.copyFromStopId).toMatchObject({ type: "string", description: expect.stringMatching(/^Instead of placeId/) });
+    expect(body.properties).not.toHaveProperty("reason");
   });
 });

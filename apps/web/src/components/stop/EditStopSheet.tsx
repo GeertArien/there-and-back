@@ -7,16 +7,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SHEET_CLASSES } from "@/components/ui/sheet";
 import { errorMessage } from "@/lib/api";
-import { notFoundText, placeNotFound } from "@/lib/places";
-import { updateStopMutation } from "@/lib/queries/stops";
-import type { PlaceMatch, StopPatch } from "@/lib/stop-types";
+import { notFoundText } from "@/lib/places";
+import { updatePlaceMutation } from "@/lib/queries/stops";
+import type { PlaceMatch, PlacePatch } from "@/lib/stop-types";
 import type { StopView } from "@/lib/types";
 import { PlaceChoices, usePlaceStep } from "./PlaceChoices";
 
 /**
- * A stop's place name and its reason, in a sheet. A new name is looked up
- * again on the server (update_stop); one it cannot find is said next to the
- * name, and nothing changes.
+ * The name and description of a stop's place, in a sheet (update_place).
+ * A new name is looked up first and the place moves to what is found; a
+ * name that cannot be found is said next to the name, and nothing changes.
+ * The place is shared by every itinerary that uses it (decision 48); the
+ * Places screens will say so, this sheet does not yet.
  */
 export function EditStopSheet({
   open,
@@ -34,7 +36,7 @@ export function EditStopSheet({
       <DialogContent className={SHEET_CLASSES}>
         <div className="flex flex-col gap-1.5 pr-8">
           <DialogTitle className="font-display text-xl font-normal">{stop ? stop.placeName : "Stop"}</DialogTitle>
-          <DialogDescription>Where you sleep, and why this stop.</DialogDescription>
+          <DialogDescription>Where you sleep, and its description.</DialogDescription>
         </div>
         {open && stop ? <EditStopForm tripId={tripId} stop={stop} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>
@@ -48,30 +50,29 @@ function EditStopForm({ tripId, stop, onDone }: { tripId: string; stop: StopView
   const id = useId();
   const [name, setName] = useState(stop.placeName);
   const [country, setCountry] = useState("");
-  const [reason, setReason] = useState(stop.reason);
+  const [description, setDescription] = useState(stop.description);
   const [problem, setProblem] = useState<string | null>(null);
   const place = usePlaceStep();
   const save = useMutation({
-    ...updateStopMutation,
+    ...updatePlaceMutation,
     onSuccess: async (...args) => {
-      await updateStopMutation.onSuccess?.(...args);
+      await updatePlaceMutation.onSuccess?.(...args);
       onDone();
     },
   });
 
-  const missing = placeNotFound(save.error);
-  const nameError = problem ?? (missing !== null && missing === name.trim() ? notFoundText(missing) : null);
-  const otherError = save.error && missing === null ? errorMessage(save.error) : null;
+  const nameError = problem;
+  const otherError = save.error ? errorMessage(save.error) : null;
   const busy = save.isPending || place.looking;
   const renamed = name.trim() !== stop.placeName;
 
   const send = (coords: { lat?: number; lon?: number }) => {
-    const patch: StopPatch = {
-      ...(renamed ? { placeName: name.trim(), ...coords, ...(country.trim() ? { country: country.trim().toUpperCase() } : {}) } : {}),
-      ...(reason !== stop.reason ? { reason } : {}),
+    const patch: PlacePatch = {
+      ...(renamed ? { name: name.trim(), ...coords } : {}),
+      ...(description !== stop.description ? { description } : {}),
     };
     if (Object.keys(patch).length === 0) return onDone();
-    save.mutate({ tripId, stopId: stop.id, placeName: stop.placeName, patch });
+    save.mutate({ tripId, placeId: stop.placeId, placeName: stop.placeName, patch });
   };
 
   const submit = async (e: FormEvent) => {
@@ -83,8 +84,9 @@ function EditStopForm({ tripId, stop, onDone }: { tripId: string; stop: StopView
     setProblem(null);
     save.reset();
     if (!renamed) return send({});
-    const coords = await place.check(name.trim(), country.trim() || undefined);
-    if (coords) send(coords);
+    const found = await place.locate(name.trim(), country.trim() || undefined);
+    if (found === "none") return setProblem(notFoundText(name.trim()));
+    if (found) send(found);
   };
 
   return (
@@ -140,8 +142,14 @@ function EditStopForm({ tripId, stop, onDone }: { tripId: string; stop: StopView
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-reason`}>Why this stop</Label>
-        <Textarea id={`${id}-reason`} value={reason} onChange={(e) => setReason(e.target.value)} rows={5} autoFocus />
+        <Label htmlFor={`${id}-description`}>Description</Label>
+        <Textarea
+          id={`${id}-description`}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={5}
+          autoFocus
+        />
       </div>
 
       {otherError ? (

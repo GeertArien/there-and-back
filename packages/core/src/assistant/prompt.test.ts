@@ -20,6 +20,12 @@ describe("the assistant's prompt", () => {
       /Ask before deleting an itinerary/,
       /undo button/,
       /mix itineraries.*copyFromStopId.*leave the originals untouched/,
+      /crossings: a ferry, or a car shuttle train.*They are not driving/,
+      /limits driving time only/,
+      /A stop is a place with a number of nights. The trip.s places are shared by its itineraries/,
+      /Reuse the trip.s places: .*placeId/,
+      /Prefer starred places; when you leave a starred place out of a plan, say which one and why/,
+      /Read a place.s comments \(get_place\) before changing it. Add a comment \(add_place_comment\) only when the people ask for one/,
     ]) {
       expect(ASSISTANT_SYSTEM_PROMPT).toMatch(rule);
     }

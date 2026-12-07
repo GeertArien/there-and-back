@@ -37,7 +37,7 @@ Your job now is to complete the brief of trip ${tripId(args)}.
    - If the origin is unknown: where do you start and come back to?
    - If the total number of nights is unknown: how many nights are you away?
    - Pace: how many nights do you like per stop? Do you want longer stays in some places (for example cities) and short ones elsewhere?
-   - Driving: what is the longest drive you want between two stops, in hours?
+   - Driving: what is the longest drive you want between two stops, in hours? (Time on a ferry or the Channel Tunnel shuttle does not count.)
    - Crossings: ferry or tunnel, if the route needs one? Anything to avoid?
    - Cities or countryside, or a mix?
    - Must-sees: places or things you do not want to miss.
@@ -57,21 +57,21 @@ export const generateOptions: Flow = {
 
 Your job now is to create itinerary options for trip ${tripId(args)}.
 
-1. Call get_trip with tripId "${tripId(args)}". Read the brief, the origin, the start date, the total nights, the maximum drive per leg, the pace rules, the interests and the constraints. If the origin or the total nights is missing, ask for it and save it with update_brief before going on.
+1. Call get_trip with tripId "${tripId(args)}". Read the brief, the origin, the start date, the total nights, the maximum drive per leg, the pace rules, the interests and the constraints. If the origin or the total nights is missing, ask for it and save it with update_brief before going on. Look at the trip's places too: if it has any, call list_places to see their descriptions, which are starred and where they are used.
 2. Create 4 to 6 itineraries with create_itinerary. Make them clearly different in character: different regions, different shapes of route, a different pace. Do not make small variations of one loop.
    - name: short and memorable.
    - theme: one sentence on what makes this option itself.
-   - stops: in route order, each with a one-paragraph reason that says why this place, for these two people.
+   - stops: in route order. Reuse the trip's places where they fit (give placeId); prefer starred places. A place that is new to the trip gets placeName and a one-paragraph description that says why this place, for these two people.
    - nights: follow the pace rules, and make the nights add up to exactly the trip's total.
-   - Add country to each stop to help the place lookup.
+   - Add country to each new place to help the place lookup.
 3. Check EACH itinerary: read the summary and the violations that create_itinerary returned, or call get_itinerary. Fix every violation before you present anything:
-   - leg_too_long: add a stop in between, or replace a stop with one closer by (update_stop, add_stop, remove_stop, move_stop).
+   - leg_too_long: add a stop in between, or replace a stop with one closer by (update_stop, add_stop, remove_stop, move_stop). The limit is on driving time; ferries and shuttle trains do not count.
    - nights_total_mismatch: rebalance the nights (update_stop) so they add up to the total.
-   - leg_unroutable: replace the place, or give it better coordinates after find_place.
+   - leg_unroutable: put the stop at another place (update_stop), or correct the place's coordinates with update_place after find_place.
    - other violations: follow what their message says.
    Check again after each fix until no errors are left. If routing is unavailable, say so and do not guess.
-4. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return. If you have no figure, say that you do not know it.
-5. Present a short comparison: for each option, its name, theme, the stops with nights, the total distance and driving time, and the longest leg, all from the tools. End with one or two sentences on which option suits which mood, and ask which one they want to look at more closely or choose (choose_itinerary).`,
+4. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return. If you have no figure, say that you do not know it. Driving and crossings are separate figures: say "X km of driving plus a Y km ferry", never count a ferry or shuttle train as driving.
+5. Present a short comparison: for each option, its name, theme, the stops with nights, the total driving distance and time, any crossings (ferry or shuttle train, with their time), and the longest leg by driving, all from the tools. If a starred place is in none of the options, say which and why. End with one or two sentences on which option suits which mood, and ask which one they want to look at more closely or choose (choose_itinerary).`,
 };
 
 /** What the people asked for, quoted as their words; or a note that they said nothing yet. */
@@ -102,21 +102,21 @@ ${mixRequest(args)}
 
 1. Call get_trip with tripId "${tripId(args)}". Read the origin, the total nights, the maximum drive per leg, the pace rules and the names of the itineraries.
 2. Work out which itineraries to mix and what to take from each. Normally that is two; mix more only when they ask for it. If it is not clear, ask ONE short question that names the itineraries they can pick from, for example: "Which two shall I mix, and what would you like from each? You have …". Then wait for the answer.
-3. Call get_itinerary for each itinerary you mix, to see its stops with their ids, nights and reasons, and its legs.
+3. Call get_itinerary for each itinerary you mix, to see its stops with their ids, nights and places, and its legs.
 4. Create the new itinerary with ONE create_itinerary call:
    - name: short, and saying what was mixed, e.g. "Coast and Wales".
    - theme: one sentence on what comes from which itinerary.
-   - stops: take the stops from the sources with copyFromStopId (the source stop's id), so their reasons and ideas come along. Put them in a sensible route order: one loop from the origin and back to it, without going back and forth.
-   - Add a new stop with placeName only when the parts need one to connect them, and give it a reason.
+   - stops: take the stops from the sources with copyFromStopId (the source stop's id): the new stop is at the same place, so its description and ideas come along. Put them in a sensible route order: one loop from the origin and back to it, without going back and forth.
+   - Add a new stop with placeName only when the parts need one to connect them. Prefer a place the trip already has (in get_trip; starred ones first, give its placeId); a place new to the trip gets a description.
    - Give nights on a copied stop when it needs a different number than in its source.
 5. Never change, move or delete anything in the source itineraries. The new itinerary is a separate option; only ever change the stops of the new one.
 6. Read the summary and the violations that create_itinerary returned, and fix every error in the new itinerary:
    - nights_total_mismatch: rebalance the nights with update_stop so they add up to exactly the trip's total, following the pace rules.
-   - leg_too_long: change the order with move_stop, or add a stop in between (add_stop; with copyFromStopId when a source has a good one), or replace a stop (update_stop, remove_stop).
+   - leg_too_long: change the order with move_stop, or add a stop in between (add_stop; with copyFromStopId when a source has a good one), or replace a stop (update_stop, remove_stop). The limit is on driving time; crossings do not count.
    - other violations: follow what their message says.
    Check again after each fix until no errors are left. If routing is unavailable, say so and do not guess.
-7. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return.
-8. End with a short summary: which stops came from which itinerary, any stop you added, the total nights, distance and driving time and the longest leg (all from the tools), and anything you could not do as they asked. Then ask whether they want to choose it (choose_itinerary).`,
+7. Never state a distance or a driving time from memory. Only use the figures in the summaries the tools return. Report driving and crossings (ferries, shuttle trains) apart; a crossing is never driving.
+8. End with a short summary: which stops came from which itinerary, any stop you added, the total nights, the driving distance and time plus any crossings, and the longest leg by driving (all from the tools), any starred place of the sources you left out and why, and anything you could not do as they asked. Then ask whether they want to choose it (choose_itinerary).`,
 };
 
 export const FLOWS: Flow[] = [briefInterview, generateOptions, mixOptions];

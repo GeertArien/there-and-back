@@ -1,20 +1,20 @@
 // The API's shapes for stops, ideas and places, as the tools take and answer
-// them (packages/core/src/tools/stop-tools.ts and change-tools.ts). Kept next
-// to lib/types.ts rather than in it, so work on other parts of the app does
-// not edit the same lines.
-import type { ItineraryMutationResult, ItineraryView } from "@/lib/types";
+// them (packages/core/src/tools/stop-tools.ts, place-tools.ts and
+// change-tools.ts). Kept next to lib/types.ts rather than in it, so work on
+// other parts of the app does not edit the same lines.
+import type { ItineraryMutationResult, ItineraryView, PlaceMutationResult } from "@/lib/types";
 
 /** `move_stop`: the target itinerary, and the one it left when it changed itinerary. */
 export interface MoveStopResult extends ItineraryMutationResult {
   fromItinerary?: ItineraryView;
 }
 
-/** `add_idea` also answers the new idea's id. */
-export interface AddIdeaResult extends ItineraryMutationResult {
+/** `add_idea` answers the place the idea went to, and the new idea's id. */
+export interface AddIdeaResult extends PlaceMutationResult {
   ideaId: string;
 }
 
-/** A `find_place` match. */
+/** A `find_place` match: a name looked up in the world. */
 export interface PlaceMatch {
   name: string;
   label: string;
@@ -23,28 +23,41 @@ export interface PlaceMatch {
   country?: string;
 }
 
-/** The `add_stop` input, less the itinerary (it is in the path). */
+/**
+ * The `add_stop` input, less the itinerary (it is in the path). The server
+ * uses the trip's own place of that name or at that spot when there is one;
+ * `description` only counts for a place that is new to the trip.
+ */
 export interface StopInput {
   placeName: string;
   lat?: number;
   lon?: number;
   country?: string;
   nights: number;
-  reason?: string;
+  description?: string;
   position?: number;
 }
 
-/** The `update_stop` input; leave out what stays the same. */
+/** The `update_stop` input: nights, or another place for the stop; leave out what stays the same. */
 export interface StopPatch {
+  nights?: number;
+  placeId?: string;
   placeName?: string;
   lat?: number;
   lon?: number;
   country?: string;
-  nights?: number;
-  reason?: string;
 }
 
-/** The `add_idea` input. */
+/** The `update_place` input: changes the place in every itinerary that uses it. */
+export interface PlacePatch {
+  name?: string;
+  lat?: number;
+  lon?: number;
+  description?: string;
+  starred?: boolean;
+}
+
+/** The `add_idea` input, less the place. */
 export interface IdeaInput {
   title: string;
   note?: string;

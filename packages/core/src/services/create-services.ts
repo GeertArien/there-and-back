@@ -4,10 +4,11 @@ import type { SearchProvider } from "../search/types.js";
 import { createPrismaStore } from "../repositories/store.js";
 import { ChangeLog } from "./change-log.js";
 import { TripEvents } from "./events.js";
+import { GeocodingService } from "./geocoding.js";
 import { ItineraryService } from "./itinerary-service.js";
 import { ItineraryViews } from "./itinerary-view.js";
-import { PlaceService } from "./places.js";
-import { IdeaService, StopService } from "./stop-service.js";
+import { IdeaService, PlaceService } from "./place-service.js";
+import { StopService } from "./stop-service.js";
 import { TripService } from "./trip-service.js";
 import type { Services } from "./types.js";
 import { VALIDATORS, type ItineraryValidator } from "./validation.js";
@@ -31,16 +32,18 @@ export function createServices(options: CreateServicesOptions): Services {
   const store = createPrismaStore(options.prisma);
   const events = options.events ?? new TripEvents();
   const changes = new ChangeLog(store, events);
-  const places = new PlaceService(options.geocoder);
+  const geocoding = new GeocodingService(options.geocoder);
+  const places = new PlaceService(store, changes, geocoding);
   const views = new ItineraryViews(store.trips, store.itineraries, options.legs, options.validators ?? VALIDATORS);
   const itineraries = new ItineraryService(store, changes, places, views);
   return {
-    trips: new TripService(store, changes, places),
+    trips: new TripService(store, changes, geocoding),
     itineraries,
     stops: new StopService(store, changes, places, itineraries, views),
-    ideas: new IdeaService(changes, views),
-    changes,
     places,
+    ideas: new IdeaService(changes, places),
+    changes,
+    geocoding,
     events,
     search: options.search ?? null,
   };

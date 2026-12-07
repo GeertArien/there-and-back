@@ -35,12 +35,23 @@ async function rows(tripId: string) {
     orderBy: { id: "asc" },
     omit: { updatedAt: true },
   });
-  const ideas = await db.idea.findMany({
-    where: { stop: { itinerary: { tripId } } },
+  const places = await db.place.findMany({
+    where: { tripId },
     orderBy: { id: "asc" },
     omit: { updatedAt: true },
   });
-  return { trip, itineraries, stops, ideas };
+  const ideas = await db.idea.findMany({
+    where: { place: { tripId } },
+    orderBy: { id: "asc" },
+    omit: { updatedAt: true },
+  });
+  // A comment's updatedAt says when its text was last edited: undo puts it back too.
+  const comments = await db.placeComment.findMany({ where: { place: { tripId } }, orderBy: { id: "asc" } });
+  return { trip, itineraries, stops, places, ideas, comments };
+}
+
+async function placeId(tripId: string, name: string): Promise<string> {
+  return (await t.db.prisma.place.findFirstOrThrow({ where: { tripId, name } })).id;
 }
 
 async function setup() {
@@ -50,15 +61,15 @@ async function setup() {
     name: "Slow North",
     theme: "North.",
     stops: [
-      { ...YORK, nights: 2, reason: "Walls", ideas: [{ title: "Minster", bookAhead: true }, { title: "Shambles" }] },
-      { ...EDINBURGH, nights: 3, reason: "Castle", ideas: [{ title: "Castle" }] },
+      { ...YORK, nights: 2, description: "Walls", ideas: [{ title: "Minster", bookAhead: true }, { title: "Shambles" }] },
+      { ...EDINBURGH, nights: 3, description: "Castle", ideas: [{ title: "Castle" }] },
     ],
   });
   const { itinerary: b } = await t.services.itineraries.create(ai, {
     tripId: trip.id,
     name: "Our mix",
     theme: "Mix.",
-    stops: [{ ...BATH, nights: 5, reason: "Baths", ideas: [{ title: "Roman Baths", link: "https://example.com" }] }],
+    stops: [{ ...BATH, nights: 5, description: "Baths", ideas: [{ title: "Roman Baths", link: "https://example.com" }] }],
   });
   return { tripId: trip.id, a, b };
 }
@@ -81,26 +92,27 @@ describe("chosen", () => {
 });
 
 describe("copy", () => {
-  it("gives new ids to the itinerary, stops and ideas, and keeps everything else", async () => {
-    const { a } = await setup();
+  it("gives new ids to the itinerary and stops, at the same places, and keeps everything else", async () => {
+    const { tripId, a } = await setup();
+    const placesBefore = await t.db.prisma.place.count({ where: { tripId } });
     const { itinerary: copy } = await t.services.itineraries.copy(me, a.id, "Mine");
     expect(copy).toMatchObject({ name: "Mine", theme: "North.", copiedFromId: a.id, chosen: false });
     expect(copy.id).not.toBe(a.id);
     const strip = (s: (typeof a.stops)[number]) => ({
+      placeId: s.placeId,
       placeName: s.placeName,
       lat: s.lat,
       lon: s.lon,
       nights: s.nights,
-      reason: s.reason,
+      description: s.description,
       position: s.position,
-      ideas: s.ideas.map(({ title, note, link, bookAhead, position }) => ({ title, note, link, bookAhead, position })),
+      ideas: s.ideas,
     });
+    // Same places, so the same ideas (shared, not copied).
     expect(copy.stops.map(strip)).toEqual(a.stops.map(strip));
-    const oldIds = new Set([...a.stops.map((s) => s.id), ...a.stops.flatMap((s) => s.ideas.map((i) => i.id))]);
-    for (const s of copy.stops) {
-      expect(oldIds.has(s.id)).toBe(false);
-      for (const i of s.ideas) expect(oldIds.has(i.id)).toBe(false);
-    }
+    const oldIds = new Set(a.stops.map((s) => s.id));
+    for (const s of copy.stops) expect(oldIds.has(s.id)).toBe(false);
+    expect(await t.db.prisma.place.count({ where: { tripId } })).toBe(placesBefore);
     // The original is untouched.
     expect((await t.services.itineraries.get(a.id)).stops.map((s) => s.id)).toEqual(a.stops.map((s) => s.id));
   });
@@ -186,16 +198,29 @@ describe("undo restores the exact earlier rows", () => {
 
   it("every other kind of mutation", async () => {
     const { tripId, a, b } = await setup();
+    const bath = b.stops[0]!.placeId;
+    const { commentId } = await t.services.places.addComment(me, bath, "Lovely in the rain.");
+    const { place: dover } = await t.services.places.create(ai, { tripId, name: "Dover", lat: 51.12598, lon: 1.31257 });
     const steps: Array<() => Promise<unknown>> = [
       () => t.services.itineraries.update(me, a.id, { name: "Renamed", theme: "New theme" }),
       () => t.services.itineraries.copy(me, b.id),
       () => t.services.itineraries.choose(me, b.id),
       () => t.services.stops.add(me, { itineraryId: a.id, ...BATH, nights: 1, position: 1 }),
+      () => t.services.stops.add(me, { itineraryId: a.id, placeName: "London", nights: 1, description: "New." }),
       () => t.services.stops.update(me, a.stops[0]!.id, { nights: 4, placeName: "Bath" }),
+      () => t.services.stops.update(me, a.stops[0]!.id, { placeName: "Inverness" }),
       () => t.services.stops.move(me, a.stops[0]!.id, { position: 1 }),
       () => t.services.ideas.add(me, { stopId: a.stops[0]!.id, title: "Walk" }),
+      () => t.services.ideas.add(me, { placeId: bath, title: "Thermae Spa", bookAhead: true }),
       () => t.services.ideas.update(me, a.stops[0]!.ideas[0]!.id, { bookAhead: false, link: "https://example.org" }),
       () => t.services.ideas.remove(me, a.stops[0]!.ideas[0]!.id),
+      () => t.services.places.update(me, bath, { starred: true }),
+      () => t.services.places.update(me, bath, { name: "Bath Spa", description: "Hot springs.", lat: 51.38, lon: -2.36 }),
+      () => t.services.places.create(me, { tripId, name: "Ghent", description: "Home." }),
+      () => t.services.places.delete(me, dover.id),
+      () => t.services.places.addComment(ai, bath, "Book the spa early."),
+      () => t.services.places.updateComment(me, commentId, "Lovely, even in the rain."),
+      () => t.services.places.removeComment(me, commentId),
     ];
     for (const step of steps) {
       const before = await rows(tripId);
@@ -260,6 +285,122 @@ describe("undo walks back and refuses conflicts", () => {
     const move = await t.services.stops.move(me, a.stops[0]!.id, { toItineraryId: b.id, position: 0 });
     await t.services.itineraries.update(me, b.id, { theme: "changed" });
     await expect(t.services.changes.undo(tripId, me, move.changeId)).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("by changeId: a change to a place conflicts with a later change to the same place, not with others", async () => {
+    const { tripId, a, b } = await setup();
+    const bath = b.stops[0]!.placeId;
+    const star = await t.services.places.update(me, bath, { starred: true });
+    await t.services.itineraries.update(me, a.id, { name: "Elsewhere" });
+    await t.services.places.addComment(ai, bath, "Spa first.");
+    await expect(t.services.changes.undo(tripId, me, star.changeId)).rejects.toMatchObject({ code: "conflict" });
+
+    const york = a.stops[0]!.placeId;
+    const described = await t.services.places.update(me, york, { description: "The Minster." });
+    // A later change to another place does not stand in the way.
+    await t.services.places.addComment(me, bath, "And the crescent.");
+    await t.services.changes.undo(tripId, me, described.changeId);
+    expect((await t.services.places.get(york)).description).toBe("Walls");
+  });
+
+  it("by changeId: a place made by one change and used by a later one cannot be taken away", async () => {
+    const { tripId, a, b } = await setup();
+    const added = await t.services.stops.add(me, { itineraryId: a.id, placeName: "London", nights: 1 });
+    const london = added.itinerary.stops.at(-1)!.placeId;
+    // Another itinerary now uses the place the first change created.
+    await t.services.stops.add(me, { itineraryId: b.id, placeId: london, nights: 1 });
+    await expect(t.services.changes.undo(tripId, me, added.changeId)).rejects.toMatchObject({ code: "conflict" });
+    // Walking back from the newest works, and takes the place away at the end.
+    await t.services.changes.undo(tripId, me);
+    await t.services.changes.undo(tripId, me);
+    expect(await t.db.prisma.place.findUnique({ where: { id: london } })).toBeNull();
+  });
+
+  it("by changeId: deleting an itinerary cannot be undone once its now unused place was deleted", async () => {
+    const { tripId, b } = await setup();
+    const bath = b.stops[0]!.placeId;
+    const deleted = await t.services.itineraries.delete(me, b.id);
+    await t.services.places.delete(me, bath);
+    await expect(t.services.changes.undo(tripId, me, deleted.changeId)).rejects.toMatchObject({ code: "conflict" });
+    // Newest first: the place comes back, then the itinerary with its stop at it.
+    await t.services.changes.undo(tripId, me);
+    await t.services.changes.undo(tripId, me);
+    expect((await t.services.itineraries.get(b.id)).stops.map((s) => s.placeId)).toEqual([bath]);
+  });
+});
+
+describe("places", () => {
+  it("one place per spot: the same place in two itineraries is one row with one set of ideas", async () => {
+    const { tripId, a } = await setup();
+    const { itinerary: c, notices } = await t.services.itineraries.create(me, {
+      tripId,
+      name: "Again",
+      theme: "",
+      stops: [{ placeName: "York", nights: 1, description: "Something else.", ideas: [{ title: "Minster", bookAhead: true }, { title: "Walls" }] }],
+    });
+    expect(c.stops[0]!.placeId).toBe(a.stops[0]!.placeId);
+    expect(c.stops[0]!.description).toBe("Walls");
+    expect(notices).toEqual([expect.stringMatching(/York was already a place of this trip, so its description was kept/)]);
+    // "Minster" was there already; "Walls" is new, and shows in both itineraries.
+    expect(c.stops[0]!.ideas.map((i) => i.title)).toEqual(["Minster", "Shambles", "Walls"]);
+    expect((await t.services.itineraries.get(a.id)).stops[0]!.ideas.map((i) => i.title)).toEqual(["Minster", "Shambles", "Walls"]);
+    expect(await t.db.prisma.place.count({ where: { tripId, name: "York" } })).toBe(1);
+  });
+
+  it("a place in use cannot be deleted; the conflict names the itineraries", async () => {
+    const { tripId, a } = await setup();
+    const york = a.stops[0]!.placeId;
+    await t.services.itineraries.copy(me, a.id, "Copy");
+    await expect(t.services.places.delete(me, york)).rejects.toMatchObject({
+      code: "conflict",
+      message: expect.stringMatching(/^York is still used in "Slow North" and "Copy"; remove it/),
+    });
+    expect(await placeId(tripId, "York")).toBe(york);
+  });
+
+  it("removing every stop at a place keeps the place, with its ideas and comments", async () => {
+    const { tripId, b } = await setup();
+    const bath = b.stops[0]!.placeId;
+    await t.services.places.addComment(me, bath, "Go back one day.");
+    await t.services.stops.remove(me, b.stops[0]!.id);
+    const place = await t.services.places.get(bath);
+    expect(place).toMatchObject({ name: "Bath", usedIn: [], ideasCount: 1, commentsCount: 1 });
+    expect(place.comments[0]).toMatchObject({ author: me, text: "Go back one day." });
+    expect((await t.services.places.list(tripId)).map((p) => p.name)).toContain("Bath");
+  });
+});
+
+describe("changes made before places were introduced", () => {
+  /** A change row as the old code wrote it: snapshots without a version, stops with their own place. */
+  async function oldChange(tripId: string, itineraryId: string) {
+    return t.db.prisma.change.create({
+      data: {
+        tripId,
+        actorKind: "person",
+        actorLabel: "Ann",
+        action: "update_stop",
+        summary: 'Changed Bath to 3 nights in "Our mix"',
+        before: { itineraries: { [itineraryId]: { id: itineraryId, stops: [{ id: "s1", placeName: "Bath", lat: 51.38106, lon: -2.35901, nights: 5, reason: "", ideas: [] }] } } },
+        after: { itineraries: { [itineraryId]: { id: itineraryId, stops: [] } } },
+      },
+    });
+  }
+
+  it("cannot be undone: a clear conflict, and nothing is written", async () => {
+    const { tripId, b } = await setup();
+    const old = await oldChange(tripId, b.id);
+    const before = await rows(tripId);
+    const message = `That change ("Changed Bath to 3 nights in "Our mix"") was made before places were introduced; it can no longer be undone.`;
+    await expect(t.services.changes.undo(tripId, me)).rejects.toMatchObject({ code: "conflict", message });
+    await expect(t.services.changes.undo(tripId, me, old.id)).rejects.toMatchObject({ code: "conflict", details: { changeId: old.id } });
+    expect(await rows(tripId)).toEqual(before);
+    expect((await t.services.changes.list(tripId, 1))[0]).toMatchObject({ id: old.id, undone: false });
+
+    // A newer change is undone as usual; the walk back stops at the old one.
+    await t.services.places.update(me, b.stops[0]!.placeId, { starred: true });
+    await t.services.changes.undo(tripId, me);
+    expect(await rows(tripId)).toEqual(before);
+    await expect(t.services.changes.undo(tripId, me)).rejects.toMatchObject({ code: "conflict" });
   });
 });
 

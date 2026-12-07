@@ -27,7 +27,7 @@ const briefFields = {
     .positive()
     .nullable()
     .optional()
-    .describe("The longest acceptable drive (or ride) between two stops, in hours."),
+    .describe("The longest acceptable drive (or ride) between two stops, in hours. Ferry and shuttle-train time does not count."),
   paceRules: z
     .string()
     .optional()
@@ -65,7 +65,7 @@ export const tripTools = [
     name: "get_trip",
     title: "Get a trip",
     description:
-      "Returns a trip's brief (dates, origin, transport, total nights, max drive per leg, pace rules, interests, constraints) and a compact list of its itineraries: id, name, theme, whether it is chosen, who made it, and the stops with their nights. Start here before working on a trip.",
+      "Returns a trip's brief (dates, origin, transport, total nights, max drive per leg, pace rules, interests, constraints), a compact list of its itineraries (id, name, theme, whether it is chosen, who made it, and the stops with stopId, placeId, placeName and nights) and a compact list of its places (id, name, starred, usedInCount: how many itineraries use it; starred first). Start here before working on a trip; list_places and get_place give a place's description, ideas and comments.",
     input: z.object({ tripId: id("trip") }),
     mutates: false,
     rest: { method: "GET", path: "/trips/:tripId" },

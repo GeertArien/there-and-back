@@ -16,9 +16,9 @@ import { IdeaForm } from "./IdeaForm";
 import { IdeaLink } from "./IdeaLink";
 
 /**
- * A stop's ideas: what to do or see, with a note, a link and whether it must
- * be booked ahead. Added, edited and removed in place; each change's notice
- * offers Undo, so removing asks nothing first.
+ * The ideas of a stop's place: what to do or see, with a note, a link and
+ * whether it must be booked ahead. Added, edited and removed in place; each
+ * change's notice offers Undo, so removing asks nothing first.
  */
 export function IdeaList({ tripId, stop }: { tripId: string; stop: StopView }) {
   // "new", an idea's id, or nothing being edited.
@@ -99,7 +99,7 @@ export function IdeaList({ tripId, stop }: { tripId: string; stop: StopView }) {
           pending={add.isPending}
           error={add.error}
           onCancel={close}
-          onSave={(input) => add.mutate({ tripId, stopId: stop.id, input: input as IdeaInput })}
+          onSave={(input) => add.mutate({ tripId, placeId: stop.placeId, input: input as IdeaInput })}
         />
       ) : (
         <Button variant="outline" className="self-start" onClick={() => open("new")}>

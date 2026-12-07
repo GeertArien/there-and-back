@@ -34,11 +34,11 @@ describe("the real registry over MCP", () => {
   const json = (res: Awaited<ReturnType<Client["callTool"]>>) =>
     JSON.parse((res.content as { text: string }[])[0]!.text) as Record<string, unknown>;
 
-  it("lists all 22 tools with usable input schemas", async () => {
+  it("lists all 30 tools with usable input schemas", async () => {
     const { tools } = await client.listTools();
     // 21 from stage 1, plus web_search (stage 2).
-    expect(tools).toHaveLength(22);
-    expect(tools.map((t) => t.name)).toContain("web_search");
+    expect(tools).toHaveLength(30);
+    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["web_search", "list_places", "add_place_comment"]));
     expect(tools.map((t) => t.name).sort()).toEqual(TOOLS.map((t) => t.name).sort());
     for (const tool of tools) {
       expect(tool.description, tool.name).toBeTruthy();
@@ -66,13 +66,15 @@ describe("the real registry over MCP", () => {
     };
     expect(stops.type).toBe("array");
     expect(stops.items.type).toBe("object");
-    // A stop is a new place or a copy of an existing one: both ways are
-    // optional fields of one plain object (core checks that one is given),
+    // A stop's place is an existing place, a name or another stop's place:
+    // all optional fields of one plain object (core checks that one is given),
     // so nothing in it is required by the schema.
     expect(stops.items.required ?? []).toEqual([]);
     expect(stops.items.properties.placeName).toMatchObject({ type: "string", minLength: 1 });
     expect(stops.items.properties.copyFromStopId).toMatchObject({ type: "string", minLength: 1 });
-    expect(stops.items.properties.reason).toMatchObject({ type: "string" });
+    expect(stops.items.properties.placeId).toMatchObject({ type: "string", minLength: 1 });
+    expect(stops.items.properties.description).toMatchObject({ type: "string" });
+    expect(stops.items.properties).not.toHaveProperty("reason");
     expect(stops.items.properties.nights).toMatchObject({ type: "integer", minimum: 1 });
     expect(stops.items.properties.ideas).toMatchObject({ type: "array" });
     expect(create.annotations).toMatchObject({ readOnlyHint: false });
@@ -95,8 +97,8 @@ describe("the real registry over MCP", () => {
         name: "Two stops",
         theme: "A test.",
         stops: [
-          { placeName: "Bath", country: "GB", nights: 1, reason: "Baths." },
-          { placeName: "York", lat: 53.95996, lon: -1.08729, nights: 2, reason: "Walls.", ideas: [{ title: "Minster" }] },
+          { placeName: "Bath", country: "GB", nights: 1, description: "Baths." },
+          { placeName: "York", lat: 53.95996, lon: -1.08729, nights: 2, description: "Walls.", ideas: [{ title: "Minster" }] },
         ],
       },
     });
@@ -106,7 +108,13 @@ describe("the real registry over MCP", () => {
         id: string;
         createdBy: string;
         stops: { placeName: string; lat: number; ideas: unknown[] }[];
-        summary: { totalNights: number; legs: { distanceKm: number | null }[] };
+        summary: {
+          totalNights: number;
+          legs: { distanceKm: number | null; durationMinutes: number | null; crossings: unknown[] | null; drivingMinutes: number | null }[];
+          totalDrivingMinutes: number | null;
+          totalDurationMinutes: number | null;
+          crossingsCount: number | null;
+        };
         violations: { code: string }[];
       };
     };
@@ -117,6 +125,10 @@ describe("the real registry over MCP", () => {
     expect(itinerary.summary.totalNights).toBe(3);
     expect(itinerary.summary.legs).toHaveLength(3);
     expect(itinerary.summary.legs.every((l) => (l.distanceKm ?? 0) > 0)).toBe(true);
+    // Driving and crossings come apart (all driving here: no crossings, same figures).
+    expect(itinerary.summary.legs.every((l) => Array.isArray(l.crossings) && l.drivingMinutes === l.durationMinutes)).toBe(true);
+    expect(itinerary.summary.crossingsCount).toBe(0);
+    expect(itinerary.summary.totalDrivingMinutes).toBe(itinerary.summary.totalDurationMinutes);
     expect(itinerary.violations.map((v) => v.code)).not.toContain("nights_total_mismatch");
 
     // MCP clients send real booleans; the preprocess helper takes them as is.
@@ -161,12 +173,12 @@ describe("the real registry over MCP", () => {
     expect((res.messages[0]!.content as { text: string }).text).toContain('"""\nCoast and Wales\n"""');
   });
 
-  it("copies a stop by reference through MCP: the SDK accepts copyFromStopId without placeName", async () => {
+  it("uses a stop's place by reference through MCP: the SDK accepts copyFromStopId or placeId without placeName", async () => {
     const trip = json(await client.callTool({ name: "create_trip", arguments: { title: "Copy over MCP" } })) as { trip: { id: string } };
     const source = json(
       await client.callTool({
         name: "create_itinerary",
-        arguments: { tripId: trip.trip.id, name: "Source", theme: "", stops: [{ placeName: "Bath", lat: 51.38106, lon: -2.35901, nights: 2, reason: "Baths." }] },
+        arguments: { tripId: trip.trip.id, name: "Source", theme: "", stops: [{ placeName: "Bath", lat: 51.38106, lon: -2.35901, nights: 2, description: "Baths." }] },
       }),
     ) as { itinerary: { stops: Array<{ id: string }> } };
     const res = await client.callTool({
@@ -174,11 +186,23 @@ describe("the real registry over MCP", () => {
       arguments: { tripId: trip.trip.id, name: "Copy", theme: "", stops: [{ copyFromStopId: source.itinerary.stops[0]!.id, nights: 3 }] },
     });
     expect(res.isError).toBeFalsy();
-    const copy = json(res) as { itinerary: { stops: Array<{ id: string; placeName: string; nights: number; reason: string }> } };
+    const copy = json(res) as { itinerary: { stops: Array<{ id: string; placeId: string; placeName: string; nights: number; description: string }> } };
     expect(copy.itinerary.stops).toEqual([
-      expect.objectContaining({ placeName: "Bath", nights: 3, reason: "Baths." }),
+      expect.objectContaining({ placeName: "Bath", nights: 3, description: "Baths." }),
     ]);
     expect(copy.itinerary.stops[0]!.id).not.toBe(source.itinerary.stops[0]!.id);
+
+    // The same place again, by its id; then starred over MCP.
+    const placeId = copy.itinerary.stops[0]!.placeId;
+    const again = await client.callTool({
+      name: "create_itinerary",
+      arguments: { tripId: trip.trip.id, name: "Again", theme: "", stops: [{ placeId, nights: 1 }] },
+    });
+    expect(again.isError).toBeFalsy();
+    const starred = json(await client.callTool({ name: "update_place", arguments: { placeId, starred: true } })) as {
+      place: { starred: boolean; usedIn: unknown[] };
+    };
+    expect(starred.place).toMatchObject({ starred: true, usedIn: [expect.anything(), expect.anything(), expect.anything()] });
 
     const both = await client.callTool({
       name: "add_stop",

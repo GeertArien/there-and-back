@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { PrismaChangeRepository } from "./change-repository.js";
 import type { Db } from "./db.js";
 import { PrismaItineraryRepository } from "./itinerary-repository.js";
+import { PrismaPlaceRepository } from "./place-repository.js";
 import { PrismaTripRepository } from "./trip-repository.js";
 import type { Repositories, Store } from "./types.js";
 
@@ -9,6 +10,7 @@ function repositories(db: Db): Repositories {
   return {
     trips: new PrismaTripRepository(db),
     itineraries: new PrismaItineraryRepository(db),
+    places: new PrismaPlaceRepository(db),
     changes: new PrismaChangeRepository(db),
   };
 }

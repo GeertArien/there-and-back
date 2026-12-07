@@ -10,6 +10,13 @@ const uk = loadGeoFixture();
 const ANTWERP = { lat: 51.22111, lon: 4.39971 };
 const CANTERBURY = { lat: 51.28003, lon: 1.08025 };
 
+/** Loads a fixture written as JSON, the way GEO_FIXTURE_PATH files are. */
+function loadGeoFixtureFrom(json: unknown) {
+  const path = join(mkdtempSync(join(tmpdir(), "tab-fixture-")), "geo.json");
+  writeFileSync(path, JSON.stringify(json));
+  return loadGeoFixture(path);
+}
+
 describe("the shipped UK fixture", () => {
   it("has the origin, ~30 places and real routes with geometry", () => {
     expect(uk.places.length).toBeGreaterThanOrEqual(26);
@@ -56,6 +63,19 @@ describe("FixtureRouting", () => {
     // Real OSRM figures: Antwerp to Canterbury including the Channel crossing.
     expect(leg!.distanceMeters / 1000).toBeGreaterThan(250);
     expect(leg!.distanceMeters / 1000).toBeLessThan(350);
+    // ... of which the Channel Tunnel is a crossing, not driving.
+    expect(leg!.crossings).toEqual([{ kind: "train", name: "Le Shuttle", distanceMeters: 58_480.5, durationSeconds: 2114.8 }]);
+  });
+
+  it("has ferry legs for tests and demos, and every recorded route knows its crossings", async () => {
+    expect(uk.routes.every((r) => r.result === null || Array.isArray(r.result.crossings))).toBe(true);
+    const [portsmouth] = await new FixtureGeocoder(uk).search("Portsmouth");
+    const [ryde] = await new FixtureGeocoder(uk).search("Ryde, Isle of Wight");
+    const leg = await routing.route(portsmouth!, ryde!, "driving");
+    expect(leg!.crossings).toMatchObject([{ kind: "ferry", name: "Wightlink: Fishbourne - Portsmouth" }]);
+    const [oban] = await new FixtureGeocoder(uk).search("Oban");
+    const [craignure] = await new FixtureGeocoder(uk).search("Craignure");
+    expect((await routing.route(oban!, craignure!, "driving"))!.crossings).toHaveLength(2);
   });
 
   it("estimates unrecorded pairs: great circle × 1.3 at 75 km/h, straight line", async () => {
@@ -66,6 +86,16 @@ describe("FixtureRouting", () => {
     expect(leg!.distanceMeters).toBe(expectedMeters);
     expect(leg!.durationSeconds).toBe(Math.round(expectedMeters / (75_000 / 3600)));
     expect(decodePolyline(leg!.geometry!)).toEqual([from, to]);
+    // A straight line may cross the sea: whether it has crossings is unknown.
+    expect(leg!.crossings).toBeNull();
+  });
+
+  it("reads a fixture recorded before crossings as 'crossings unknown'", async () => {
+    const old = loadGeoFixtureFrom({
+      places: [],
+      routes: [{ profile: "driving", from: ANTWERP, to: CANTERBURY, result: { distanceMeters: 1, durationSeconds: 1, geometry: null } }],
+    });
+    expect((await new FixtureRouting(old).route(ANTWERP, CANTERBURY, "driving"))!.crossings).toBeNull();
   });
 
   it("is deterministic, also across instances", async () => {

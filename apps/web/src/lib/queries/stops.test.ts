@@ -16,7 +16,7 @@ import {
   removeStopMutation,
   stopNightsMutation,
   updateIdeaMutation,
-  updateStopMutation,
+  updatePlaceMutation,
 } from "./stops";
 import { observe, run, settled } from "./test-client";
 
@@ -37,7 +37,7 @@ function server(overrides: (req: SentRequest) => Response | null = () => null) {
     const path = req.url.split("?")[0];
     if (req.method === "GET" && path === "/api/trips/t1/itineraries") return json(200, { itineraries: [{ id: "i1" }] });
     if (req.method === "GET" && path === "/api/itineraries/i1") return json(200, itinerary());
-    if (req.method === "GET" && path === "/api/places") return json(200, { places: [{ name: "York", label: "York, England", lat: 53.9, lon: -1.07 }] });
+    if (req.method === "GET" && path === "/api/geocode") return json(200, { places: [{ name: "York", label: "York, England", lat: 53.9, lon: -1.07 }] });
     if (path === "/api/trips/t1/undo") return json(200, { undone: { summary: "Moved Bath" }, itineraries: [] });
     return json(200, { changeId: "c5", ideaId: "d1", itinerary: itinerary() });
   });
@@ -61,10 +61,10 @@ describe("stop and idea mutations send what the tools take", () => {
       { method: "PATCH", url: "/api/stops/s1", body: { nights: 4 } },
     ],
     [
-      "edit",
-      updateStopMutation,
-      { tripId: "t1", stopId: "s1", placeName: "Canterbury", patch: { placeName: "Rye", reason: "Cobbles." } },
-      { method: "PATCH", url: "/api/stops/s1", body: { placeName: "Rye", reason: "Cobbles." } },
+      "edit the place",
+      updatePlaceMutation,
+      { tripId: "t1", placeId: "p1", placeName: "Canterbury", patch: { name: "Rye", lat: 50.95, lon: 0.73, description: "Cobbles." } },
+      { method: "PATCH", url: "/api/places/p1", body: { name: "Rye", lat: 50.95, lon: 0.73, description: "Cobbles." } },
     ],
     [
       "add stop",
@@ -76,8 +76,8 @@ describe("stop and idea mutations send what the tools take", () => {
     [
       "add idea",
       addIdeaMutation,
-      { tripId: "t1", stopId: "s2", input: { title: "Roman Baths", link: "https://romanbaths.co.uk", bookAhead: true } },
-      { method: "POST", url: "/api/stops/s2/ideas", body: { title: "Roman Baths", link: "https://romanbaths.co.uk", bookAhead: true } },
+      { tripId: "t1", placeId: "p2", input: { title: "Roman Baths", link: "https://romanbaths.co.uk", bookAhead: true } },
+      { method: "POST", url: "/api/ideas", body: { placeId: "p2", title: "Roman Baths", link: "https://romanbaths.co.uk", bookAhead: true } },
     ],
     [
       "edit idea",
@@ -157,16 +157,16 @@ describe("errors", () => {
     expect(error).toHaveBeenCalledWith("The position must be a whole number from 0 to 2.");
     error.mockClear();
     await run(client, addStopMutation, { tripId: "t1", itineraryId: "i1", itineraryName: "x", input: { placeName: "Atlantis", nights: 1 } });
-    await run(client, addIdeaMutation, { tripId: "t1", stopId: "s1", input: { title: "x", link: "ftp://x" } });
+    await run(client, addIdeaMutation, { tripId: "t1", placeId: "p1", input: { title: "x", link: "ftp://x" } });
     expect(error).not.toHaveBeenCalled();
   });
 });
 
 describe("find_place", () => {
-  it("asks GET /api/places with the query and country", async () => {
+  it("asks GET /api/geocode with the query and country", async () => {
     const { sent } = server();
     const places = await client.fetchQuery(placesQuery(" York ", "gb"));
     expect(places[0]!.label).toBe("York, England");
-    expect(sent[0]!.url).toBe("/api/places?query=York&country=gb&limit=5");
+    expect(sent[0]!.url).toBe("/api/geocode?query=York&country=gb&limit=5");
   });
 });

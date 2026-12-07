@@ -1,6 +1,6 @@
 {
-  "description": "Recorded geocoding (Nominatim) and driving routes (OSRM demo server) for the origin Antwerp and UK road-trip places. Written by scripts/record-geo-fixtures.ts; do not edit by hand.",
-  "recordedAt": "2026-12-02T16:30:41.071Z",
+  "description": "Recorded geocoding (Nominatim) and driving routes with their crossings (OSRM demo server, steps) for the origin Antwerp, UK road-trip places and a few ferry ports. Written by scripts/record-geo-fixtures.ts; do not edit by hand.",
+  "recordedAt": "2026-12-07T15:28:06.544Z",
   "sources": {
     "geocoding": "https://nominatim.openstreetmap.org",
     "routing": "https://router.project-osrm.org"
@@ -528,6 +528,65 @@
           "country": "GB"
         }
       ]
+    },
+    {
+      "query": "Oban",
+      "country": "GB",
+      "results": [
+        {
+          "name": "Oban",
+          "label": "Oban, Argyll and Bute, Scotland, PA34 4AT, United Kingdom",
+          "lat": 56.41202,
+          "lon": -5.47237,
+          "country": "GB"
+        },
+        {
+          "name": "Oban",
+          "label": "Oban, Shore Street, Town Centre, Oban, Argyll and Bute, Scotland, PA34 4LW, United Kingdom",
+          "lat": 56.41221,
+          "lon": -5.47458,
+          "country": "GB"
+        }
+      ]
+    },
+    {
+      "query": "Craignure",
+      "country": "GB",
+      "results": [
+        {
+          "name": "Craignure",
+          "label": "Craignure, Argyll and Bute, Scotland, United Kingdom",
+          "lat": 56.46841,
+          "lon": -5.70117,
+          "country": "GB"
+        }
+      ]
+    },
+    {
+      "query": "Portsmouth",
+      "country": "GB",
+      "results": [
+        {
+          "name": "Portsmouth",
+          "label": "Portsmouth, England, United Kingdom",
+          "lat": 50.80003,
+          "lon": -1.0906,
+          "country": "GB"
+        }
+      ]
+    },
+    {
+      "query": "Ryde, Isle of Wight",
+      "country": "GB",
+      "results": [
+        {
+          "name": "Ryde",
+          "label": "Ryde, Isle of Wight, England, United Kingdom",
+          "lat": 50.72999,
+          "lon": -1.16037,
+          "country": "GB"
+        }
+      ]
     }
   ],
   "routes": [
@@ -544,7 +603,8 @@
       "result": {
         "distanceMeters": 54842.2,
         "durationSeconds": 3191.1,
-        "geometry": "ws~wHs}qEcVzH`v@rVxTnn@`|Fj]fT|}AbdCt}@npDqAlhA||B`_CtcBze@gDrYtuAhjAzwAyBlj@f_AxvAxxB~kAtMkXflArnArc@pcCfyAxWnPn~@~h@xGbh@ttDhpBc[~mBpkAdr@p`DrgD|cG_]vz@ph@`zBhhAri@|_@vfBgSj\\v]dD"
+        "geometry": "ws~wHs}qEcVzH`v@rVxTnn@`|Fj]fT|}AbdCt}@npDqAlhA||B`_CtcBze@gDrYtuAhjAzwAyBlj@f_AxvAxxB~kAtMkXflArnArc@pcCfyAxWnPn~@~h@xGbh@ttDhpBc[~mBpkAdr@p`DrgD|cG_]vz@ph@`zBhhAri@|_@vfBgSj\\v]dD",
+        "crossings": []
       }
     },
     {
@@ -560,7 +620,8 @@
       "result": {
         "distanceMeters": 55388.9,
         "durationSeconds": 3053.9,
-        "geometry": "sl~uHuanCmj@iiCihAsi@qh@azBp^mv@khDcdGghAiuFqn@yg@_dAegCsjA_{@sX}jCmx@wbAySkiAwfCrf@cPscBqSbn@}z@sh@c`BypAzIkXoXig@{k@aKe`A~h@cq@_vBek@[a_CucBmhA}|BopDpAcdCu}@gT}}Aa|Fk]{kAcfAbV{H"
+        "geometry": "sl~uHuanCmj@iiCihAsi@qh@azBp^mv@khDcdGghAiuFqn@yg@_dAegCsjA_{@sX}jCmx@wbAySkiAwfCrf@cPscBqSbn@}z@sh@c`BypAzIkXoXig@{k@aKe`A~h@cq@_vBek@[a_CucBmhA}|BopDpAcdCu}@gT}}Aa|Fk]{kAcfAbV{H",
+        "crossings": []
       }
     },
     {
@@ -576,7 +637,8 @@
       "result": {
         "distanceMeters": 146746.3,
         "durationSeconds": 6574,
-        "geometry": "ws~wHs}qEcVzHt_@~_@oa@rvB|OlsBus@h~FWrxDeeAjnFdVlqAgb@lgL`s@riEwOluLa}DhyMfjDbrLhZz~D`w@n|A{gAvdEfPpyE}~A|bMvRvgHfo@p_GaRfdDlQj|LeU|iEx~Dn_XbEdlDn]bsCuE|{Df`AjmDvCrvHc\\n}DhlE_s@b`DtmAdtEh@rtFlrAvuByTflBflCjp@lhFviBvh@`vHm}@fnFrUzoAq\\h`JyHngBkvDfuAjNlpAg{@~z@xuBfgD_hDdCea@tv@}R"
+        "geometry": "ws~wHs}qEcVzHt_@~_@oa@rvB|OlsBus@h~FWrxDeeAjnFdVlqAgb@lgL`s@riEwOluLa}DhyMfjDbrLhZz~D`w@n|A{gAvdEfPpyE}~A|bMvRvgHfo@p_GaRfdDlQj|LeU|iEx~Dn_XbEdlDn]bsCuE|{Df`AjmDvCrvHc\\n}DhlE_s@b`DtmAdtEh@rtFlrAvuByTflBflCjp@lhFviBvh@`vHm}@fnFrUzoAq\\h`JyHngBkvDfuAjNlpAg{@~z@xuBfgD_hDdCea@tv@}R",
+        "crossings": []
       }
     },
     {
@@ -592,7 +654,8 @@
       "result": {
         "distanceMeters": 146879.6,
         "durationSeconds": 6620,
-        "geometry": "caeuH`cZ_n@{\\cpAziBsiAvWs_AwR_iBttAcrAgOyfBtuDe`JhHcpA~\\cmFiUcwHd}@qjBoi@mp@giF{jBqjCwyBbTsyFqsAwfEb@{dDmnA_zEfeA~g@obEuBkcIc`AqlD~DicE_]_lC_EulD{~DwaXbU_iEkQk~L~QgeDmq@_sEcQikIp_BwmMePuwEl`AmyDmq@cjBcZw~DonBqgHqoAy`BvrEizNjPyyLas@qhEhb@qgLu[oiAziA_qFr@y~Dho@scG_KgmBx^ouB_]ca@bV{H"
+        "geometry": "caeuH`cZ_n@{\\cpAziBsiAvWs_AwR_iBttAcrAgOyfBtuDe`JhHcpA~\\cmFiUcwHd}@qjBoi@mp@giF{jBqjCwyBbTsyFqsAwfEb@{dDmnA_zEfeA~g@obEuBkcIc`AqlD~DicE_]_lC_EulD{~DwaXbU_iEkQk~L~QgeDmq@_sEcQikIp_BwmMePuwEl`AmyDmq@cjBcZw~DonBqgHqoAy`BvrEizNjPyyLas@qhEhb@qgLu[oiAziA_qFr@y~Dho@scG_KgmBx^ouB_]ca@bV{H",
+        "crossings": []
       }
     },
     {
@@ -608,7 +671,8 @@
       "result": {
         "distanceMeters": 167009.6,
         "durationSeconds": 7415.8,
-        "geometry": "ws~wHs}qEm|@znUeeAjnFfU`bc@ctG`bVxiB|cL_L`sEy}Lj`MaYjwGmjDfqOnJb}NazBvS}dD_yDckFmMymIobCozHjzEqrElyIivDz}M}}CuqCsgFtq@wpPuxI{iCtm@kfHieFwxDkP}pFxcAm}BfnBm|Kt^eoA`zC_jFnzEykI|pDgeEcgCmb@e|A"
+        "geometry": "ws~wHs}qEm|@znUeeAjnFfU`bc@ctG`bVxiB|cL_L`sEy}Lj`MaYjwGmjDfqOnJb}NazBvS}dD_yDckFmMymIobCozHjzEqrElyIivDz}M}}CuqCsgFtq@wpPuxI{iCtm@kfHieFwxDkP}pFxcAm}BfnBm|Kt^eoA`zC_jFnzEykI|pDgeEcgCmb@e|A",
+        "crossings": []
       }
     },
     {
@@ -624,7 +688,8 @@
       "result": {
         "distanceMeters": 165837.4,
         "durationSeconds": 7286.1,
-        "geometry": "kxq}HkcZlb@d|Al_EjxBt}Byb@boHgqE`~EycHd|Ko^r}BmnBxmFycAh|DpPdfHxdFpeC_p@`uP~zItwE_v@`hDrmBn~Dc|L~oEqsInzHuyE~kIbbC|qFlMx_DfyD`yBkYkJiyNliDsjOfY_zGb~Ly_MlKwvEihBwcLhtGkcVjPyyLas@qhEhb@qgLu[oiAziA_qFz}@etU"
+        "geometry": "kxq}HkcZlb@d|Al_EjxBt}Byb@boHgqE`~EycHd|Ko^r}BmnBxmFycAh|DpPdfHxdFpeC_p@`uP~zItwE_v@`hDrmBn~Dc|L~oEqsInzHuyE~kIbbC|qFlMx_DfyD`yBkYkJiyNliDsjOfY_zGb~Ly_MlKwvEihBwcLhtGkcVjPyyLas@qhEhb@qgLu[oiAziA_qFz}@etU",
+        "crossings": []
       }
     },
     {
@@ -640,7 +705,8 @@
       "result": {
         "distanceMeters": 255244.4,
         "durationSeconds": 11041.2,
-        "geometry": "ws~wHs}qEsbCf~\\fU`bc@ctG`bVx|A~wRy}Lj`ModEriXdQtrNmfZmiHuuH`xEmkKfxX{|\\m{L{iCdn@ipHqhFwa^rqFixN{hH_wE}kKomJmpFynDsrHku@knLiqK{dO{iKyib@_`EuzC{eFutf@czH}pJa|CajQ{oEkbHoxH_`\\"
+        "geometry": "ws~wHs}qEsbCf~\\fU`bc@ctG`bVx|A~wRy}Lj`ModEriXdQtrNmfZmiHuuH`xEmkKfxX{|\\m{L{iCdn@ipHqhFwa^rqFixN{hH_wE}kKomJmpFynDsrHku@knLiqK{dO{iKyib@_`EuzC{eFutf@czH}pJa|CajQ{oEkbHoxH_`\\",
+        "crossings": []
       }
     },
     {
@@ -656,7 +722,8 @@
       "result": {
         "distanceMeters": 254313.2,
         "durationSeconds": 10887.3,
-        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQ|zHrrJ`eFzpf@ndEjfDlvMbrf@ziI`aKdx@~{Lz_Hl`LvvFbpBlpExcKdiNb}G`o^ueFfu^xuOtwE_v@pgDtmB~oKwpWnzHuyEfzY|oHyJyxNtcEseXb~Ly_M{{Ao{RhtGkcVa[mvb@vhCef]"
+        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQ|zHrrJ`eFzpf@ndEjfDlvMbrf@ziI`aKdx@~{Lz_Hl`LvvFbpBlpExcKdiNb}G`o^ueFfu^xuOtwE_v@pgDtmB~oKwpWnzHuyEfzY|oHyJyxNtcEseXb~Ly_M{{Ao{RhtGkcVa[mvb@vhCef]",
+        "crossings": []
       }
     },
     {
@@ -672,7 +739,8 @@
       "result": {
         "distanceMeters": 213917.3,
         "durationSeconds": 9309.1,
-        "geometry": "ws~wHs}qEm|@znUeeAjnFfV|zb@a}DhyMr}FnoU{gAvdEfPpyE}~A|bM~bAhhPyUplXx~Dn_X|\\f}N`aArsDdA`kIgcAvrKz`A~~Jo|DpbI}s@nhF}lB||Bnt@f_Ms{Ch{MotBff@wlJ`oIaqCmDegKk|G__Hjr@__C|uEy`F|xRqB~~EwgBzsMzX|}FeyAzcFuUb{F}pDluEwv@hgIweEjwEqqBj}EiaH|oZ{@tbEleDlIzhA``BdMhcC}c@ltAyuC|x@"
+        "geometry": "ws~wHs}qEm|@znUeeAjnFfV|zb@a}DhyMr}FnoU{gAvdEfPpyE}~A|bM~bAhhPyUplXx~Dn_X|\\f}N`aArsDdA`kIgcAvrKz`A~~Jo|DpbI}s@nhF}lB||Bnt@f_Ms{Ch{MotBff@wlJ`oIaqCmDegKk|G__Hjr@__C|uEy`F|xRqB~~EwgBzsMzX|}FeyAzcFuUb{F}pDluEwv@hgIweEjwEqqBj}EiaH|oZ{@tbEleDlIzhA``BdMhcC}c@ltAyuC|x@",
+        "crossings": []
       }
     },
     {
@@ -688,7 +756,8 @@
       "result": {
         "distanceMeters": 214233.4,
         "durationSeconds": 9288.4,
-        "geometry": "{xzzHbstFpwCmbAhSaoEikAa`BeeDoD\\y`EdeHyyZjqBm|E~eEyxEzt@ibIxrDmzExTgxFtyAqhFmYixFngBysMbBy}ErzEytRfbCuzElcHau@lfKt{GrrCrDhkJ_nIntBof@f{CkzMqt@s_MflBu{Bvt@wiFh|DyaI}`Ay|J|cA_yKkA{dI{`A{rD_]_~N{~DwaXvUsnXqcAi_Pp_BwmMePuwEl`AmyDa|DmrQqoAy`BvrEizNjPyyLas@qhEhb@qgLu[oiAziA_qFz}@etU"
+        "geometry": "{xzzHbstFpwCmbAhSaoEikAa`BeeDoD\\y`EdeHyyZjqBm|E~eEyxEzt@ibIxrDmzExTgxFtyAqhFmYixFngBysMbBy}ErzEytRfbCuzElcHau@lfKt{GrrCrDhkJ_nIntBof@f{CkzMqt@s_MflBu{Bvt@wiFh|DyaI}`Ay|J|cA_yKkA{dI{`A{rD_]_~N{~DwaXvUsnXqcAi_Pp_BwmMePuwEl`AmyDa|DmrQqoAy`BvrEizNjPyyLas@qhEhb@qgLu[oiAziA_qFz}@etU",
+        "crossings": []
       }
     },
     {
@@ -704,7 +773,8 @@
       "result": {
         "distanceMeters": 268862,
         "durationSeconds": 12010.2,
-        "geometry": "ws~wHs}qEsbCf~\\fV|zb@a}DhyMr}FnoUqvCfcZdl@zui@x~Gjrm@aaAx~UdeAxkIofJjgVvk@vrN{jCpwKolM~qJ_lD|CegKk|G__Hjr@gkBfqDesFdwSucEfzk@ojPdh^cwLvfl@yTfs^~aBjvM{jDnsZwvK`gDylC~kGg}HtcCusNlwNomDipD"
+        "geometry": "ws~wHs}qEsbCf~\\fV|zb@a}DhyMr}FnoUqvCfcZdl@zui@x~Gjrm@aaAx~UdeAxkIofJjgVvk@vrN{jCpwKolM~qJ_lD|CegKk|G__Hjr@gkBfqDesFdwSucEfzk@ojPdh^cwLvfl@yTfs^~aBjvM{jDnsZwvK`gDylC~kGg}HtcCusNlwNomDipD",
+        "crossings": []
       }
     },
     {
@@ -720,7 +790,8 @@
       "result": {
         "distanceMeters": 269410.1,
         "durationSeconds": 12017.2,
-        "geometry": "w}t|Hv{zInmDhpDtsNmwNf}HucCxlC_lGvvKgnDfjDilZkaBkvMfTms^fxLakl@`jPag^t`Ewnk@p{EwvRhaCwxElcHau@fkK`~GrnDwHfeMonJ|iCeuKgk@{tNlfJ_gVieA_iIpaA{~Uw~Gstm@yl@}ni@xoC{`ZslGgtTvrEizNa[mvb@vhCef]"
+        "geometry": "w}t|Hv{zInmDhpDtsNmwNf}HucCxlC_lGvvKgnDfjDilZkaBkvMfTms^fxLakl@`jPag^t`Ewnk@p{EwvRhaCwxElcHau@fkK`~GrnDwHfeMonJ|iCeuKgk@{tNlfJ_gVieA_iIpaA{~Uw~Gstm@yl@}ni@xoC{`ZslGgtTvrEizNa[mvb@vhCef]",
+        "crossings": []
       }
     },
     {
@@ -736,7 +807,8 @@
       "result": {
         "distanceMeters": 79831.6,
         "durationSeconds": 4781.4,
-        "geometry": "sl~uHuanCxHrZtrBrTlg@leBh\\bIhx@feNgv@`jAhDv`EnS~WccAh~@gLzdB~J|uBhSjMkh@js@dwApiCpHdpA~fA`iApN`bDbnDd{FfK`eAdoH`lJiK`iDj\\dmDk~@peGbHpg@ll@tAsXhkKmw@dfEm{@j}@cy@nbDcB`yHmdAhoD{Q|}EbFfpIdx@fyGl|EplE"
+        "geometry": "sl~uHuanCxHrZtrBrTlg@leBh\\bIhx@feNgv@`jAhDv`EnS~WccAh~@gLzdB~J|uBhSjMkh@js@dwApiCpHdpA~fA`iApN`bDbnDd{FfK`eAdoH`lJiK`iDj\\dmDk~@peGbHpg@ll@tAsXhkKmw@dfEm{@j}@cy@nbDcB`yHmdAhoD{Q|}EbFfpIdx@fyGl|EplE",
+        "crossings": []
       }
     },
     {
@@ -750,9 +822,10 @@
         "lon": 0.73277
       },
       "result": {
-        "distanceMeters": 79241.6,
-        "durationSeconds": 4706.2,
-        "geometry": "caeuH`cZa|EwiEoy@yzG}EioFfQszHxeAytDbBayHby@obDl{@k}@zw@wiEbW_fKqr@T{Aoj@h_AwgGk\\emDtHyrDkcDguEkiA{f@y}@edBgKaeAcnDe{FqNabD}fA{hAsHkpAewAqiCjh@ks@iSkM_K}uBfL{dBbcAi~@ccAegBuw@dIks@q~Cpe@gpJy}AgnIhIdO"
+        "distanceMeters": 79241.5,
+        "durationSeconds": 4706.3,
+        "geometry": "caeuH`cZa|EwiEoy@yzG}EioFfQszHxeAytDbBayHby@obDl{@k}@zw@wiEbW_fKqr@T{Aoj@h_AwgGk\\emDtHyrDkcDguEkiA{f@y}@edBgKaeAcnDe{FqNabD}fA{hAsHkpAewAqiCjh@ks@iSkM_K}uBfL{dBbcAi~@ccAegBuw@dIks@q~Cpe@gpJy}AgnIhIdO",
+        "crossings": []
       }
     },
     {
@@ -768,7 +841,8 @@
       "result": {
         "distanceMeters": 180224.6,
         "durationSeconds": 8553.8,
-        "geometry": "sl~uHuanCeeKp_@ox@hzE}bFCyyEphJ{yDgvAwtHz_DyaMs{CynFnsL_oAbvKggHny@snIvgIqeEflXbFl`OctYszH}|Hn{E{iKhxXidp@uaSylWvrEezHpuJykI|pDuhFidF"
+        "geometry": "sl~uHuanCeeKp_@ox@hzE}bFCyyEphJ{yDgvAwtHz_DyaMs{CynFnsL_oAbvKggHny@snIvgIqeEflXbFl`OctYszH}|Hn{E{iKhxXidp@uaSylWvrEezHpuJykI|pDuhFidF",
+        "crossings": []
       }
     },
     {
@@ -784,7 +858,8 @@
       "result": {
         "distanceMeters": 179033.6,
         "durationSeconds": 8437.8,
-        "geometry": "kxq}HkcZzbFpuEt}Byb@dnOavNriWwrEb`d@jaPtwE_v@`hDrmBnoKupWnzHuyEvvYtrHiGq{NhfEelXngKutJfvEuRbwIcaYxaMr{CvtH{_DzyDfvAxyEqhJ|bFBnx@izEdeKq_@"
+        "geometry": "kxq}HkcZzbFpuEt}Byb@dnOavNriWwrEb`d@jaPtwE_v@`hDrmBnoKupWnzHuyEvvYtrHiGq{NhfEelXngKutJfvEuRbwIcaYxaMr{CvtH{_DzyDfvAxyEqhJ|bFBnx@izEdeKq_@",
+        "crossings": []
       }
     },
     {
@@ -798,9 +873,10 @@
         "lon": -1.25785
       },
       "result": {
-        "distanceMeters": 210977.9,
+        "distanceMeters": 210979.2,
         "durationSeconds": 9558.8,
-        "geometry": "sl~uHuanClpAz~K{qCb{YqrKlcCvI~kFosBrgCceBlHqdEn{HmuByf@wlA|zFukAlz@ox@zwGcyDxn@muAv`KuvGzfCmbAzeAeb@r}Co_GnjFfiB~kNhZbmNt`AnsDf@hiI{bApnKvdAhyIglAn{EswBjvCgj@rsE}tBjqChw@`uLcaCzoLw|NvaLaqCmDyeKi|Gk`Hhr@gkBfqDesFdwS}CleFwgBzsMzX|}FeyAzcFuUb{F}pDluEwv@hgIweEjwEqqBj}EiaH|oZ{@tbEleDlIzhA``BdMhcC}c@ltAyuC|x@"
+        "geometry": "sl~uHuanClpAz~K{qCb{YqrKlcCvI~kFosBrgCceBlHqdEn{HmuByf@wlA|zFukAlz@ox@zwGcyDxn@muAv`KuvGzfCmbAzeAeb@r}Co_GnjFfiB~kNhZbmNt`AnsDf@hiI{bApnKvdAhyIglAn{EswBjvCgj@rsE}tBjqChw@`uLcaCzoLw|NvaLaqCmDyeKi|Gk`Hhr@gkBfqDesFdwS}CleFwgBzsMzX|}FeyAzcFuUb{F}pDluEwv@hgIweEjwEqqBj}EiaH|oZ{@tbEleDlIzhA``BdMhcC}c@ltAyuC|x@",
+        "crossings": []
       }
     },
     {
@@ -814,9 +890,10 @@
         "lon": 0.73277
       },
       "result": {
-        "distanceMeters": 212740.7,
+        "distanceMeters": 212742,
         "durationSeconds": 9635.7,
-        "geometry": "{xzzHbstFpwCmbAhSaoEikAa`BeeDoD\\y`EdeHyyZjqBm|E~eEyxEzt@ibIxrDmzExTgxFtyAqhFmYixFngBysMbBy}Ep{EwvRhaCwxElcHau@lfKt{GrrCrD|zNm`LjaCgrLqw@{rL`uBiqCdj@isEnvBgtChmA_~E}dAcvI|cA_yKkA{dI{`A{rD_]_~NwdCiuNnv@hHhdFmtEhe@abDjiA{jAroGm`C|sA{}JpzDsq@fs@oiGhqA{gAxiAwzFvzBfb@x`EqwH``BuC|yB}kCwI_lFprKmcCzqCc{YmpA{~K"
+        "geometry": "{xzzHbstFpwCmbAhSaoEikAa`BeeDoD\\y`EdeHyyZjqBm|E~eEyxEzt@ibIxrDmzExTgxFtyAqhFmYixFngBysMbBy}Ep{EwvRhaCwxElcHau@lfKt{GrrCrD|zNm`LjaCgrLqw@{rL`uBiqCdj@isEnvBgtChmA_~E}dAcvI|cA_yKkA{dI{`A{rD_]_~NwdCiuNnv@hHhdFmtEhe@abDjiA{jAroGm`C|sA{}JpzDsq@fs@oiGhqA{gAxiAwzFvzBfb@x`EqwH``BuC|yB}kCwI_lFprKmcCzqCc{YmpA{~K",
+        "crossings": []
       }
     },
     {
@@ -832,7 +909,8 @@
       "result": {
         "distanceMeters": 268459.3,
         "durationSeconds": 12179.2,
-        "geometry": "sl~uHuanCeeKp_@ox@hzE}bFCyyEphJ{yDgvAwtHz_DyaMs{CynFnsL_oAbvKggHny@snIvgIqeEflXbFl`OctYszH}|Hn{E{iKhxXm~\\o{L{iCdn@ipHqhFwa^rqFixN{hHmtEaiKw`GawBwrGutKs~@edMmsKgiO{iKyib@_`EuzC{eFutf@czH}pJa|CajQ{oEkbHoxH_`\\"
+        "geometry": "sl~uHuanCeeKp_@ox@hzE}bFCyyEphJ{yDgvAwtHz_DyaMs{CynFnsL_oAbvKggHny@snIvgIqeEflXbFl`OctYszH}|Hn{E{iKhxXm~\\o{L{iCdn@ipHqhFwa^rqFixN{hHmtEaiKw`GawBwrGutKs~@edMmsKgiO{iKyib@_`EuzC{eFutf@czH}pJa|CajQ{oEkbHoxH_`\\",
+        "crossings": []
       }
     },
     {
@@ -848,7 +926,8 @@
       "result": {
         "distanceMeters": 267509.3,
         "durationSeconds": 12039,
-        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQ|zHrrJ`eFzpf@ndEjfDlvMbrf@ziI`aKdx@~{Lz_Hl`LvvFbpBlpExcKtaNt{Gpv^gdFfu^xuOtwE_v@`hDrmBnoKupWnzHuyEvvYtrHiGq{NhfEelXngKutJfvEuRbwIcaYxaMr{CvtH{_DzyDfvAxyEqhJ|bFBnx@izEdeKq_@"
+        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQ|zHrrJ`eFzpf@ndEjfDlvMbrf@ziI`aKdx@~{Lz_Hl`LvvFbpBlpExcKtaNt{Gpv^gdFfu^xuOtwE_v@`hDrmBnoKupWnzHuyEvvYtrHiGq{NhfEelXngKutJfvEuRbwIcaYxaMr{CvtH{_DzyDfvAxyEqhJ|bFBnx@izEdeKq_@",
+        "crossings": []
       }
     },
     {
@@ -862,9 +941,10 @@
         "lon": -1.78139
       },
       "result": {
-        "distanceMeters": 265922.7,
+        "distanceMeters": 265923.9,
         "durationSeconds": 12259.9,
-        "geometry": "sl~uHuanClpAz~K{qCb{YqrKlcCvI~kFe_LpmMmuByf@}rEfoQcyDxn@muAv`KuvGzfCcfJ~oMffErnc@saAzxUvdAhyIafJzyUhw@`uLycCbvLuaO`}Kw`Os`HqaHth@ssGz{Oy}Gvnu@ojPdh^cwLvfl@yTfs^~aBjvM{jDnsZwvK`gDylC~kGg}HtcCusNlwNomDipD"
+        "geometry": "sl~uHuanClpAz~K{qCb{YqrKlcCvI~kFe_LpmMmuByf@}rEfoQcyDxn@muAv`KuvGzfCcfJ~oMffErnc@saAzxUvdAhyIafJzyUhw@`uLycCbvLuaO`}Kw`Os`HqaHth@ssGz{Oy}Gvnu@ojPdh^cwLvfl@yTfs^~aBjvM{jDnsZwvK`gDylC~kGg}HtcCusNlwNomDipD",
+        "crossings": []
       }
     },
     {
@@ -878,9 +958,10 @@
         "lon": 0.73277
       },
       "result": {
-        "distanceMeters": 267917.4,
+        "distanceMeters": 267918.7,
         "durationSeconds": 12364.5,
-        "geometry": "w}t|Hv{zInmDhpDtsNmwNf}HucCxlC_lGvvKgnDfjDilZkaBkvMfTms^fxLakl@rkPal^x{Ggiu@tsGuzO~`Hsh@pcOt_HzzNcsKrgC{}Liw@uuL`fJ{yU}dAcvIpaA{~UsdFehd@x{GckEtoB}mFroGm`C|sA{}JpzDsq@jpEcnQvzBfb@x|KeiMwI_lFprKmcCzqCc{YmpA{~K"
+        "geometry": "w}t|Hv{zInmDhpDtsNmwNf}HucCxlC_lGvvKgnDfjDilZkaBkvMfTms^fxLakl@rkPal^x{Ggiu@tsGuzO~`Hsh@pcOt_HzzNcsKrgC{}Liw@uuL`fJ{yU}dAcvIpaA{~UsdFehd@x{GckEtoB}mFroGm`C|sA{}JpzDsq@jpEcnQvzBfb@x|KeiMwI_lFprKmcCzqCc{YmpA{~K",
+        "crossings": []
       }
     },
     {
@@ -896,7 +977,8 @@
       "result": {
         "distanceMeters": 177118.1,
         "durationSeconds": 8038.7,
-        "geometry": "caeuH`cZ_n@{\\cpAziBkgIliAyfBtuDqw]dnAkhBaf@sw@_xFwlB}aCguPsz@{dDmnAanEdrA_f@rzEr`AprJo|DpbI}s@nhF}lB||Bnt@f_M{qC`oMg~Bnr@wlJ`oIaqCmDegKk|G__Hjr@__C|uEy`F|xRqB~~EwgBzsMzX|}FeyAzcFuUb{F}pDluEwv@hgIweEjwEqqBj}EiaH|oZ{@tbEleDlIzhA``BdMhcC}c@ltAyuC|x@"
+        "geometry": "caeuH`cZ_n@{\\cpAziBkgIliAyfBtuDqw]dnAkhBaf@sw@_xFwlB}aCguPsz@{dDmnAanEdrA_f@rzEr`AprJo|DpbI}s@nhF}lB||Bnt@f_M{qC`oMg~Bnr@wlJ`oIaqCmDegKk|G__Hjr@__C|uEy`F|xRqB~~EwgBzsMzX|}FeyAzcFuUb{F}pDluEwv@hgIweEjwEqqBj}EiaH|oZ{@tbEleDlIzhA``BdMhcC}c@ltAyuC|x@",
+        "crossings": []
       }
     },
     {
@@ -912,7 +994,8 @@
       "result": {
         "distanceMeters": 178098.6,
         "durationSeconds": 8004.1,
-        "geometry": "{xzzHbstFpwCmbAhSaoEikAa`BeeDoD\\y`EdeHyyZjqBm|E~eEyxEzt@ibIxrDmzExTgxFtyAqhFmYixFngBysMbBy}ErzEytRfbCuzElcHau@lfKt{GrrCrDhkJ_nIb~Bor@rqCknMqt@s_MflBu{Bvt@wiFh|DyaIq`A_pJxd@aoFdpE{aAb`DtmAp`Q|}@flBflCjp@lhFviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E"
+        "geometry": "{xzzHbstFpwCmbAhSaoEikAa`BeeDoD\\y`EdeHyyZjqBm|E~eEyxEzt@ibIxrDmzExTgxFtyAqhFmYixFngBysMbBy}ErzEytRfbCuzElcHau@lfKt{GrrCrDhkJ_nIb~Bor@rqCknMqt@s_MflBu{Bvt@wiFh|DyaIq`A_pJxd@aoFdpE{aAb`DtmAp`Q|}@flBflCjp@lhFviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E",
+        "crossings": []
       }
     },
     {
@@ -928,7 +1011,8 @@
       "result": {
         "distanceMeters": 191306.6,
         "durationSeconds": 8630.8,
-        "geometry": "caeuH`cZogMlvCyfBtuDqw]dnAkhBaf@keD}zJc{UajCotEtmAp_@_iOcpEcnc@ypBmoBw|HbQqpKovNicYegIifJdbFmiKdxXwdp@qaSylWvrEezHpuJykI|pDuhFidF"
+        "geometry": "caeuH`cZogMlvCyfBtuDqw]dnAkhBaf@keD}zJc{UajCotEtmAp_@_iOcpEcnc@ypBmoBw|HbQqpKovNicYegIifJdbFmiKdxXwdp@qaSylWvrEezHpuJykI|pDuhFidF",
+        "crossings": []
       }
     },
     {
@@ -944,7 +1028,8 @@
       "result": {
         "distanceMeters": 190830.2,
         "durationSeconds": 8498.2,
-        "geometry": "kxq}HkcZzbFpuEt}Byb@dnOavNriWwrEb`d@jaPfaKpv@ppKwrWpgJ}~Eh`Y|fIdrKbwNneL~~@jxE~jd@qR|vNji\\ppAr}CtuJviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E"
+        "geometry": "kxq}HkcZzbFpuEt}Byb@dnOavNriWwrEb`d@jaPfaKpv@ppKwrWpgJ}~Eh`Y|fIdrKbwNneL~~@jxE~jd@qR|vNji\\ppAr}CtuJviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E",
+        "crossings": []
       }
     },
     {
@@ -960,7 +1045,8 @@
       "result": {
         "distanceMeters": 205896.1,
         "durationSeconds": 10812.1,
-        "geometry": "caeuH`cZ}bFtcFr]tkFe]bpBxoAf_CnlAlfX_r@taCqJd`Ym{AdpHfZpkEw`A`e@dq@jlDxI~xMriAhlDlzAhShFfxBkwB|aF_pAzeMrgA~cPmNd`D||AxfIq\\npEy_Bx_DouCxr^}bBtbFcaF``Agy@rpFiy@bfAjDloCmhAnpFd{AhcHv@p}Hoy@rh@m|C`aRqtAfbAibElnKyyDd~D_|@`zHgmAfV|[bfAwcAbuI}pHbuFchB`nWq{Ex`Nob@xsO{s@bkD_zBwiA_uAheEg~Hr_LyrItxBqpEuIqcA`cG"
+        "geometry": "caeuH`cZ}bFtcFr]tkFe]bpBxoAf_CnlAlfX_r@taCqJd`Ym{AdpHfZpkEw`A`e@dq@jlDxI~xMriAhlDlzAhShFfxBkwB|aF_pAzeMrgA~cPmNd`D||AxfIq\\npEy_Bx_DouCxr^}bBtbFcaF``Agy@rpFiy@bfAjDloCmhAnpFd{AhcHv@p}Hoy@rh@m|C`aRqtAfbAibElnKyyDd~D_|@`zHgmAfV|[bfAwcAbuI}pHbuFchB`nWq{Ex`Nob@xsO{s@bkD_zBwiA_uAheEg~Hr_LyrItxBqpEuIqcA`cG",
+        "crossings": []
       }
     },
     {
@@ -976,7 +1062,8 @@
       "result": {
         "distanceMeters": 205967.3,
         "durationSeconds": 10680.7,
-        "geometry": "enrxHv{kMpcAacGppEtIxrIuxBraIydLtqA{dE|yBnnAps@yhDvc@_zOrzE}|MxgBylW|jA_hBis@w`DnlD}jBfkDuoE{JaxBf`AtP`cAwcIhtDsqDhbEmnKlsAs_Av~CeoRzo@ue@pDkvHa{A_jHdiA_lFuEakC|y@ghApy@mpF`bF_aA``B}zEbwCsx^v~Ae|Cx]ytEc}AsfIhNccDegAo`P`pAsfM``Akw@hv@mkDsDwqBg~AcQgrAslGcKqxWr|A{~HhJswX|o@kgCskA_`X{nAyxBv\\uxBoe@obFnkFokF"
+        "geometry": "enrxHv{kMpcAacGppEtIxrIuxBraIydLtqA{dE|yBnnAps@yhDvc@_zOrzE}|MxgBylW|jA_hBis@w`DnlD}jBfkDuoE{JaxBf`AtP`cAwcIhtDsqDhbEmnKlsAs_Av~CeoRzo@ue@pDkvHa{A_jHdiA_lFuEakC|y@ghApy@mpF`bF_aA``B}zEbwCsx^v~Ae|Cx]ytEc}AsfIhNccDegAo`P`pAsfM``Akw@hv@mkDsDwqBg~AcQgrAslGcKqxWr|A{~HhJswX|o@kgCskA_`X{nAyxBv\\uxBoe@obFnkFokF",
+        "crossings": []
       }
     },
     {
@@ -992,7 +1079,8 @@
       "result": {
         "distanceMeters": 232062.9,
         "durationSeconds": 10739.8,
-        "geometry": "caeuH`cZogMlvCyfBtuDqw]dnAkhBaf@keD}zJc{UajCanEdrArYdnQk_J~iTnt@f_M{qC`oMssNbdKw`Os`HqaHth@ssGz{Oy}Gvnu@ojPdh^cwLvfl@yTfs^~aBjvM{jDnsZwvK`gDylC~kGg}HtcCusNlwNomDipD"
+        "geometry": "caeuH`cZogMlvCyfBtuDqw]dnAkhBaf@keD}zJc{UajCanEdrArYdnQk_J~iTnt@f_M{qC`oMssNbdKw`Os`HqaHth@ssGz{Oy}Gvnu@ojPdh^cwLvfl@yTfs^~aBjvM{jDnsZwvK`gDylC~kGg}HtcCusNlwNomDipD",
+        "crossings": []
       }
     },
     {
@@ -1008,7 +1096,8 @@
       "result": {
         "distanceMeters": 233275.3,
         "durationSeconds": 10732.9,
-        "geometry": "w}t|Hv{zInmDhpDtsNmwNf}HucCxlC_lG`vKulD|jD{mZkaBkvMfTms^fxLakl@rkPal^x{Ggiu@tsGuzO~`Hsh@z~Nf`HpuNecKrqCknMqt@s_Mh_JgiTq[a_Rts\\vhAr}CtuJviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E"
+        "geometry": "w}t|Hv{zInmDhpDtsNmwNf}HucCxlC_lG`vKulD|jD{mZkaBkvMfTms^fxLakl@rkPal^x{Ggiu@tsGuzO~`Hsh@z~Nf`HpuNecKrqCknMqt@s_Mh_JgiTq[a_Rts\\vhAr}CtuJviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E",
+        "crossings": []
       }
     },
     {
@@ -1024,7 +1113,8 @@
       "result": {
         "distanceMeters": 34211,
         "durationSeconds": 2436.9,
-        "geometry": "enrxHv{kMgDdH|@sWlY}@vHneA|_AmKxc@rf@|j@heApq@f~Bfs@zb@bd@cFzk@jr@nh@iZzQjHhThy@sApjAvRnm@fBl_Ana@dwAjAz|B|q@|a@zDp~@eSxaAkInxBvY`FdBdu@~c@niB`gBdaDzjAj~@j~BjkCt~@nHfv@boClWnPb^yA"
+        "geometry": "enrxHv{kMgDdH|@sWlY}@vHneA|_AmKxc@rf@|j@heApq@f~Bfs@zb@bd@cFzk@jr@nh@iZzQjHhThy@sApjAvRnm@fBl_Ana@dwAjAz|B|q@|a@zDp~@eSxaAkInxBvY`FdBdu@~c@niB`gBdaDzjAj~@j~BjkCt~@nHfv@boClWnPb^yA",
+        "crossings": []
       }
     },
     {
@@ -1040,7 +1130,8 @@
       "result": {
         "distanceMeters": 34758.9,
         "durationSeconds": 2492.1,
-        "geometry": "{xpwHnwcOjJxOePlV}Oic@qk@ob@oj@g~Bu~@oHk~BkkC{jAk~@agBeaD_d@oiBeBeu@wYaFjIoxBdSyaAkEk}@mq@cc@kA{|Boa@ewAgBm_AwRom@rAqjAiTiy@{QkHad@b\\ip@et@cd@bFgs@{b@iLgp@opA}rCqc@mf@{_AzJsAml@aLQ|DoW}T`Be@hM"
+        "geometry": "{xpwHnwcOjJxOePlV}Oic@qk@ob@oj@g~Bu~@oHk~BkkC{jAk~@agBeaD_d@oiBeBeu@wYaFjIoxBdSyaAkEk}@mq@cc@kA{|Boa@ewAgBm_AwRom@rAqjAiTiy@{QkHad@b\\ip@et@cd@bFgs@{b@iLgp@opA}rCqc@mf@{_AzJsAml@aLQ|DoW}T`Be@hM",
+        "crossings": []
       }
     },
     {
@@ -1056,7 +1147,8 @@
       "result": {
         "distanceMeters": 97516.2,
         "durationSeconds": 6036.3,
-        "geometry": "enrxHv{kMreChoAn}ApdEp~D`y@jgAznFxbAwVfc@vsBvnHdnEbzDxtF|gFw^jxE|iBpcNthQf{ErjBvy@xhCh`CbuAtjGtrMlrBku@laC~w@dgEjxCrcFjzIxaHh`BbsAdhK~rAhfCjmCkhDh}Bxs@"
+        "geometry": "enrxHv{kMreChoAn}ApdEp~D`y@jgAznFxbAwVfc@vsBvnHdnEbzDxtF|gFw^jxE|iBpcNthQf{ErjBvy@xhCh`CbuAtjGtrMlrBku@laC~w@dgEjxCrcFjzIxaHh`BbsAdhK~rAhfCjmCkhDh}Bxs@",
+        "crossings": []
       }
     },
     {
@@ -1072,7 +1164,8 @@
       "result": {
         "distanceMeters": 97481.6,
         "durationSeconds": 6060.1,
-        "geometry": "_irtHhf|Pi}Bys@kmCjhD_sAifCcsAehKyaHi`BscFkzIegEkxCmaC_x@_wBpy@ufGsuMy_CguAieAmfCsoEcnBqcNuhQg~EejBabF~^czDytFwnHenEgc@wsBybAvVkgA{nFq~Day@y}AedEieCuoA"
+        "geometry": "_irtHhf|Pi}Bys@kmCjhD_sAifCcsAehKyaHi`BscFkzIegEkxCmaC_x@_wBpy@ufGsuMy_CguAieAmfCsoEcnBqcNuhQg~EejBabF~^czDytFwnHenEgc@wsBybAvVkgA{nFq~Day@y}AedEieCuoA",
+        "crossings": []
       }
     },
     {
@@ -1088,7 +1181,8 @@
       "result": {
         "distanceMeters": 103113.1,
         "durationSeconds": 6001,
-        "geometry": "enrxHv{kMmp@wFax@cdC}jFz_EahHqd@}_DovB__EgO{xEkoFucCcrN{qLc`UkgAaiKe|E{mLx[moCww@hc@}n@ebBchF_fAuz\\ycg@gcDzIusNlwNaeAi{BmgB_t@"
+        "geometry": "enrxHv{kMmp@wFax@cdC}jFz_EahHqd@}_DovB__EgO{xEkoFucCcrN{qLc`UkgAaiKe|E{mLx[moCww@hc@}n@ebBchF_fAuz\\ycg@gcDzIusNlwNaeAi{BmgB_t@",
+        "crossings": []
       }
     },
     {
@@ -1104,7 +1198,8 @@
       "result": {
         "distanceMeters": 102461.3,
         "durationSeconds": 5959.2,
-        "geometry": "w}t|Hv{zIlgB~s@`eAh{BtsNmwNfcD{Itz\\xcg@bhF~eA`n@n|A~y@me@aYr`DheAvfCfkDx|B`r@zyDhdO|tFvyGz~FfhB{}@vgGdm@|wAjcCjfB@`bBluMneBvmDwH~tB`gA~gCzj@lsGbu@bbClp@vF"
+        "geometry": "w}t|Hv{zIlgB~s@`eAh{BtsNmwNfcD{Itz\\xcg@bhF~eA`n@n|A~y@me@aYr`DheAvfCfkDx|B`r@zyDhdO|tFvyGz~FfhB{}@vgGdm@|wAjcCjfB@`bBluMneBvmDwH~tB`gA~gCzj@lsGbu@bbClp@vF",
+        "crossings": []
       }
     },
     {
@@ -1120,7 +1215,8 @@
       "result": {
         "distanceMeters": 106949.6,
         "durationSeconds": 5851.1,
-        "geometry": "enrxHv{kMmp@wFmy@}eClNyr@ou@azEqgAwiCzHqtBseBenD_No`D}w@q_CoZ{mD_fBwBc{AccCchFyf@|HuiEaP}fDsmDuyPsYw}Eg~@kqDn^{}D~cAgbElU_fIvs@a_EzVegF}sEgd@i}Av_BioAoqJurCwnCcN}gBiyAkhDcnAgx@kUowBupBe{Bkw@s~CiEu_Ei\\}nC|]spCyw@kyDiO}tGadC_tG{w@ok@qkCu]yuAmtA}VshBvRgRhBk_D`]_o@oWaN"
+        "geometry": "enrxHv{kMmp@wFmy@}eClNyr@ou@azEqgAwiCzHqtBseBenD_No`D}w@q_CoZ{mD_fBwBc{AccCchFyf@|HuiEaP}fDsmDuyPsYw}Eg~@kqDn^{}D~cAgbElU_fIvs@a_EzVegF}sEgd@i}Av_BioAoqJurCwnCcN}gBiyAkhDcnAgx@kUowBupBe{Bkw@s~CiEu_Ei\\}nC|]spCyw@kyDiO}tGadC_tG{w@ok@qkCu]yuAmtA}VshBvRgRhBk_D`]_o@oWaN",
+        "crossings": []
       }
     },
     {
@@ -1136,7 +1232,8 @@
       "result": {
         "distanceMeters": 106330.4,
         "durationSeconds": 5755.7,
-        "geometry": "{xzzHbstFnW`Na]~n@eBj`DmP|[pTl|AtrA~rArnCr`@zw@nk@`dC~sGxOdrGhw@b|D}]rpCh\\|nChEt_Ejw@r~Cx}AhxAfh@jzCbnAfx@tf@fiBhs@bz@lL|kBtrCvnClnAv_Jh`BkoAb{Ex^u`@fuF{q@dtDaV|jIqdAxcE}]nwDt~@dvD~Yv~EtlDhvP~NbgJ~aFjp@vwAhcCjfB@|X|nDby@~cC~Mn`DneBvmDwH~tB`gA~gCtv@~{EyJlv@bu@bbClp@vF"
+        "geometry": "{xzzHbstFnW`Na]~n@eBj`DmP|[pTl|AtrA~rArnCr`@zw@nk@`dC~sGxOdrGhw@b|D}]rpCh\\|nChEt_Ejw@r~Cx}AhxAfh@jzCbnAfx@tf@fiBhs@bz@lL|kBtrCvnClnAv_Jh`BkoAb{Ex^u`@fuF{q@dtDaV|jIqdAxcE}]nwDt~@dvD~Yv~EtlDhvP~NbgJ~aFjp@vwAhcCjfB@|X|nDby@~cC~Mn`DneBvmDwH~tB`gA~gCtv@~{EyJlv@bu@bbClp@vF",
+        "crossings": []
       }
     },
     {
@@ -1152,7 +1249,8 @@
       "result": {
         "distanceMeters": 140656.7,
         "durationSeconds": 6855.3,
-        "geometry": "enrxHv{kMmp@wFax@cdCokF~_E_rCfEc`G}tB`TltOim@|bMo_HttGwgJsoOm|CymAqxEe_H}wEs`CslC{iFstLorJuvDmaNidHyqJehG}[gtDitCghIiHip@{cMukDaeJkuC}iF_lBwU{x@kfDubBk[wwA~uB_y@mQkdFo`JkaHod@}OqbGlaBg_X"
+        "geometry": "enrxHv{kMmp@wFax@cdCokF~_E_rCfEc`G}tB`TltOim@|bMo_HttGwgJsoOm|CymAqxEe_H}wEs`CslC{iFstLorJuvDmaNidHyqJehG}[gtDitCghIiHip@{cMukDaeJkuC}iF_lBwU{x@kfDubBk[wwA~uB_y@mQkdFo`JkaHod@}OqbGlaBg_X",
+        "crossings": []
       }
     },
     {
@@ -1168,7 +1266,8 @@
       "result": {
         "distanceMeters": 139879.7,
         "durationSeconds": 6770.1,
-        "geometry": "s{p}HdhlImaBf_XfQb|F~aHzj@pbFf_Jju@hOf{AqrBjzAtQbeAnpD|wBji@txHdcQ`p@jpLbbIrRjtDztCtgG`[x_H`iJh}D|lNhsL|pJ~kCfiFvzEjcCdvEz|Gn|CzmAdkJr|NjzGy`G|m@gpMw[knOlhGn|B~qCgE~kFkfEpw@njClp@vF"
+        "geometry": "s{p}HdhlImaBf_XfQb|F~aHzj@pbFf_Jju@hOf{AqrBjzAtQbeAnpD|wBji@txHdcQ`p@jpLbbIrRjtDztCtgG`[x_H`iJh}D|lNhsL|pJ~kCfiFvzEjcCdvEz|Gn|CzmAdkJr|NjzGy`G|m@gpMw[knOlhGn|B~qCgE~kFkfEpw@njClp@vF",
+        "crossings": []
       }
     },
     {
@@ -1184,7 +1283,8 @@
       "result": {
         "distanceMeters": 143915.4,
         "durationSeconds": 8203.1,
-        "geometry": "enrxHv{kMmp@wFax@cdCokF~_E_rCfEc`G}tB|S`yOks@lqMyiIpjHgjFfwH_qCxrKcjD|fBexAp}IelA~c@ilA}Y{lEz_BgvCcqFynD|s@s}AceBirBbIgrBsnDkaCg~@_nBizEmiLpcEugHvoJuoEXeyAkmAcnFef@meKd|Am{HejBmxIfcBcdAehBayEyEadC}eBagH`{Cu}CcGr[uB"
+        "geometry": "enrxHv{kMmp@wFax@cdCokF~_E_rCfEc`G}tB|S`yOks@lqMyiIpjHgjFfwH_qCxrKcjD|fBexAp}IelA~c@ilA}Y{lEz_BgvCcqFynD|s@s}AceBirBbIgrBsnDkaCg~@_nBizEmiLpcEugHvoJuoEXeyAkmAcnFef@meKd|Am{HejBmxIfcBcdAehBayEyEadC}eBagH`{Cu}CcGr[uB",
+        "crossings": []
       }
     },
     {
@@ -1200,7 +1300,8 @@
       "result": {
         "distanceMeters": 143438.3,
         "durationSeconds": 8124,
-        "geometry": "}bs~HnbrOs[tBt}CbG`gHa{C`dC|eB`yExE|cAleB`oI}`BtxJznBppIacBhsFfg@duA|nAtoEYtgHwoJzkLijEjmBvaF|_Ct|@roBv~CptBrEr}AbeBxnD}s@fvCbqFzlE{_BhlA|YdlA_d@`wAc~IzaDigB~uCamKlnFk}HvhIwiHzs@{vMo[uzOlhGn|B~qCgE~kFkfEpw@njClp@vF"
+        "geometry": "}bs~HnbrOs[tBt}CbG`gHa{C`dC|eB`yExE|cAleB`oI}`BtxJznBppIacBhsFfg@duA|nAtoEYtgHwoJzkLijEjmBvaF|_Ct|@roBv~CptBrEr}AbeBxnD}s@fvCbqFzlE{_BhlA|YdlA_d@`wAc~IzaDigB~uCamKlnFk}HvhIwiHzs@{vMo[uzOlhGn|B~qCgE~kFkfEpw@njClp@vF",
+        "crossings": []
       }
     },
     {
@@ -1216,7 +1317,8 @@
       "result": {
         "distanceMeters": 72872.5,
         "durationSeconds": 4459.7,
-        "geometry": "{xpwHnwcOj`DpwG~dCzy@xNfmAtaCjnCvaBc[v`Brg@r_@akBfgC{~DfvDs~Bxk@_gBfaCj{@~y@~hCdgC~~AxcGxhMjz@_s@`w@kAli@fv@~vAv@`jAtfBb|Btp@rnAlmDnnA|y@ndA~pBvl@j`@vnCkAtPfe@rrA`[tKngBzl@xjApXzsE~rAhfCzm@qVn~AypCnf@`JzC|c@rgAiRhHbW"
+        "geometry": "{xpwHnwcOj`DpwG~dCzy@xNfmAtaCjnCvaBc[v`Brg@r_@akBfgC{~DfvDs~Bxk@_gBfaCj{@~y@~hCdgC~~AxcGxhMjz@_s@`w@kAli@fv@~vAv@`jAtfBb|Btp@rnAlmDnnA|y@ndA~pBvl@j`@vnCkAtPfe@rrA`[tKngBzl@xjApXzsE~rAhfCzm@qVn~AypCnf@`JzC|c@rgAiRhHbW",
+        "crossings": []
       }
     },
     {
@@ -1232,7 +1334,8 @@
       "result": {
         "distanceMeters": 74252.8,
         "durationSeconds": 4635.6,
-        "geometry": "_irtHhf|PiHcWsgAhR{C}c@of@aJo~AxpC{m@pV_sAifCqX{sE{l@yjAuKogBsrAa[uPge@wnCjAwl@k`@odA_qBonA}y@snAmmDc|Bup@ajAufB_wAw@mi@gv@aw@jA}~@dw@i`GmlMefCm~AieAmfC{uBa_Ayk@~fBgvDr~BggCz~Ds_@`kBacBwg@y|@la@oe@aGwxBweCcXctAw`Cwy@w_C}mFaQhQad@uv@nUgC"
+        "geometry": "_irtHhf|PiHcWsgAhR{C}c@of@aJo~AxpC{m@pV_sAifCqX{sE{l@yjAuKogBsrAa[uPge@wnCjAwl@k`@odA_qBonA}y@snAmmDc|Bup@ajAufB_wAw@mi@gv@aw@jA}~@dw@i`GmlMefCm~AieAmfC{uBa_Ayk@~fBgvDr~BggCz~Ds_@`kBacBwg@y|@la@oe@aGwxBweCcXctAw`Cwy@w_C}mFaQhQad@uv@nUgC",
+        "crossings": []
       }
     },
     {
@@ -1248,7 +1351,8 @@
       "result": {
         "distanceMeters": 140047.9,
         "durationSeconds": 7404.7,
-        "geometry": "{xpwHnwcO}aLkhLilB}sGebBE}jB`cBytC}aAujD|yAizAi^wxFziB}iBtyBctEecDsqDowFqpFroEwgJsoOm|CymAqxEe_H}wEs`CslC{iFstLorJuvDmaNidHyqJehG}[gtDitCghIiHkn@e_Mw{B}wGw~Ea_I~}AmwLmScaDpiBigCdz@utDaeAi{BmgB_t@"
+        "geometry": "{xpwHnwcO}aLkhLilB}sGebBE}jB`cBytC}aAujD|yAizAi^wxFziB}iBtyBctEecDsqDowFqpFroEwgJsoOm|CymAqxEe_H}wEs`CslC{iFstLorJuvDmaNidHyqJehG}[gtDitCghIiHkn@e_Mw{B}wGw~Ea_I~}AmwLmScaDpiBigCdz@utDaeAi{BmgB_t@",
+        "crossings": []
       }
     },
     {
@@ -1264,7 +1368,8 @@
       "result": {
         "distanceMeters": 138777.2,
         "durationSeconds": 7275,
-        "geometry": "w}t|Hv{zIlgB~s@`eAh{Bez@ttDqiBhgClSbaD_~AlwLv~E`_In`C|zGzo@|oLbbIrRjtDztCtgG`[x_H`iJh}D|lNhsL|pJ~kCfiFvzEjcCdvEz|Gn|CzmAvlJx}N`lFkjErnDvaGrwEneDnhBoxBvxF{iBhzAh^tjD}yAxtC|aA|jBacBdbBDhlB|sG|aLjhL"
+        "geometry": "w}t|Hv{zIlgB~s@`eAh{Bez@ttDqiBhgClSbaD_~AlwLv~E`_In`C|zGzo@|oLbbIrRjtDztCtgG`[x_H`iJh}D|lNhsL|pJ~kCfiFvzEjcCdvEz|Gn|CzmAvlJx}N`lFkjErnDvaGrwEneDnhBoxBvxF{iBhzAh^tjD}yAxtC|aA|jBacBdbBDhlB|sG|aLjhL",
+        "crossings": []
       }
     },
     {
@@ -1280,7 +1385,8 @@
       "result": {
         "distanceMeters": 143701.7,
         "durationSeconds": 7843.5,
-        "geometry": "{xpwHnwcOww@aOsu@inCy}@wGj_@ihEc_D{mEqIccHgdAifD`L_{IwvA_vBgkAobKm_CioG}XapCh]{vBovEe^atA}lB}{Jq|@cvCcsMseBeBc{AccCygFwe@mFurJogGyj]ncBcaK`bBgnV}sEgd@i}Av_BioAoqJurCwnCmhBiqGevE}lHkw@s~Csb@soI|]spCchAioMadC_tGg{Gs_DtCi{I"
+        "geometry": "{xpwHnwcOww@aOsu@inCy}@wGj_@ihEc_D{mEqIccHgdAifD`L_{IwvA_vBgkAobKm_CioG}XapCh]{vBovEe^atA}lB}{Jq|@cvCcsMseBeBc{AccCygFwe@mFurJogGyj]ncBcaK`bBgnV}sEgd@i}Av_BioAoqJurCwnCmhBiqGevE}lHkw@s~Csb@soI|]spCchAioMadC_tGg{Gs_DtCi{I",
+        "crossings": []
       }
     },
     {
@@ -1296,7 +1402,8 @@
       "result": {
         "distanceMeters": 142746.7,
         "durationSeconds": 7734.1,
-        "geometry": "{xzzHbstFnW`Na]~n@eBj`DmP|[pTl|AtrA~rArnCr`@zw@nk@`dC~sGxOdrGhw@b|D}]rpCh\\|nChEt_Ejw@r~Cx}AhxAfh@jzCbnAfx@tf@fiBhs@bz@lL|kBtrCvnClnAv_Jh`BkoAb{Ex^u`@fuF{q@dtDaV|jIqdAxcE}]nwDt~@dvD~Yv~EtlDhvPhObhJtaFjo@vwAhcCjfB@~[lyDjxBr}GhiBlr@rqGbI`tA|lBnvEd^i]zvB|X`pCjb@ze@`|AlhFyJzq@`wAroI|q@`nBxc@|FmJf_JrbA`bDpIbcH~b@xkA`qAxw@`i@fhAhG|]kXaNiNlxDx}@vGru@hnCvw@`O"
+        "geometry": "{xzzHbstFnW`Na]~n@eBj`DmP|[pTl|AtrA~rArnCr`@zw@nk@`dC~sGxOdrGhw@b|D}]rpCh\\|nChEt_Ejw@r~Cx}AhxAfh@jzCbnAfx@tf@fiBhs@bz@lL|kBtrCvnClnAv_Jh`BkoAb{Ex^u`@fuF{q@dtDaV|jIqdAxcE}]nwDt~@dvD~Yv~EtlDhvPhObhJtaFjo@vwAhcCjfB@~[lyDjxBr}GhiBlr@rqGbI`tA|lBnvEd^i]zvB|X`pCjb@ze@`|AlhFyJzq@`wAroI|q@`nBxc@|FmJf_JrbA`bDpIbcH~b@xkA`qAxw@`i@fhAhG|]kXaNiNlxDx}@vGru@hnCvw@`O",
+        "crossings": []
       }
     },
     {
@@ -1312,7 +1419,15 @@
       "result": {
         "distanceMeters": 149025.8,
         "durationSeconds": 7738.8,
-        "geometry": "{xpwHnwcOj`DpwGbeC~y@jpFlyIfElzFepExfY|AdpD}fAzbCvdGe}@nxD``E`{Hp_EbnGn~GpdCxrGdm@f`Mn{BrxLhiFfqQhoDhyBrjHjhAfxFh~Hj|CzhBf{M~rAndArvAfyA|xHjoL|jB|~Cp`GhqA|InjBawAx`C~bAxgDiVxpAasBt_DlwBd|DgBx{Ey~E~}AvTli@isA~c@heDr`B`rA"
+        "geometry": "{xpwHnwcOj`DpwGbeC~y@jpFlyIfElzFepExfY|AdpD}fAzbCvdGe}@nxD``E`{Hp_EbnGn~GpdCxrGdm@f`Mn{BrxLhiFfqQhoDhyBrjHjhAfxFh~Hj|CzhBf{M~rAndArvAfyA|xHjoL|jB|~Cp`GhqA|InjBawAx`C~bAxgDiVxpAasBt_DlwBd|DgBx{Ey~E~}AvTli@isA~c@heDr`B`rA",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -1328,7 +1443,15 @@
       "result": {
         "distanceMeters": 150554.8,
         "durationSeconds": 7898.3,
-        "geometry": "agirHh}zTs`BarA_d@ieDg|@|_BwnAg^_gD`pE}vElUgwDk|B{rAlsB{cD`Ts~B{bAa`EdlA__Dc`GqoLakBmyAkyHcdAcvAsvMupAcaDmkBotFo{HcnHyjAsmDowBkzAisCcpCq_Ms{B{xLem@c`MgdCgrGcnGi~G}zHs_EgxDk_E}hGzgAfkAmoCeBcoDlpE{gYeEwvFytFk}Iw`Cwy@k`DqwG"
+        "geometry": "agirHh}zTs`BarA_d@ieDg|@|_BwnAg^_gD`pE}vElUgwDk|B{rAlsB{cD`Ts~B{bAa`EdlA__Dc`GqoLakBmyAkyHcdAcvAsvMupAcaDmkBotFo{HcnHyjAsmDowBkzAisCcpCq_Ms{B{xLem@c`MgdCgrGcnGi~G}zHs_EgxDk_E}hGzgAfkAmoCeBcoDlpE{gYeEwvFytFk}Iw`Cwy@k`DqwG",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -1344,7 +1467,8 @@
       "result": {
         "distanceMeters": 154619.8,
         "durationSeconds": 8004.6,
-        "geometry": "{xpwHnwcO}aLkhLilB}sGebBE}jB`cBytC}aAujD|yAizAi^wxFziB}iBtyBctEecDsqDowFirF`nE_fJanOm|CymAqxEe_H}wEs`CslC{iFstLorJuvDmaNidHyqJehG}[gtDitCghIiHip@{cMukDaeJkuC}iF_lBwU{x@kfDubBk[wwA~uB_y@mQkdFo`JkaHod@}OqbGlaBg_X"
+        "geometry": "{xpwHnwcO}aLkhLilB}sGebBE}jB`cBytC}aAujD|yAizAi^wxFziB}iBtyBctEecDsqDowFirF`nE_fJanOm|CymAqxEe_H}wEs`CslC{iFstLorJuvDmaNidHyqJehG}[gtDitCghIiHip@{cMukDaeJkuC}iF_lBwU{x@kfDubBk[wwA~uB_y@mQkdFo`JkaHod@}OqbGlaBg_X",
+        "crossings": []
       }
     },
     {
@@ -1360,7 +1484,8 @@
       "result": {
         "distanceMeters": 153264.6,
         "durationSeconds": 7867.1,
-        "geometry": "s{p}HdhlImaBf_XfQb|F~aHzj@pbFf_Jju@hOf{AqrBjzAtQbeAnpD|wBji@txHdcQ`p@jpLbbIrRjtDztCtgG`[x_H`iJh}D|lNhsL|pJ~kCfiFvzEjcCdvEz|Gn|CzmAdkJr|NfmFiiE~nDzaGrwEneDnhBoxBvxF{iBhzAh^tjD}yAxtC|aA|jBacBdbBDhlB|sG|aLjhL"
+        "geometry": "s{p}HdhlImaBf_XfQb|F~aHzj@pbFf_Jju@hOf{AqrBjzAtQbeAnpD|wBji@txHdcQ`p@jpLbbIrRjtDztCtgG`[x_H`iJh}D|lNhsL|pJ~kCfiFvzEjcCdvEz|Gn|CzmAdkJr|NfmFiiE~nDzaGrwEneDnhBoxBvxF{iBhzAh^tjD}yAxtC|aA|jBacBdbBDhlB|sG|aLjhL",
+        "crossings": []
       }
     },
     {
@@ -1376,7 +1501,8 @@
       "result": {
         "distanceMeters": 19168.3,
         "durationSeconds": 1358.3,
-        "geometry": "w}t|Hv{zIqMmVs~@ri@ec@en@yq@{a@kaAiAwh@qg@_m@vj@ah@esAghA{HebAsg@qb@mk@isC}qA{e@uz@ki@}\\_k@{wAidAiLsMho@"
+        "geometry": "w}t|Hv{zIqMmVs~@ri@ec@en@yq@{a@kaAiAwh@qg@_m@vj@ah@esAghA{HebAsg@qb@mk@isC}qA{e@uz@ki@}\\_k@{wAidAiLsMho@",
+        "crossings": []
       }
     },
     {
@@ -1392,7 +1518,8 @@
       "result": {
         "distanceMeters": 19824.3,
         "durationSeconds": 1392.4,
-        "geometry": "s{p}HdhlIpLdI|Ch]r\\lGhW_vAvKh@vi@ryAji@|\\ze@tz@hsC|qAnaAr}@jr@dZby@bD`h@dsA~l@wj@vh@pg@jaAhAxq@za@dc@dn@nu@iq@tVb^"
+        "geometry": "s{p}HdhlIpLdI|Ch]r\\lGhW_vAvKh@vi@ryAji@|\\ze@tz@hsC|qAnaAr}@jr@dZby@bD`h@dsA~l@wj@vh@pg@jaAhAxq@za@dc@dn@nu@iq@tVb^",
+        "crossings": []
       }
     },
     {
@@ -1408,7 +1535,8 @@
       "result": {
         "distanceMeters": 64373.7,
         "durationSeconds": 3764.8,
-        "geometry": "w}t|Hv{zIlgB~s@`eAh{BhxFokGlvD{{B|bAanBhkDw`@|pC}aBxlC_lGbxFgdD||CmG~lBmuLp|@yoL}DiyCqz@ymCk]ywCxW_~FgHueBt_AsIv^ww@pz@aBfu@yuChZydBye@m}BtRiQhBk_D`]_o@oWaN"
+        "geometry": "w}t|Hv{zIlgB~s@`eAh{BhxFokGlvD{{B|bAanBhkDw`@|pC}aBxlC_lGbxFgdD||CmG~lBmuLp|@yoL}DiyCqz@ymCk]ywCxW_~FgHueBt_AsIv^ww@pz@aBfu@yuChZydBye@m}BtRiQhBk_D`]_o@oWaN",
+        "crossings": []
       }
     },
     {
@@ -1424,7 +1552,8 @@
       "result": {
         "distanceMeters": 64443.3,
         "durationSeconds": 3774.1,
-        "geometry": "{xzzHbstFnW`Na]~n@eBj`DoPh]be@bjBoMb_AmbAl`Ey{@lCq]hy@__AdLmPp`Jf_@t{Cly@djCxDdyCu|@bpL_mB|zL}zCl@szFheDylC~kGygDhmBmtCjU}bA`nBmvDz{BixFnkGaeAi{BmgB_t@"
+        "geometry": "{xzzHbstFnW`Na]~n@eBj`DoPh]be@bjBoMb_AmbAl`Ey{@lCq]hy@__AdLmPp`Jf_@t{Cly@djCxDdyCu|@bpL_mB|zL}zCl@szFheDylC~kGygDhmBmtCjU}bA`nBmvDz{BixFnkGaeAi{BmgB_t@",
+        "crossings": []
       }
     },
     {
@@ -1440,7 +1569,8 @@
       "result": {
         "distanceMeters": 95965.4,
         "durationSeconds": 5384.5,
-        "geometry": "w}t|Hv{zIlgB~s@`eAh{B_jAbnCxNpe@mgBl`CgKrrBwtAp{A{rA~`Dcn@rm@maBaRcnAfiBbJxfBiyAtbEjRjvAeD`tBsk@dvGsyA~nEmwC`fEmyCd_CooBhd@mmAxgIee@toAufA~i@csDoAfFzbD|Ynh@{S|`GukBniEiUbvCwvA~qBvP~sDmdA~_Fae@vhFaMbpHv[vl@lRlyC_`@fnBnz@xwLeUlwIo}A~q@eeAiDiw@zx@aiB}i@gq@da@r[uB"
+        "geometry": "w}t|Hv{zIlgB~s@`eAh{B_jAbnCxNpe@mgBl`CgKrrBwtAp{A{rA~`Dcn@rm@maBaRcnAfiBbJxfBiyAtbEjRjvAeD`tBsk@dvGsyA~nEmwC`fEmyCd_CooBhd@mmAxgIee@toAufA~i@csDoAfFzbD|Ynh@{S|`GukBniEiUbvCwvA~qBvP~sDmdA~_Fae@vhFaMbpHv[vl@lRlyC_`@fnBnz@xwLeUlwIo}A~q@eeAiDiw@zx@aiB}i@gq@da@r[uB",
+        "crossings": []
       }
     },
     {
@@ -1456,7 +1586,8 @@
       "result": {
         "distanceMeters": 96769.7,
         "durationSeconds": 5382.8,
-        "geometry": "}bs~HnbrOah@pV_GazBko@ucDbYasAcLqkDrj@}fFij@ccEub@my@~bAuzHaMarCie@_qAzbAooJxeAiyDhAwhAyj@ojD~OciG|n@kBtnHirLlvCtBxhB}`@ffDxVjfAco@dd@iiAxfAqfIzvBqe@zkGwaG`|BuqGdo@qeHeM{}DjzA}fE{Oe~AxrAsmBp`B`Nxn@sj@ddAoiCfdBeyBrOwzBlbBeqByNqe@~iAcnCaeAi{BmgB_t@"
+        "geometry": "}bs~HnbrOah@pV_GazBko@ucDbYasAcLqkDrj@}fFij@ccEub@my@~bAuzHaMarCie@_qAzbAooJxeAiyDhAwhAyj@ojD~OciG|n@kBtnHirLlvCtBxhB}`@ffDxVjfAco@dd@iiAxfAqfIzvBqe@zkGwaG`|BuqGdo@qeHeM{}DjzA}fE{Oe~AxrAsmBp`B`Nxn@sj@ddAoiCfdBeyBrOwzBlbBeqByNqe@~iAcnCaeAi{BmgB_t@",
+        "crossings": []
       }
     },
     {
@@ -1472,7 +1603,8 @@
       "result": {
         "distanceMeters": 170404.6,
         "durationSeconds": 8341.9,
-        "geometry": "w}t|Hv{zIei@imVuzI_qGeuPm|BeiJvrB{kKtuTqcDdcO_gK}|NigFcvBcwQreCiwFt`KiaNjyCe~s@id}@c|EzcDwkAnrGwcSdSerBf}Bw]|gG_uGbzCi_FggBm_DzkE"
+        "geometry": "w}t|Hv{zIei@imVuzI_qGeuPm|BeiJvrB{kKtuTqcDdcO_gK}|NigFcvBcwQreCiwFt`KiaNjyCe~s@id}@c|EzcDwkAnrGwcSdSerBf}Bw]|gG_uGbzCi_FggBm_DzkE",
+        "crossings": []
       }
     },
     {
@@ -1488,7 +1620,8 @@
       "result": {
         "distanceMeters": 169471.6,
         "durationSeconds": 8345.2,
-        "geometry": "_oxcIlhfIl_D{kEh_FfgB~tGczCv]}gGdrBg}BvcSeSvkAorGr~EqiD~kOpvPhmF|uLb`\\dm]jyKcxBbbIuvK|tQedCfiFnxBfaD`_IddFbtDz`Dm{NtkK}kUfjJg|AzqPvxB~}IttGdi@hmV"
+        "geometry": "_oxcIlhfIl_D{kEh_FfgB~tGczCv]}gGdrBg}BvcSeSvkAorGr~EqiD~kOpvPhmF|uLb`\\dm]jyKcxBbbIuvK|tQedCfiFnxBfaD`_IddFbtDz`Dm{NtkK}kUfjJg|AzqPvxB~}IttGdi@hmV",
+        "crossings": []
       }
     },
     {
@@ -1504,7 +1637,8 @@
       "result": {
         "distanceMeters": 85357.5,
         "durationSeconds": 3925.1,
-        "geometry": "{xzzHbstFnW`Na]~n@eBj`D}yCrbAsiEw{EauBwbAsoFsjJm~Chh@glHmXemBl{Ag`Ar}Emj@d|@mgDby@wvDvxDeaEzk@owAxv@mwBtnEuvDbtEizAjdDcgDnrDwiCx~AimCjbF_gGtzPkTldE~c@hmBd}@lpBxhCdeBtpDnsF"
+        "geometry": "{xzzHbstFnW`Na]~n@eBj`D}yCrbAsiEw{EauBwbAsoFsjJm~Chh@glHmXemBl{Ag`Ar}Emj@d|@mgDby@wvDvxDeaEzk@owAxv@mwBtnEuvDbtEizAjdDcgDnrDwiCx~AimCjbF_gGtzPkTldE~c@hmBd}@lpBxhCdeBtpDnsF",
+        "crossings": []
       }
     },
     {
@@ -1520,7 +1654,8 @@
       "result": {
         "distanceMeters": 85554.3,
         "durationSeconds": 3915.9,
-        "geometry": "s{p}HdhlIupDosFmiCgdBg`AwvBem@qqB`c@edE~aGomPdqCkiFhhCm|ApeDwpD`{A_eDlwDiuEnwBwnEdnAct@tjEwn@ljDqpDvxDmeAde@ax@xaA{_FtlBmyAlqHjXntCox@rtF`{JrfB~u@twEphFtyCobAhBk_D`]_o@oWaN"
+        "geometry": "s{p}HdhlIupDosFmiCgdBg`AwvBem@qqB`c@edE~aGomPdqCkiFhhCm|ApeDwpD`{A_eDlwDiuEnwBwnEdnAct@tjEwn@ljDqpDvxDmeAde@ax@xaA{_FtlBmyAlqHjXntCox@rtF`{JrfB~u@twEphFtyCobAhBk_D`]_o@oWaN",
+        "crossings": []
       }
     },
     {
@@ -1534,9 +1669,10 @@
         "lon": 0.13915
       },
       "result": {
-        "distanceMeters": 163561,
-        "durationSeconds": 7475.6,
-        "geometry": "{xzzHbstFwGl_F}yCrbAu_Io_HsoFsjJklNbq@{sAii@izEawFe`DwgA{`@gcBy|B}WufGo~T{~ByrA}|CcCgqBc_FqvHqqDc}BoHuIahAt_AohCuRi~BgqDcrH}v@ieGcAg}GisDizEiXatIsrAg`GcuGyxHu`BmuEo{Dyi@nrIake@vf@s}Lb}Da{DpkBuxc@hbHa{RdcB_yAjuDbGoi@wcBrFg|G"
+        "distanceMeters": 163561.5,
+        "durationSeconds": 7475.3,
+        "geometry": "{xzzHbstFwGl_F}yCrbAu_Io_HsoFsjJklNbq@{sAii@izEawFe`DwgA{`@gcBy|B}WufGo~T{~ByrA}|CcCgqBc_FqvHqqDc}BoHuIahAt_AohCuRi~BgqDcrH}v@ieGcAg}GisDizEiXatIsrAg`GcuGyxHu`BmuEo{Dyi@nrIake@vf@s}Lb}Da{DpkBuxc@hbHa{RdcB_yAjuDbGoi@wcBrFg|G",
+        "crossings": []
       }
     },
     {
@@ -1552,7 +1688,8 @@
       "result": {
         "distanceMeters": 139422.5,
         "durationSeconds": 7465.6,
-        "geometry": "kxq}HkcZ`AbbInrBnnCryIfdUnkBx{TovAxbB_q@xkGv^vgI_k@vhB|T~bDsp@r~I|b@hrFz_DdsQf{Ml|RabAvmFfYfxIdt@nlE`bFboIv^|qNgeAnoO|^h`Fqf@jkBfx@jqK_kA~rKzLv|CjqGdoGjtJzKntCox@rtF`{JttHz{GhdDy~@zGm~E"
+        "geometry": "kxq}HkcZ`AbbInrBnnCryIfdUnkBx{TovAxbB_q@xkGv^vgI_k@vhB|T~bDsp@r~I|b@hrFz_DdsQf{Ml|RabAvmFfYfxIdt@nlE`bFboIv^|qNgeAnoO|^h`Fqf@jkBfx@jqK_kA~rKzLv|CjqGdoGjtJzKntCox@rtF`{JttHz{GhdDy~@zGm~E",
+        "crossings": []
       }
     },
     {
@@ -1568,7 +1705,8 @@
       "result": {
         "distanceMeters": 165544.6,
         "durationSeconds": 8212.1,
-        "geometry": "{xzzHbstFwGl_F}yCrbAu_Io_HsoFsjJqgOxl@eqCnmIk`EjmAsjDhpDepGpzA}sKhrQckHnhGmoKrdWupBd|L{eIdeN}nCh{Mkl@pmUal@d~C`u@xzIkMjdHyiD~d@obCzsWdlCnyUx|A~^aRhhGnh@ftFqiCxhPfs@`eF_cAzxH~mAj_Gsw@pgNjw@v~G`h@qV"
+        "geometry": "{xzzHbstFwGl_F}yCrbAu_Io_HsoFsjJqgOxl@eqCnmIk`EjmAsjDhpDepGpzA}sKhrQckHnhGmoKrdWupBd|L{eIdeN}nCh{Mkl@pmUal@d~C`u@xzIkMjdHyiD~d@obCzsWdlCnyUx|A~^aRhhGnh@ftFqiCxhPfs@`eF_cAzxH~mAj_Gsw@pgNjw@v~G`h@qV",
+        "crossings": []
       }
     },
     {
@@ -1584,7 +1722,8 @@
       "result": {
         "distanceMeters": 165311.1,
         "durationSeconds": 8174.2,
-        "geometry": "}bs~HnbrOah@pVkw@w~Grw@qgN_nAq}F~bAuzHks@adFtiCyiPoh@gtFzPmcGs{A{c@elCoyUnbC{sWtfDon@vOkyG}t@s_Jll@{`Dbm@snUzjCinMrdIqcNdtBacMtjKu~VznHenGzrK_rQ~rG}|AljDqpDx|DaiAbuCsqIdbO}}@zuFv{Jh_Ip_HtyCobAzGm~E"
+        "geometry": "}bs~HnbrOah@pVkw@w~Grw@qgN_nAq}F~bAuzHks@adFtiCyiPoh@gtFzPmcGs{A{c@elCoyUnbC{sWtfDon@vOkyG}t@s_Jll@{`Dbm@snUzjCinMrdIqcNdtBacMtjKu~VznHenGzrK_rQ~rG}|AljDqpDx|DaiAbuCsqIdbO}}@zuFv{Jh_Ip_HtyCobAzGm~E",
+        "crossings": []
       }
     },
     {
@@ -1600,7 +1739,8 @@
       "result": {
         "distanceMeters": 101124.4,
         "durationSeconds": 4899,
-        "geometry": "kxq}HkcZk_@to@mdAs~BrMsvF_b@q|HzZkwFy`@_wDk~BysCe`AahDqcBgvBwYqlC`IalDcj@kaCqwBiiCogAkYel@aoBqaDgmFycF{yTomA}}A{s@erB}CgcCw\\qxA_{B_{@_dAu~AuPqjA`QchDqrD_zUur@_eH{y@q`BsbAsn@eu@_fBmeCwxBa|CajQesA}fEu{BmzAc}@_lHg_BmhEyBmvAua@g~AkrBu|Dg@eu@"
+        "geometry": "kxq}HkcZk_@to@mdAs~BrMsvF_b@q|HzZkwFy`@_wDk~BysCe`AahDqcBgvBwYqlC`IalDcj@kaCqwBiiCogAkYel@aoBqaDgmFycF{yTomA}}A{s@erB}CgcCw\\qxA_{B_{@_dAu~AuPqjA`QchDqrD_zUur@_eH{y@q`BsbAsn@eu@_fBmeCwxBa|CajQesA}fEu{BmzAc}@_lHg_BmhEyBmvAua@g~AkrBu|Dg@eu@",
+        "crossings": []
       }
     },
     {
@@ -1616,7 +1756,8 @@
       "result": {
         "distanceMeters": 101014.4,
         "durationSeconds": 4826.4,
-        "geometry": "q_f`Iqj{FxFfbAbfA|{BnN}Nvw@j~ChEroAj`Bd{Ejz@dcHh{BxyA~sAbiEpzCffQlrCpfCnk@j{Af`Afm@vy@l`B~r@neH|nDxaUiMt`ElOzeA~`An_B`~Bl|@l\\|qAdE~kChkCtgFjyEx|ShwAd`DxiAtpA~l@npB`gAbYx`CvuCbc@`aCuJv}CzYznCncBlvB``ApgDd~BxsCj`@|fD_ZvdGtb@`}HkNzxFrbA`~Bh`@}m@"
+        "geometry": "q_f`Iqj{FxFfbAbfA|{BnN}Nvw@j~ChEroAj`Bd{Ejz@dcHh{BxyA~sAbiEpzCffQlrCpfCnk@j{Af`Afm@vy@l`B~r@neH|nDxaUiMt`ElOzeA~`An_B`~Bl|@l\\|qAdE~kChkCtgFjyEx|ShwAd`DxiAtpA~l@npB`gAbYx`CvuCbc@`aCuJv}CzYznCncBlvB``ApgDd~BxsCj`@|fD_ZvdGtb@`}HkNzxFrbA`~Bh`@}m@",
+        "crossings": []
       }
     },
     {
@@ -1632,7 +1773,8 @@
       "result": {
         "distanceMeters": 161586.2,
         "durationSeconds": 7089.4,
-        "geometry": "kxq}HkcZ}EfaHffA`|BkhEke@skB~xAqcHr|RskBnxc@u{DhwDyf@z{LguDl{Vg`DzyKOxgNv~BxpVamBfvEy}B`x@ak@hnGviBdeUkk@tlGdzAj|Z}mBbn^auCbxOwR~yNjXug@xnCr|A`eBuVn~Av`EtKnfF`jBloDjgEbaF`lCt~@ptArlEzhE~`Aj_BrbEv{Hf{I"
+        "geometry": "kxq}HkcZ}EfaHffA`|BkhEke@skB~xAqcHr|RskBnxc@u{DhwDyf@z{LguDl{Vg`DzyKOxgNv~BxpVamBfvEy}B`x@ak@hnGviBdeUkk@tlGdzAj|Z}mBbn^auCbxOwR~yNjXug@xnCr|A`eBuVn~Av`EtKnfF`jBloDjgEbaF`lCt~@ptArlEzhE~`Aj_BrbEv{Hf{I",
+        "crossings": []
       }
     },
     {
@@ -1648,7 +1790,8 @@
       "result": {
         "distanceMeters": 160903,
         "durationSeconds": 7057.8,
-        "geometry": "s{p}HdhlIc{HwxIodBeeEydEa`A{tAamE}iCi|@ejEadFitBijDk@oiF_~AiaEqwGgXtZ{_OnuCmxObnBem^gzAq|Zdk@{nGyiBicUfj@ylG|~Bsz@bmB}xE{~BulVHygNf`DozK`tDyuVvf@s}Lb}Da{DpkBuxc@hbHa{RdcB_yAjuDbGoi@wcBrFg|G"
+        "geometry": "s{p}HdhlIc{HwxIodBeeEydEa`A{tAamE}iCi|@ejEadFitBijDk@oiF_~AiaEqwGgXtZ{_OnuCmxObnBem^gzAq|Zdk@{nGyiBicUfj@ylG|~Bsz@bmB}xE{~BulVHygNf`DozK`tDyuVvf@s}Lb}Da{DpkBuxc@hbHa{RdcB_yAjuDbGoi@wcBrFg|G",
+        "crossings": []
       }
     },
     {
@@ -1664,7 +1807,8 @@
       "result": {
         "distanceMeters": 172169,
         "durationSeconds": 8083.3,
-        "geometry": "kxq}HkcZ}EfaHffA`|BkhEke@skB~xAqcHr|RskBnxc@u{DhwDyf@z{LguDl{Vg`DzyKOxgN~~B`jVimB~|Ea_Cnz@kj@trGjkAfgI|^l{Kcl@nmFfzAp`Y{}Avy\\ztBtdAzd@~sCdtFjbJ`qAxiN~mt@xao@hv@vuNcLpvF"
+        "geometry": "kxq}HkcZ}EfaHffA`|BkhEke@skB~xAqcHr|RskBnxc@u{DhwDyf@z{LguDl{Vg`DzyKOxgN~~B`jVimB~|Ea_Cnz@kj@trGjkAfgI|^l{Kcl@nmFfzAp`Y{}Avy\\ztBtdAzd@~sCdtFjbJ`qAxiN~mt@xao@hv@vuNcLpvF",
+        "crossings": []
       }
     },
     {
@@ -1680,7 +1824,8 @@
       "result": {
         "distanceMeters": 171694.6,
         "durationSeconds": 8079.7,
-        "geometry": "w}t|Hv{zIqXo[te@azEiv@wuN_nt@yao@aqAyiNqhC_aDgqCauIq|Bc|@teBo~\\izAqdYdl@emF__@w{KakAonIfj@ylG|~Bsz@hmBk~Ea_CggVHygNf`DozK`tDyuVvf@s}Lb}Da{DpkBuxc@hbHa{RdcB_yAjuDbGoi@wcBrFg|G"
+        "geometry": "w}t|Hv{zIqXo[te@azEiv@wuN_nt@yao@aqAyiNqhC_aDgqCauIq|Bc|@teBo~\\izAqdYdl@emF__@w{KakAonIfj@ylG|~Bsz@hmBk~Ea_CggVHygNf`DozK`tDyuVvf@s}Lb}Da{DpkBuxc@hbHa{RdcB_yAjuDbGoi@wcBrFg|G",
+        "crossings": []
       }
     },
     {
@@ -1695,8 +1840,9 @@
       },
       "result": {
         "distanceMeters": 257996.4,
-        "durationSeconds": 11323.4,
-        "geometry": "q_f`Iqj{Fz}Fl{Rjz@dcHh{BxyA~sAbiEpzCffQ|zHrrJ|bFhh^bApgG``E||Crb@|~EhkCtgFjyEx|SbpEjcJzhEzoDhr@toLzxGj}Ktg@~rCcKzjPanC`nIzp@hmO_fAtq@ckGpyQsgBvjc@u|DlzDye@vxLguDl{VuzC|hMzwDpt@t`BluExyGx~H~mAnvFp_@h|IzmDxyE\\jyG~v@rcGpgE~sJ{u@~jGxtLlaEvnBd}E~yG|sAbgGh}T|bC`]pd@|fB~sCr~@v|EzyFliLza@fsCey@zuFv{Jh_Ip_HtyCobAzGm~E"
+        "durationSeconds": 11323.7,
+        "geometry": "q_f`Iqj{Fz}Fl{Rjz@dcHh{BxyA~sAbiEpzCffQ|zHrrJ|bFhh^bApgG``E||Crb@|~EhkCtgFjyEx|SbpEjcJzhEzoDhr@toLzxGj}Ktg@~rCcKzjPanC`nIzp@hmO_fAtq@ckGpyQsgBvjc@u|DlzDye@vxLguDl{VuzC|hMzwDpt@t`BluE|yGb_IzmAdvFp_@h|IzmDxyE\\jyG~v@rcGpgE~sJ{u@~jGxtLlaEvnBd}E~yG|sAbgGh}T|bC`]pd@|fB~sCr~@v|EzyFliLza@fsCey@zuFv{Jh_Ip_HtyCobAzGm~E",
+        "crossings": []
       }
     },
     {
@@ -1710,9 +1856,10 @@
         "lon": 1.2924
       },
       "result": {
-        "distanceMeters": 257783.3,
-        "durationSeconds": 11379.1,
-        "geometry": "{xzzHbstFwGl_F}yCrbAu_Io_HsoFsjJklNbq@{sAii@izEawFe`DwgA{`@gcBy|B}WufGo~T{~ByrA}|CcCgqBc_FqvHqqDc}BoHuIahAt_AohCuRi~BgqDcrH}v@ieGcAg}GisDizEiXatIsrAg`GcuGyxHu`BmuEo{Dyi@nrIake@vf@s}Lb}Da{DngB{jc@~dIasUsc@afMbnCcnIhJsoPqf@cmCmyGk}Kiy@cyLqaEqfDwnEi}IycF{yTkbCcqEua@y|E_`EuzCJusFgfF_`_@czH}pJa|CajQesA}fEu{BmzAc}@_lHkzF_sR"
+        "distanceMeters": 257783.7,
+        "durationSeconds": 11378.8,
+        "geometry": "{xzzHbstFwGl_F}yCrbAu_Io_HsoFsjJklNbq@{sAii@izEawFe`DwgA{`@gcBy|B}WufGo~T{~ByrA}|CcCgqBc_FqvHqqDc}BoHuIahAt_AohCuRi~BgqDcrH}v@ieGcAg}GisDizEiXatIsrAg`GcuGyxHu`BmuEo{Dyi@nrIake@vf@s}Lb}Da{DngB{jc@~dIasUsc@afMbnCcnIhJsoPqf@cmCmyGk}Kiy@cyLqaEqfDwnEi}IycF{yTkbCcqEua@y|E_`EuzCJusFgfF_`_@czH}pJa|CajQesA}fEu{BmzAc}@_lHkzF_sR",
+        "crossings": []
       }
     },
     {
@@ -1728,7 +1875,8 @@
       "result": {
         "distanceMeters": 255550,
         "durationSeconds": 10933.8,
-        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQ|zHrrJ`eFzpf@``E||ChiKleb@~yKftOhr@toLd_Ix`PwHl{PanC`nIzp@hmOcrIflSsgBvjc@u{DhwDyf@z{LovIhvc@f~Brye@{kFhoGak@hnGpxCfpy@wwGfb_AfnGf\\fvEtxQltIx`HptArlEzhE~`Ab|Kz~O"
+        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQ|zHrrJ`eFzpf@``E||ChiKleb@~yKftOhr@toLd_Ix`PwHl{PanC`nIzp@hmOcrIflSsgBvjc@u{DhwDyf@z{LovIhvc@f~Brye@{kFhoGak@hnGpxCfpy@wwGfb_AfnGf\\fvEtxQltIx`HptArlEzhE~`Ab|Kz~O",
+        "crossings": []
       }
     },
     {
@@ -1744,7 +1892,8 @@
       "result": {
         "distanceMeters": 255125.2,
         "durationSeconds": 10961.3,
-        "geometry": "s{p}HdhlImr_@mpa@utEcwQqwGgXh`Hog_A{xCwpy@fj@ylG`mFqtGq~Boue@huIiqc@vf@s}Lb}Da{DngB{jc@~dIasUsc@afMbnCcnIfI}vP}_IedPiy@cyLiqK{dO{iKyib@_`EuzC{eFutf@czH}pJa|CajQ{oEkbHoxH_`\\"
+        "geometry": "s{p}HdhlImr_@mpa@utEcwQqwGgXh`Hog_A{xCwpy@fj@ylG`mFqtGq~Boue@huIiqc@vf@s}Lb}Da{DngB{jc@~dIasUsc@afMbnCcnIfI}vP}_IedPiy@cyLiqK{dO{iKyib@_`EuzC{eFutf@czH}pJa|CajQ{oEkbHoxH_`\\",
+        "crossings": []
       }
     },
     {
@@ -1760,7 +1909,8 @@
       "result": {
         "distanceMeters": 243788.2,
         "durationSeconds": 12737.1,
-        "geometry": "q_f`Iqj{FizCjt^wrDpdQdiA~{QadAtuQn}CzfMvEjiX}`F~aHazCfgNqCplKq|DrePLpkTkwDrwZexDhuGaj@haLw}Kn`Ic}EnxQwvIzjGmsAvgFeZf~ScqCbmI{v@jdTksGplUuyDli_@bhAh{HyyBjiFnaAjnF_bEvmVl]jdJalA`oIliApmKo|@`qFpsEl}Q~e@|nKu_PpsYloA|~ImkDhxCmEbaFuuChbD"
+        "geometry": "q_f`Iqj{FizCjt^wrDpdQdiA~{QadAtuQn}CzfMvEjiX}`F~aHazCfgNqCplKq|DrePLpkTkwDrwZexDhuGaj@haLw}Kn`Ic}EnxQwvIzjGmsAvgFeZf~ScqCbmI{v@jdTksGplUuyDli_@bhAh{HyyBjiFnaAjnF_bEvmVl]jdJalA`oIliApmKo|@`qFpsEl}Q~e@|nKu_PpsYloA|~ImkDhxCmEbaFuuChbD",
+        "crossings": []
       }
     },
     {
@@ -1776,7 +1926,8 @@
       "result": {
         "distanceMeters": 243789.3,
         "durationSeconds": 12783.8,
-        "geometry": "_oxcIlhfItuCibDlEcaFlkDixCmoA}~IvwO_~Ym^_cKetE}zQn}@auFijAqjK|lAarIm]kdJ~aEwmVoaAknFxyBkiFchAi{HtyDmi_@jsGqlUhv@ceTtqCklIdZg~SlsAwgFruI_iGf~EkzQrzK_~Hzh@yfKzyDypH~yDcyZMqkTp|DsePpCqlK`zCggNz_FubHuDuhXo}C{fM`dAuuQajAkzQrsDefQhzCkt^"
+        "geometry": "_oxcIlhfItuCibDlEcaFlkDixCmoA}~IvwO_~Ym^_cKetE}zQn}@auFijAqjK|lAarIm]kdJ~aEwmVoaAknFxyBkiFchAi{HtyDmi_@jsGqlUhv@ceTtqCklIdZg~SlsAwgFruI_iGf~EkzQrzK_~Hzh@yfKzyDypH~yDcyZMqkTp|DsePpCqlK`zCggNz_FubHuDuhXo}C{fM`dAuuQajAkzQrsDefQhzCkt^",
+        "crossings": []
       }
     },
     {
@@ -1792,7 +1943,8 @@
       "result": {
         "distanceMeters": 74308.4,
         "durationSeconds": 3863.9,
-        "geometry": "qekhI~wpEicJy|SeaHgqG}yHweQ_{BszAkfAexF_bDkyAg`LbzAetBirHk`CemCobU_cDqvBjq@}bD{dCc|Ee]iTkhFyd@yq@"
+        "geometry": "qekhI|wpEicJw|SeaHgqG}yHweQ_{BszAkfAexF_bDkyAg`LbzAetBirHk`CemCobU_cDqvBjq@}bD{dCc|Ee]iTkhFyd@yq@",
+        "crossings": []
       }
     },
     {
@@ -1808,7 +1960,8 @@
       "result": {
         "distanceMeters": 74753.7,
         "durationSeconds": 3930.5,
-        "geometry": "m|pkIvyvBhd@xl@jTziFp|Et`@|bDzdCpvBkq@nbU~bDj`CdmCdtBhrHf`LczAnlD|xAh|@vwFpzBn{AlzHvdQt`HfrGhcJx|S"
+        "geometry": "m|pkIvyvBhd@xl@jTziFp|Et`@|bDzdCpvBkq@nbU~bDj`CdmCdtBhrHf`LczAnlD|xAh|@vwFpzBn{AlzHvdQt`HfrGhcJx|S",
+        "crossings": []
       }
     },
     {
@@ -1824,7 +1977,8 @@
       "result": {
         "distanceMeters": 120806.8,
         "durationSeconds": 6376.2,
-        "geometry": "qekhI~wpEjdGos@}Yh{DvfAdnMllG|fR~rBz~LziHhXls@dcMhpC|nB_CzxEj_CvqGneDwB|hExuG~bCg^|gCmwCtiHjuCrsBicBhlCzQr}FuoHl}AqB~iIm|Gr@lgAz~@tm@tkF_cAtdBvnDviHptGp_AniGd~GroKzpDzaBlsAv`Cd~Dvo@"
+        "geometry": "qekhI|wpEjdGms@}Yh{DvfAdnMllG|fR~rBz~LziHhXls@dcMhpC|nB_CzxEj_CvqGneDwB|hExuG~bCg^|gCmwCtiHjuCrsBicBhlCzQr}FuoHl}AqB~iIm|Gr@lgAz~@tm@tkF_cAtdBvnDviHptGp_AniGd~GroKzpDzaBlsAv`Cd~Dvo@",
+        "crossings": []
       }
     },
     {
@@ -1840,7 +1994,8 @@
       "result": {
         "distanceMeters": 120092.4,
         "durationSeconds": 6326.3,
-        "geometry": "_oxcIlhfIaqBQmrIysGe~GsoKq_AoiGsiHqrGydBwpDukF~bA}zAw`B{pHdjGs}AjB}yFnmH}nC}PcuBpcBugH{uCigCnwCcdCd^qiEevG{bD`Kq`CctGfAk`F}pCypBer@}_MwlHiZcoB}zLmmGmiR}eAmeMhNoxDyxFrg@"
+        "geometry": "_oxcIlhfIaqBQmrIysGe~GsoKq_AoiGsiHqrGydBwpDukF~bA}zAw`B{pHdjGs}AjB}yFnmH}nC}PcuBpcBugH{uCigCnwCcdCd^qiEevG{bD`Kq`CctGfAk`F}pCypBer@}_MwlHiZcoB}zLmmGmiR}eAmeMhNoxDyxFrg@",
+        "crossings": []
       }
     },
     {
@@ -1856,7 +2011,8 @@
       "result": {
         "distanceMeters": 115641.2,
         "durationSeconds": 5379,
-        "geometry": "qekhI~wpErCjw@cuI|~Aot@njEr^feDm~GhjF{nEpAk~EnwFefDrs@qjKfmOkuDf_Ce`X}yD}|Nnk@wvHiwGagHauAqgAba@ss@bbDu~CrbCsuDq|ByjI|k@e}DnyCi|AvoEfDxzJw|CdrMyBzhIewA~hC"
+        "geometry": "qekhI|wpErClw@cuI|~Aot@njEr^feDm~GhjF{nEpAk~EnwFefDrs@qjKfmOkuDf_Ce`X}yD}|Nnk@wvHiwGagHauAqgAba@ss@bbDu~CrbCsuDq|ByjI|k@e}DnyCi|AvoEfDxzJw|CdrMyBzhIewA~hC",
+        "crossings": []
       }
     },
     {
@@ -1872,7 +2028,8 @@
       "result": {
         "distanceMeters": 115119.9,
         "durationSeconds": 5397.3,
-        "geometry": "_simIburHdwA_iCxB{hIv|CerMuDigKh|AidEn}DoyC`kIwl@xsDz}B`dD_iCft@mcD~cAuYjfHttAxvHlwGd|Nwk@p`XdzDnkE{~CttJqlNdfDss@j{EsxFzqEm@l~GijFs^geDnt@ojEnpIiwC"
+        "geometry": "_simIburHdwA_iCxB{hIv|CerMuDigKh|AidEn}DoyC`kIwl@xsDz}B`dD_iCft@mcD~cAuYjfHttAxvHlwGd|Nwk@p`XdzDnkE{~CttJqlNdfDss@j{EsxFzqEm@l~GijFs^geDnt@ojEnpIiwC",
+        "crossings": []
       }
     },
     {
@@ -1887,8 +2044,9 @@
       },
       "result": {
         "distanceMeters": 154593.4,
-        "durationSeconds": 8245.7,
-        "geometry": "qekhI~wpEbQbfAcsCpiFdxAz|BsRhpEwjCzhOoiA|gShGlrKroDjsG}pAjnHwkA`gByTp~IhfBzvWg[beJvkAxlMtpAtbEic@l_LlfAheQq{BbpGzNd`DqmClhVsaDlvHkmBxUqfIvhIkkDzrTkzAv`BsfIrxVsoGbpZcrFxsFqnC}m@}`FhqAamDttDyvAxgGbFveK"
+        "durationSeconds": 8245.8,
+        "geometry": "qekhI|wpEbQdfAcsCpiFdxAz|BsRhpEwjCzhOoiA|gShGlrKroDjsG}pAjnHwkA`gByTp~IhfBzvWg[beJvkAxlMtpAtbEic@l_LlfAheQq{BbpGzNd`DqmClhVsaDlvHkmBxUqfIvhIkkDzrTkzAv`BsfIrxVsoGbpZcrFxsFqnC}m@}`FhqAamDttDyvAxgGbFveK",
+        "crossings": []
       }
     },
     {
@@ -1904,7 +2062,8 @@
       "result": {
         "distanceMeters": 156273.9,
         "durationSeconds": 8280,
-        "geometry": "k~{jIhrvPcFweKxvAygGliCyiD~bGc}AnnCtn@|sFwuFloG_nZrfIsxVjzAw`BjkD{rTpfIwhIjmByUraDmvHpmCmhV{Ne`DbxBinGmRwlKqo@kyDhc@m_LupAubEwkAylMf[ceJifB{vWxTq~IvkAagB~nAamHumDutGiGmrKniA}gSp|CurU}xAc~Bkx@qoE||DkfB"
+        "geometry": "k~{jIhrvPcFweKxvAygGliCyiD~bGc}AnnCtn@|sFwuFloG_nZrfIsxVjzAw`BjkD{rTpfIwhIjmByUraDmvHpmCmhV{Ne`DbxBinGmRwlKqo@kyDhc@m_LupAubEwkAylMf[ceJifB{vWxTq~IvkAagB~nAamHumDutGiGmrKniA}gSp|CurU}xAc~Bkx@qoE||DkfB",
+        "crossings": []
       }
     },
     {
@@ -1920,7 +2079,8 @@
       "result": {
         "distanceMeters": 185006.5,
         "durationSeconds": 8368.3,
-        "geometry": "qekhI~wpEbQbfAcsCpiFfxA|}Bs_Dl`V}cAx}U_aVbdFunZrySqtEt_HseBvb@wkFtbGknC``FofKhmBeyInv^q_CnfGmGnaYrxAhwXe^tpIg{BxeJt_@~qLqy@ldIgcIjhV{k@`aFixBpuBejCb~Ji}Ap`Cun@t`R|wBnn\\qY`rGht@d}PjxCprK~XffEaZ|~D`v@sO"
+        "geometry": "qekhI|wpEbQdfAcsCpiFfxA|}Bs_Dl`V}cAx}U_aVbdFunZrySqtEt_HseBvb@wkFtbGknC``FofKhmBeyInv^q_CnfGmGnaYrxAhwXe^tpIg{BxeJt_@~qLqy@ldIgcIjhV{k@`aFixBpuBejCb~Ji}Ap`Cun@t`R|wBnn\\qY`rGht@d}PjxCprK~XffEaZ|~D`v@sO",
+        "crossings": []
       }
     },
     {
@@ -1936,7 +2096,8 @@
       "result": {
         "distanceMeters": 186457.2,
         "durationSeconds": 8360.3,
-        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DkxCqrKit@e}PpYarGqxBwn\\ln@maRn}Am`CzjCg}JhxBquBjk@waFvcIugV|x@_eIu_@sqLf{B_fJz]kpIuwAgwXnG_eYf}B}_GpvI_e_@`kKmcBdnCu_FvkF_cGjeByb@rtEq_H`oZsySvzU{kFtkA}{Up|CurU}xAc~Bkx@qoE||DkfB"
+        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DkxCqrKit@e}PpYarGqxBwn\\ln@maRn}Am`CzjCg}JhxBquBjk@waFvcIugV|x@_eIu_@sqLf{B_fJz]kpIuwAgwXnG_eYf}B}_GpvI_e_@`kKmcBdnCu_FvkF_cGjeByb@rtEq_H`oZsySvzU{kFtkA}{Up|CurU}xAc~Bkx@qoE||DkfB",
+        "crossings": []
       }
     },
     {
@@ -1951,8 +2112,9 @@
       },
       "result": {
         "distanceMeters": 190085.6,
-        "durationSeconds": 8569,
-        "geometry": "qekhI~wpEopIhwC{TvpJ{tZ~yO_{PdkSogXywDq{Ntk@wvHiwGagHauA{{GzgIsqKg~BmfHp`E_kBvwEmbLma@qmFzsBoxCvaMitX`cFwjKfzOhAr{Kw|LzrF{nDh|GoiPyhCetCnvCiiNrGmfHgzEsjA|{A"
+        "durationSeconds": 8560.8,
+        "geometry": "qekhI|wpEopIjwC{TvpJ{tZ~yO_{PdkSogXywDq{Ntk@wvHiwGagHauA{{GzgIsqKg~BmfHp`E_kBvwEmbLma@qmFzsBoxCvaMitX`cFwjKfzOhAr{Kw|LzrF{nDh|GoiPyhCetCnvCiiNrGmfHgzEsjA|{A",
+        "crossings": []
       }
     },
     {
@@ -1968,7 +2130,8 @@
       "result": {
         "distanceMeters": 188456.9,
         "durationSeconds": 8439,
-        "geometry": "q{eqI~llIxqA_fB~_Gt_FphO_CrsCovCdfPviCppD_}GhsLibGrHioKjkKgzO`sXoaFvxCqaMnmF{sB``Lpb@bmBiyErdHo_EbrKd~Bh~GchIjfHttAxvHlwGd|Nwk@pfXzwDd{PcjSztZ_zOzTwpJnpIiwC"
+        "geometry": "q{eqI~llIxqA_fB~_Gt_FphO_CrsCovCdfPviCppD_}GhsLibGrHioKjkKgzO`sXoaFvxCqaMnmF{sB``Lpb@bmBiyErdHo_EbrKd~Bh~GchIjfHttAxvHlwGd|Nwk@pfXzwDd{PcjSztZ_zOzTwpJnpIiwC",
+        "crossings": []
       }
     },
     {
@@ -1984,7 +2147,8 @@
       "result": {
         "distanceMeters": 94418.4,
         "durationSeconds": 4654.8,
-        "geometry": "m|pkIvyvB~Odo@hSkAxF~wDjzA`eK|EphF}MbhCwmE~yDkh@~gAnA|sF`t@t{Is}DzqNbUlb@gu@dt@aLxwBoe@tz@gRd`Bjx@`kEzHraO~o@aCpi@l|@axAldEh_@~sIoDruCshFuxAc`Ah`@ss@bbD{pAzd@ujA~{AgsDszBy}BzZa|Au^gvBhp@kzDvwCi|AvoEzErhJkMbrA_pCfqKcUpfElS~wBmg@hgB{p@~i@"
+        "geometry": "m|pkIvyvB~Odo@hSkAxF~wDjzA`eK|EphF}MbhCwmE~yDkh@~gAnA|sF`t@t{Is}DzqNbUlb@gu@dt@aLxwBoe@tz@gRd`Bjx@`kEzHraO~o@aCpi@l|@axAldEh_@~sIoDruCshFuxAc`Ah`@ss@bbD{pAzd@ujA~{AgsDszBy}BzZa|Au^gvBhp@kzDvwCi|AvoEzErhJkMbrA_pCfqKcUpfElS~wBmg@hgB{p@~i@",
+        "crossings": []
       }
     },
     {
@@ -2000,7 +2164,8 @@
       "result": {
         "distanceMeters": 94214.7,
         "durationSeconds": 4670.8,
-        "geometry": "_simIburH|q@cp@jf@eaBmS_xBbUqfEf}CyuMeEucK|bBklEzvDmqCjuB}n@rzA~^`~Bu[nrDl{BnjA{{AfqAaf@hr@q`Dv`Am`@tuCjeAtlAmEhIc{B_c@ssIp{Am_Eih@yaAuq@xFyGceOuu@k}Etv@yiC`LywBrt@ot@qUib@t~DuqNat@u{IoA}sFjh@_hAvmE_zD|MchC}EqhFo{AabKeE_vDyd@yq@"
+        "geometry": "_simIburH|q@cp@jf@eaBmS_xBbUqfEf}CyuMeEucK|bBklEzvDmqCjuB}n@rzA~^`~Bu[nrDl{BnjA{{AfqAaf@hr@q`Dv`Am`@tuCjeAtlAmEhIc{B_c@ssIp{Am_Eih@yaAuq@xFyGceOuu@k}Etv@yiC`LywBrt@ot@qUib@t~DuqNat@u{IoA}sFjh@_hAvmE_zD|MchC}EqhFo{AabKeE_vDyd@yq@",
+        "crossings": []
       }
     },
     {
@@ -2015,8 +2180,9 @@
       },
       "result": {
         "distanceMeters": 168862.8,
-        "durationSeconds": 7844.8,
-        "geometry": "m|pkIvyvBhd@xl@dbB`~P|EphF}MbhCcwF~bGpv@rpQqdHd`Zjx@`kEzHraOpzAjx@axAldEzWtmNmsGckA}eAfpDofDnfComDi}BirGjQoqF|kD_kBvwEmbLma@aoFbuB_wCn`M{oXv_FeoKp}OhAr{Kw|LzrFmrDf~G_cPsjCcrEj~Cm|OoQccEwjEy_Ap_B"
+        "durationSeconds": 7836.6,
+        "geometry": "m|pkIvyvBhd@xl@dbB`~P|EphF}MbhCcwF~bGpv@rpQqdHd`Zjx@`kEzHraOpzAjx@axAldEzWtmNmsGckA}eAfpDofDnfComDi}BirGjQoqF|kD_kBvwEmbLma@aoFbuB_wCn`M{oXv_FeoKp}OhAr{Kw|LzrFmrDf~G_cPsjCcrEj~Cm|OoQccEwjEy_Ap_B",
+        "crossings": []
       }
     },
     {
@@ -2032,7 +2198,8 @@
       "result": {
         "distanceMeters": 167551.6,
         "durationSeconds": 7712.5,
-        "geometry": "q{eqI~llIxqA_fBrhCdxDjvBnf@phO_CrsCovCdfPviCppD_}GhsLibGrHioKjkKgzO`sXoaFbwCg`MboFeuBrbLja@|cBapEfdEu|ChdIqi@ppDl~BpeDegCb_A_mDlrGlt@uT{wMp{Am_E_{A_z@yGceOuu@k}EnbHcnYqv@spQbwF_cG|MchC}EqhFuaBayPyd@yq@"
+        "geometry": "q{eqI~llIxqA_fBrhCdxDjvBnf@phO_CrsCovCdfPviCppD_}GhsLibGrHioKjkKgzO`sXoaFbwCg`MboFeuBrbLja@|cBapEfdEu|ChdIqi@ppDl~BpeDegCb_A_mDlrGlt@uT{wMp{Am_E_{A_z@yGceOuu@k}EnbHcnYqv@spQbwF_cG|MchC}EqhFuaBayPyd@yq@",
+        "crossings": []
       }
     },
     {
@@ -2047,8 +2214,9 @@
       },
       "result": {
         "distanceMeters": 192267.3,
-        "durationSeconds": 9516.4,
-        "geometry": "m|pkIvyvBhd@xl@zdBdpQ_BnyHy~F`iHpv@rpQqdHd`Zjx@`kEzHraOpzAjx@axAldEtZ`gNouEeaAhaBfuJyb@tjErmA~eKyHr|Lf|Dvu@ze@|wFy_@tcHx_AtoEdiEv}Fp}CzHk|Mnzg@gCjmXtxA~iXy`ArnLlgAtdFz[tmMrv@b`DfpEb}BrjCljJwo@zyFtVfiVhaEhaDtrBqjAn{@ji@jlAzxJbxCtmLfdAbx@qJb|AiaDlnE}wBl{G{D`eM"
+        "durationSeconds": 9516.5,
+        "geometry": "m|pkIvyvBhd@xl@zdBdpQ_BnyHy~F`iHpv@rpQqdHd`Zjx@`kEzHraOpzAjx@axAldEtZ`gNouEeaAhaBfuJyb@tjErmA~eKyHr|Lf|Dvu@ze@|wFy_@tcHx_AtoEdiEv}Fp}CzHk|Mnzg@gCjmXtxA~iXy`ArnLlgAtdFz[tmMrv@b`DfpEb}BrjCljJwo@zyFtVfiVhaEhaDtrBqjAn{@ji@jlAzxJbxCtmLfdAbx@qJb|AiaDlnE}wBl{G{D`eM",
+        "crossings": []
       }
     },
     {
@@ -2064,7 +2232,8 @@
       "result": {
         "distanceMeters": 192195.6,
         "durationSeconds": 9522.7,
-        "geometry": "k~{jIhrvPzDaeMbyBg~Gb`DskElJwzAcdAoy@cxCumLklA{xJo{@ki@urBpjAiaEiaDuVgiVvo@{yFsjCmjJgpEc}Bsv@c`D{[umMchAieFp`AajLwwA}mXlBioXfzMu`g@g}Coa@yeEmrF_aAuwEf`@gfH{e@}wFi~Dur@pJi{L}nAo`Krc@_wE_dBisJ~rE`h@mYamMp{Am_E_{A_z@yGceOuu@k}EnbHcnYqv@spQx~FaiH~AoyHkdBekQyd@yq@"
+        "geometry": "k~{jIhrvPzDaeMbyBg~Gb`DskElJwzAcdAoy@cxCumLklA{xJo{@ki@urBpjAiaEiaDuVgiVvo@{yFsjCmjJgpEc}Bsv@c`D{[umMchAieFp`AajLwwA}mXlBioXfzMu`g@g}Coa@yeEmrF_aAuwEf`@gfH{e@}wFi~Dur@pJi{L}nAo`Krc@_wE_dBisJ~rE`h@mYamMp{Am_E_{A_z@yGceOuu@k}EnbHcnYqv@spQx~FaiH~AoyHkdBekQyd@yq@",
+        "crossings": []
       }
     },
     {
@@ -2080,7 +2249,8 @@
       "result": {
         "distanceMeters": 194760.9,
         "durationSeconds": 9759.2,
-        "geometry": "m|pkIvyvBty@twGp{d@dxGpuFn`Mf`LczAnlD|xAh|@vwFlc[zfg@zaGiz@vrBjfBbsBjuZl`Kxf`@ziHhXls@dcMhpC|nB_CzxEl{BpnGliDQ|hExuG|kGuvDtiHjuC|`GmpA`gTupQn`AbvBtkF_cAloKhdMp_AniGd~GroKndMjtG"
+        "geometry": "m|pkIvyvBty@twGp{d@dxGpuFn`Mf`LczAnlD|xAh|@vwFlc[zfg@zaGiz@vrBjfBbsBjuZl`Kxf`@ziHhXls@dcMhpC|nB_CzxEl{BpnGliDQ|hExuG|kGuvDtiHjuC|`GmpA`gTupQn`AbvBtkF_cAloKhdMp_AniGd~GroKndMjtG",
+        "crossings": []
       }
     },
     {
@@ -2096,7 +2266,8 @@
       "result": {
         "distanceMeters": 194035.4,
         "durationSeconds": 9673.2,
-        "geometry": "_oxcIlhfIodMktGe~GsoKq_AoiGmoKidMukF~bA}zAw`BmjS`|PaeGrqAugH{uCstGrtDkaEctGqgDfG{{BipGfAk`F}pCypBer@}_MwlHiZq}Jke`@{rBwtZorBcfBw|F``Awh[}lg@kfAexF_bDkyAg`LbzAquFo`Mc{d@utGcz@e{G"
+        "geometry": "_oxcIlhfIodMktGe~GsoKq_AoiGmoKidMukF~bA}zAw`BmjS`|PaeGrqAugH{uCstGrtDkaEctGqgDfG{{BipGfAk`F}pCypBer@}_MwlHiZq}Jke`@{rBwtZorBcfBw|F``Awh[}lg@kfAexF_bDkyAg`LbzAquFo`Mc{d@utGcz@e{G",
+        "crossings": []
       }
     },
     {
@@ -2112,7 +2283,8 @@
       "result": {
         "distanceMeters": 199508.7,
         "durationSeconds": 9300,
-        "geometry": "m|pkIvyvBhd@xl@zdBdpQ_BnyHy~F`iHpv@rpQqdHd`Zjx@`kEzHraOpzAjx@axAldEtZ`gNquEibAjaBjvJyb@tjErmA~eKyHr|Lf|Dvu@ze@|wFy_@tcHx_AtoEvbErxFlbDtJA`y@c{Mjff@{BvjXlxAfbYi_@rkIgyBxyIla@j~Kiu@neIgbCbzJufE|eK{k@`aFixBpuBynFt|Oyh@haRjxBzp[qY`rGdr@jlPnzCjcL~XffEaZ|~D`v@sO"
+        "geometry": "m|pkIvyvBhd@xl@zdBdpQ_BnyHy~F`iHpv@rpQqdHd`Zjx@`kEzHraOpzAjx@axAldEtZ`gNquEibAjaBjvJyb@tjErmA~eKyHr|Lf|Dvu@ze@|wFy_@tcHx_AtoEvbErxFlbDtJA`y@c{Mjff@{BvjXlxAfbYi_@rkIgyBxyIla@j~Kiu@neIgbCbzJufE|eK{k@`aFixBpuBynFt|Oyh@haRjxBzp[qY`rGdr@jlPnzCjcL~XffEaZ|~D`v@sO",
+        "crossings": []
       }
     },
     {
@@ -2128,7 +2300,8 @@
       "result": {
         "distanceMeters": 199206.2,
         "durationSeconds": 9262.7,
-        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DozCkcLer@klPpYarG}xBqn[hh@wcRzoFq|OhxBquBjk@waFdgEgeKfbCczJrt@wdIka@k_LpzBy_Jt]meIowAebYlBioXdzMief@gaDg`AwaEaoF_aAuwEf`@gfH{e@}wFi~Dur@pJi{L}nAo`Krc@_wE_dBisJ~rE`h@mYamMp{Am_E_{A_z@yGceOuu@k}EnbHcnYqv@spQx~FaiH~AoyHkdBekQyd@yq@"
+        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DozCkcLer@klPpYarG}xBqn[hh@wcRzoFq|OhxBquBjk@waFdgEgeKfbCczJrt@wdIka@k_LpzBy_Jt]meIowAebYlBioXdzMief@gaDg`AwaEaoF_aAuwEf`@gfH{e@}wFi~Dur@pJi{L}nAo`Krc@_wE_dBisJ~rE`h@mYamMp{Am_E_{A_z@yGceOuu@k}EnbHcnYqv@spQx~FaiH~AoyHkdBekQyd@yq@",
+        "crossings": []
       }
     },
     {
@@ -2144,7 +2317,8 @@
       "result": {
         "distanceMeters": 84385.9,
         "durationSeconds": 3876.4,
-        "geometry": "_simIburH_lBy`HodAkd@wnF`TcbDr`GgjEmi@a{BzdKqpCblAogAbjIuu@j{@gyBg^a~H_tK{cRfvHq~DnbH{vO{nCcrEj~Cm|OoQccEwjEy_Ap_B"
+        "geometry": "_simIburH_lBy`HodAkd@wnF`TcbDr`GgjEmi@a{BzdKqpCblAogAbjIuu@j{@gyBg^a~H_tK{cRfvHq~DnbH{vO{nCcrEj~Cm|OoQccEwjEy_Ap_B",
+        "crossings": []
       }
     },
     {
@@ -2160,7 +2334,8 @@
       "result": {
         "distanceMeters": 85050.4,
         "durationSeconds": 3841.2,
-        "geometry": "q{eqI~llIxqA_fBrhCdxDjvBnf@phO_CrsCovCtxOhnC`~DqaH`fRqwHxaIjwKdvBrZht@iz@vz@upHr{CebB~`CyoK`eEvp@vyCqzFzxFa[~kAbZjdBnlH"
+        "geometry": "q{eqI~llIxqA_fBrhCdxDjvBnf@phO_CrsCovCtxOhnC`~DqaH`fRqwHxaIjwKdvBrZht@iz@vz@upHr{CebB~`CyoK`eEvp@vyCqzFzxFa[~kAbZjdBnlH",
+        "crossings": []
       }
     },
     {
@@ -2175,8 +2350,9 @@
       },
       "result": {
         "distanceMeters": 125025.3,
-        "durationSeconds": 6757.8,
-        "geometry": "_simIburHuEzVrn@`~A|iG{t@dlCcuB|kCn}Kxp@x}@~uAtg@~vB`jEdf@doBly@dfAgAvzArwCdkFxa@~oD`aBfc@rGzlAtnAv|CfRx}FtoB|eHh\\fD}Rx\\twAp|E~_BfpM`x@~oR_VbfHwi@dzBj]fJrLxvCl[raAkB~wChq@ppF{PfdA~`AxpDzkBfQryAdzA`aBvxEfh@hrCwFtkBoh@ljC`TvnH}Vd_HpRz~Bld@vaBnaDnxAreAwKlm@i}@n{@ji@lKp~Ane@jkAlY|lEjr@xaAvdBzjJfdAbx@qJb|AcbAv_Ce~AtmA}wBl{GqWx~HtQfeC"
+        "durationSeconds": 6756.6,
+        "geometry": "_simIburHuEzVrn@`~A|iG{t@dlCcuB|kCn}Kxp@x}@~uAtg@~vB`jEdf@doBly@dfA{@n{AfwCljFxa@~oD`aBfc@rGzlAtnAv|CfRx}FtoB|eHh\\fD}Rx\\twAp|E~_BfpM`x@~oR_VbfHwi@dzBj]fJrLxvCl[raAkB~wChq@ppF{PfdA~`AxpDzkBfQryAdzA`aBvxEfh@hrCwFtkBoh@ljC`TvnH}Vd_HpRz~Bld@vaBnaDnxAreAwKlm@i}@n{@ji@lKp~Ane@jkAlY|lEjr@xaAvdBzjJfdAbx@qJb|AcbAv_Ce~AtmA}wBl{GqWx~HtQfeC",
+        "crossings": []
       }
     },
     {
@@ -2190,9 +2366,10 @@
         "lon": -1.57562
       },
       "result": {
-        "distanceMeters": 124553.7,
-        "durationSeconds": 6774.1,
-        "geometry": "k~{jIhrvPuQgeCpWy~HbyBg~GhxA{rAxfAwwBlJwzAcdAoy@wdB{jJkr@yaAmY}lEoe@kkAmKq~Ao{@ki@mm@h}@seAvKoaDoxAmd@waBqR{~B|Ve_HaTwnHnh@mjCvFukBgh@irCaaBwxEsyAezA{kBgQ_aAypDzPgdAiq@qpFjB_xCm[saAsLyvCa^{Jli@ezBbV{nHmy@wnRw}AchMuwAq|E|Ry\\i\\gDuoB}eHgRy}FunAw|CsG{lAaaBgc@ya@_pD{yCkkFvCuuAi{@enAqd@alB_wBajEowA{h@et@mbAoRwiB{y@mwAkw@qlEev@rNsrAt_BijCz[iqCyxB}XvX"
+        "distanceMeters": 124791.1,
+        "durationSeconds": 6856.2,
+        "geometry": "k~{jIhrvPuQgeCpWy~HbyBg~GhxA{rAxfAwwBlJwzAcdAoy@wdB{jJkr@yaAmY}lEoe@kkAmKq~Ao{@ki@mm@h}@seAvKoaDoxAmd@waBqR{~B|Ve_HaTwnHnh@mjCvFukBgh@irCaaBwxEsyAezA{kBgQ_aAypDzPgdAiq@qpFjB_xCm[saAsLyvCa^{Jli@ezBbV{nHmy@wnRw}AchMuwAq|E|Ry\\i\\gDuoB}eHgRy}FunAw|CsG{lAaaBgc@ya@_pD{yCkkFvCquAi{@inAqd@alBct@iSWws@caA_aCowA{h@et@mbAoRwiB{y@mwAkw@qlEev@rNsrAt_BijCz[iqCyxB}XvX",
+        "crossings": []
       }
     },
     {
@@ -2207,8 +2384,9 @@
       },
       "result": {
         "distanceMeters": 132266.7,
-        "durationSeconds": 6541.4,
-        "geometry": "_simIburH|g@|uB|iG{t@nlCutBrkC`}KxgCnfB`yBtmEp~AvrDgAvzArwCdkFrd@duDf~A`^dxA|mFzQd|FrlC|iHaSj\\twAp|Et`B|uMtq@vyUyYbgFgyBxyIla@j~Kiu@neIgbCbzJufE|eK{k@`aFcvCzlDmvEfaPkc@lePjxBzp[qY`rGdr@jlPnzCjcL~XffEaZ|~D`v@sO"
+        "durationSeconds": 6540.1,
+        "geometry": "_simIburH|g@|uB|iG{t@nlCutBrkC`}KxgCnfB`yBtmEp~AvrD{@n{AfwCljFrd@duDf~A`^dxA|mFzQd|FrlC|iHaSj\\twAp|Et`B|uMtq@vyUyYbgFgyBxyIla@j~Kiu@neIgbCbzJufE|eK{k@`aFcvCzlDmvEfaPkc@lePjxBzp[qY`rGdr@jlPnzCjcL~XffEaZ|~D`v@sO",
+        "crossings": []
       }
     },
     {
@@ -2222,9 +2400,10 @@
         "lon": -1.57562
       },
       "result": {
-        "distanceMeters": 131564.2,
-        "durationSeconds": 6514.1,
-        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DozCkcLer@klPpYarG}xBqn[rg@q|QlzEg{NlnCa~Cjk@waFdgEgeKfbCczJrt@wdIka@k_LfyB_zIh^q|Hqv@scSidDcqUslC}iH{Qe|FexA}mFg~Aa^sd@euD{yCkkFvCuuAy~AswDayBumEulCilBydCknKavGxjCgkDa_B"
+        "distanceMeters": 131801.6,
+        "durationSeconds": 6596.2,
+        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DozCkcLer@klPpYarG}xBqn[rg@q|QlzEg{NlnCa~Cjk@waFdgEgeKfbCczJrt@wdIka@k_LfyB_zIh^q|Hqv@scSidDcqUslC}iH{Qe|FexA}mFg~Aa^sd@euD{yCkkFvCquAy~AwwDev@}V{aAwuDulCilBydCknKavGxjCgkDa_B",
+        "crossings": []
       }
     },
     {
@@ -2240,7 +2419,8 @@
       "result": {
         "distanceMeters": 223267.2,
         "durationSeconds": 10223.5,
-        "geometry": "_simIburHoqDefIwnF`TcbDr`GgjEmi@gnK~yY{sLssL{eRbvHabE`cHivOqoCetCnvCywO|A{pIqtHm|c@nvZgu\\voj@iyD{vCehHbzGisCjk`@u~CtlNmhJ~|HgcHhxZlCxbWlxFfds@y]ffKzkDblQ{w@|hGkuC|iDjX~vK"
+        "geometry": "_simIburHoqDefIwnF`TcbDr`GgjEmi@gnK~yY{sLssL{eRbvHabE`cHivOqoCetCnvCywO|A{pIqtHm|c@nvZgu\\voj@iyD{vCehHbzGisCjk`@u~CtlNmhJ~|HgcHhxZlCxbWlxFfds@y]ffKzkDblQ{w@|hGkuC|iDhX~vK",
+        "crossings": []
       }
     },
     {
@@ -2256,7 +2436,8 @@
       "result": {
         "distanceMeters": 224184.8,
         "durationSeconds": 10268,
-        "geometry": "ukotIfwmRqXuzKxsCodD~x@ghG{kDumQx]ggKoxFucs@{Co`WjjHyh[lbJgoHh}CyiNttCgn`@piHw_HdtDrzC~x\\{mj@r|c@_xZjqIttHbwOq@dtCovChvOpnCz_EyaH`hRqwH~tLjsLtpKk`Z`eEvp@vyCqzFzxFa[jqDrgI"
+        "geometry": "ukotIfwmRqXuzKxsCodD~x@ghG{kDumQx]ggKoxFucs@{Co`WjjHyh[lbJgoHh}CyiNttCgn`@piHw_HdtDrzC~x\\{mj@r|c@_xZjqIttHbwOq@dtCovChvOpnCz_EyaH`hRqwH~tLjsLtpKk`Z`eEvp@vyCqzFzxFa[jqDrgI",
+        "crossings": []
       }
     },
     {
@@ -2272,7 +2453,8 @@
       "result": {
         "distanceMeters": 140552.9,
         "durationSeconds": 6608.7,
-        "geometry": "q{eqI~llIzIkv@}{@ucBk|QdjKe{C|rFguJ~mEm~PxoZqdGdpFcyBfvG_~AnEszAg}CibJ~~JiwAd~\\o}CnuJwAj~BmhJ~|HkpClyHk]ltG{sBllHxCx~V`y@rmE}GdyCfvC`oX`p@jkNy]ffK`cC~{Hxg@boG{w@|hGkuC|iDjX~vK"
+        "geometry": "q{eqI~llIzIkv@}{@ucBk|QdjKe{C|rFguJ~mEm~PxoZqdGdpFcyBfvG_~AnEszAg}CibJ~~JiwAd~\\o}CnuJwAj~BmhJ~|HkpClyHk]ltG{sBllHxCx~V`y@rmE}GdyCfvC`oX`p@jkNy]ffK`cC~{Hxg@boG{w@|hGkuC|iDhX~vK",
+        "crossings": []
       }
     },
     {
@@ -2288,7 +2470,8 @@
       "result": {
         "distanceMeters": 140929,
         "durationSeconds": 6702.1,
-        "geometry": "ukotIfwmRqXuzKxsCodD~x@ghGig@ioGqcCk}Hx]ggKgp@qkNkvCspXnH_uCky@ooE{Co`W|sBwkHz_@m}GptCs}HlbJgoHvAk~Bh{CynJzxAcc]hdJkfKrxAvaD|`BcLdmBobGdnGe|Fl~PyoZfuJ_nEd}C_uFprQgfKvcAxaB{Ijv@"
+        "geometry": "ukotIfwmRqXuzKxsCodD~x@ghGig@ioGqcCk}Hx]ggKgp@qkNkvCspXnH_uCky@ooE{Co`W|sBwkHz_@m}GptCs}HlbJgoHvAk~Bh{CynJzxAcc]hdJkfKrxAvaD|`BcLdmBobGdnGe|Fl~PyoZfuJ_nEd}C_uFprQgfKvcAxaB{Ijv@",
+        "crossings": []
       }
     },
     {
@@ -2304,7 +2487,8 @@
       "result": {
         "distanceMeters": 179304,
         "durationSeconds": 8526.4,
-        "geometry": "q{eqI~llIxqA_fBrhCdxDjvBnf@phO_CrsCovCtxOhnC`~DqaH`fRqwHjcIrtKabBxbImVx_GbiF`ya@_fBlqFzQxkNsSzoLkr@dvElUzqBjpJ`|Sni@}M_Y~a@haBluDjwGlxA|UbcFhcC`~AlkA`hE`wBrC|iBxuBhiBtvFha@ndM`yEdkBr~@ndEbbDnmDdaAf|FnkAvQxdAx~BbhB~`LnyAtsl@xvCbhK~XffEaZ|~D`v@sO"
+        "geometry": "q{eqI~llIxqA_fBrhCdxDjvBnf@phO_CrsCovCtxOhnC`~DqaH`fRqwHjcIrtKabBxbImVx_GbiF`ya@_fBlqFzQxkNsSzoLkr@dvElUzqBjpJ`|Sni@}M_Y~a@haBluDjwGlxA|UbcFhcC`~AlkA`hE`wBrC|iBxuBhiBtvFha@ndM`yEdkBr~@ndEbbDnmDdaAf|FnkAvQxdAx~BbhB~`LnyAtsl@xvCbhK~XffEaZ|~D`v@sO",
+        "crossings": []
       }
     },
     {
@@ -2320,7 +2504,8 @@
       "result": {
         "distanceMeters": 178588.3,
         "durationSeconds": 8463.8,
-        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DyvCchK{u@sgQdYyuGm_BaeXoeAepEydAy~BokAwQeaAg|FcbDomDs~@odEayEekBia@odMiiBuvF}iByuBawBsCmkAahEicCa~A}UccFkwGmxAiaBmuD~X_b@oi@|MkpJa|SmU{qBjr@evE|RepLyQskNjbB}wGgeFum`@tTm}Fv_BwfI}~HwvK{cRfvHq~DnbH{vO{nCcrEj~Cm|OoQccEwjEy_Ap_B"
+        "geometry": "ydglIbzcRoy@rV~\\umEoXo~DyvCchK{u@sgQdYyuGm_BaeXoeAepEydAy~BokAwQeaAg|FcbDomDs~@odEayEekBia@odMiiBuvF}iByuBawBsCmkAahEicCa~A}UccFkwGmxAiaBmuD~X_b@oi@|MkpJa|SmU{qBjr@evE|RepLyQskNjbB}wGgeFum`@tTm}Fv_BwfI}~HwvK{cRfvHq~DnbH{vO{nCcrEj~Cm|OoQccEwjEy_Ap_B",
+        "crossings": []
       }
     },
     {
@@ -2334,9 +2519,10 @@
         "lon": -2.9062
       },
       "result": {
-        "distanceMeters": 192004.3,
-        "durationSeconds": 9516.1,
-        "geometry": "q{eqI~llIxqA_fB~_Gt_FphO_CrsCovCtxOhnCzcEyeHtzReeHniHnhKwzBpnPpgF`{`@{bBnyGku@~ec@ptB`rHldKf}SjwGlxAnV`dFx_MzxL~}B|dT`yEdkBvaF~rJvoKnu]hvHz}JblCtyNrdIo{DdtH|h@l`BuqC|yKpR"
+        "distanceMeters": 191994.9,
+        "durationSeconds": 9516.2,
+        "geometry": "q{eqI~llIxqA_fB~_Gt_FphO_CrsCovCtxOhnCzcEyeHtzReeHniHnhKwzBpnPpgF`{`@{bBnyGku@~ec@ptB`rHldKf}SjwGlxAnV`dFx_MzxL~}B|dT`yEdkBvaF~rJvoKnu]hvHz}JblCtyNrdIo{DdtH|h@l`BuqC|yKpR",
+        "crossings": []
       }
     },
     {
@@ -2352,7 +2538,8 @@
       "result": {
         "distanceMeters": 191576.1,
         "durationSeconds": 9480.1,
-        "geometry": "k~{jIhrvP}yKqRm`BtqCetH}h@sdIn{DclCuyN{mK{~OccBecL{qCasCeaAg|FwaF_sJayEekB_~B}dTy_M{xLoVadFkwGmxA_dKi|S_uB_sHvt@efc@daBm`HweFyl`@hwBmqP}eHykKkzRveHwcEheHguOeoCcrEj~Cm|OoQccEwjEy_Ap_B"
+        "geometry": "k~{jIhrvP}yKqRm`BtqCetH}h@sdIn{DclCuyN{mK{~OccBecL{qCasCeaAg|FwaF_sJayEekB_~B}dTy_M{xLoVadFkwGmxA_dKi|S_uB_sHvt@efc@daBm`HweFyl`@hwBmqP}eHykKkzRveHwcEheHguOeoCcrEj~Cm|OoQccEwjEy_Ap_B",
+        "crossings": []
       }
     },
     {
@@ -2368,7 +2555,8 @@
       "result": {
         "distanceMeters": 113852.5,
         "durationSeconds": 5832,
-        "geometry": "ukotIfwmRue@p{DnT~sCyf@ltD~F`xFmnBjzEib@twMudEcfBadDHmgA_oBqpE~zAemBotAytGx\\{_LfrGyiAcs@eb@{rD{xAyeCwuA~@eaBlsB_mFu`Dau@h|CapEhr@{xDpdOmhCch@a~@gbBuuGnrAuwDvsDyqFzkAugDbyKmZhzEutGhd@wdDnoBumBr~CcxAfVs`Fz}J"
+        "geometry": "ukotIfwmRue@p{DnT~sCyf@ltD~F`xFmnBjzEib@twMudEcfBadDHmgA_oBqpE~zAemBotAytGx\\{_LfrGyiAcs@eb@{rD{xAyeCwuA~@eaBlsB_mFu`Dau@h|CapEhr@{xDpdOmhCch@a~@gbBuuGnrAuwDvsDyqFzkAugDbyKmZhzEutGhd@wdDnoBumBr~CcxAfVs`Fz}J",
+        "crossings": []
       }
     },
     {
@@ -2384,7 +2572,8 @@
       "result": {
         "distanceMeters": 113828.9,
         "durationSeconds": 5866.9,
-        "geometry": "q|ayI~qxU~|EmzJl{Ag[~mBa}CvdDooBttGid@lZizElgDgzKhqFskAjvDosDr}Ga{A~u@rhBveCld@f`EscOfmE{m@du@y|CdmF~`D~`BosBfvAcAbyAvfCd`@foDjkA~u@~bLwsGpqGo[xgB~tA`vEc{ApgAvnBfhDXx_EvdB~a@ouMdoB}zEhIobQte@q{D"
+        "geometry": "q|ayI~qxU~|EmzJl{Ag[~mBa}CvdDooBttGid@lZizElgDgzKhqFskAjvDosDr}Ga{A~u@rhBveCld@f`EscOfmE{m@du@y|CdmF~`D~`BosBfvAcAbyAvfCd`@foDjkA~u@~bLwsGpqGo[xgB~tA`vEc{ApgAvnBfhDXx_EvdB~a@ouMdoB}zEhIobQre@q{D",
+        "crossings": []
       }
     },
     {
@@ -2400,7 +2589,8 @@
       "result": {
         "distanceMeters": 190978.1,
         "durationSeconds": 9858.2,
-        "geometry": "ukotIfwmRn\\oFbkCvcOll@dkKucAhbDh\\f|FiqDv`BwqC`|KgfAfpPzm@nfHeu@rpMmcAbdFsbGlxHiH`aGs`ChwG{gBfwLkqI|lFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jDu~Abn@mSdkBpyBlaLhd@hdPdzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYrLdiKmm@r_Itv@l~HqfCziE"
+        "geometry": "ukotIfwmRn\\oFbkCvcOll@dkKucAhbDh\\f|FiqDv`BwqC`|KgfAfpPzm@nfHeu@rpMmcAbdFsbGlxHiH`aGs`ChwG{gBfwLkqI|lFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jDu~Abn@mSdkBpyBlaLhd@hdPdzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYrLdiKmm@r_Itv@l~HqfCziE",
+        "crossings": []
       }
     },
     {
@@ -2416,7 +2606,8 @@
       "result": {
         "distanceMeters": 187856.9,
         "durationSeconds": 9922.3,
-        "geometry": "_z}xI|jc^pfC{iEuv@m~Hlm@s_IsLeiKjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jOid@idPqyBmaLlSekB|}Aim@tsAwkDvvCskCxo@wAzuCtdG|}E|FtuA{mAbiAabEptFs^|l@{pKbyCa_Bnw@iwHjpBitGvd@myG|nC?x}DawQn}AvQrvEm{D`sBucMn_CqsGvI_eGl_GqpHbeAahF|u@}yMqn@ewGn{@qoOso@aoH`r@_lHcDsgG`qBefFvIgeQte@q{D"
+        "geometry": "_z}xI|jc^pfC{iEuv@m~Hlm@s_IsLeiKjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jOid@idPqyBmaLlSekB|}Aim@tsAwkDvvCskCxo@wAzuCtdG|}E|FtuA{mAbiAabEptFs^|l@{pKbyCa_Bnw@iwHjpBitGvd@myG|nC?x}DawQn}AvQrvEm{D`sBucMn_CqsGvI_eGl_GqpHbeAahF|u@}yMqn@ewGn{@qoOso@aoH`r@_lHcDsgG`qBefFvIgeQre@q{D",
+        "crossings": []
       }
     },
     {
@@ -2430,9 +2621,10 @@
         "lon": -3.13758
       },
       "result": {
-        "distanceMeters": 197821.1,
+        "distanceMeters": 197821,
         "durationSeconds": 10262.5,
-        "geometry": "ukotIfwmRnhKwjDxhO|wFd_\\r_l@`sQegFrwGrxBdpGjsNriLr`Blx@klDxrEuS||DytE~w\\itFtqMsnIzeEuoH`lLsdm@~nMmqVz~EtkHtgCa}At}Wluw@blCc]|qIepM|~DuFxgF{yH"
+        "geometry": "ukotIfwmRnhKwjDxhO|wFd_\\r_l@`sQegFrwGrxBdpGjsNriLr`Blx@klDxrEuS||DytE~w\\itFtqMsnIzeEuoH`lLsdm@~nMmqVz~EtkHtgCa}Ad~Wtuw@rkCk]|qIepM|~DuFxgF{yH",
+        "crossings": []
       }
     },
     {
@@ -2446,9 +2638,10 @@
         "lon": -3.18837
       },
       "result": {
-        "distanceMeters": 197627,
+        "distanceMeters": 197626.9,
         "durationSeconds": 10230.6,
-        "geometry": "ydglIbzcRygFzyH}~DtF}qIdpMclCb]u{W{lw@uiCntA}wEm|G{tMlcV_lLpdm@ofE|oH{qMxnIigMrc@atJlzG}zBkkA}|DxtEyrEtSmx@jlDsiLs`BepGksNswGsxBasQdgFe_\\s_l@_qOawFi`KziD"
+        "geometry": "ydglIbzcRygFzyH}~DtF}qIdpMskCj]e|Wcmw@uiCntA}wEm|G{tMlcV_lLpdm@ofE|oH{qMxnIigMrc@atJlzG}zBkkA}|DxtEyrEtSmx@jlDsiLs`BepGksNswGsxBasQdgFe_\\s_l@_qOawFk`KziD",
+        "crossings": []
       }
     },
     {
@@ -2464,7 +2657,8 @@
       "result": {
         "distanceMeters": 217328.2,
         "durationSeconds": 11424.4,
-        "geometry": "ukotIfwmRn\\oFfxDdzUoXns@jVjqCebAz|Cl`@ddF{rDvjBoaCvuIqwAdmRfn@d_Hwx@npNypAtxFsrF`wGiH`aGs`ChwG_dBtoLguIntFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jDu~Abn@mSdkBpyBlaLhd@hdPdzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYrLdiKmm@r_Itv@l~Ha{BbkD|S|~Iou@tqDkvAlNeSdzGcvC~FkrP}kV"
+        "geometry": "ukotIfwmRn\\oFfxDdzUoXns@jVjqCebAz|Cl`@ddF{rDvjBoaCvuIqwAdmRfn@d_Hwx@npNypAtxFsrF`wGiH`aGs`ChwG_dBtoLguIntFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jDu~Abn@mSdkBpyBlaLhd@hdPdzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYrLdiKmm@r_Itv@l~Ha{BbkD|S|~Iou@tqDkvAlNeSdzGcvC~FkrP}kV",
+        "crossings": []
       }
     },
     {
@@ -2480,7 +2674,8 @@
       "result": {
         "distanceMeters": 214143.3,
         "durationSeconds": 11481.8,
-        "geometry": "cfxyInde^jrP|kVbvC_GdSezGjvAmNnu@uqD}S}~I`{BckDuv@m~Hlm@s_IsLeiKjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jOid@idPqyBmaLlSekB|}Aim@tsAwkDvvCskCxo@wAzuCtdG|}E|FtuA{mAbiAabEptFs^|l@{pKbyCa_Bnw@iwHjpBitGvd@myG|nC?x}DawQn}AvQj{EydEhnBizLn_CqsGbH_aGjsFuxGpsAmhGlu@m}Mmn@o}Gh{@shOso@olHzq@egH}B}oGhpBs`FhIobQte@q{D"
+        "geometry": "cfxyInde^jrP|kVbvC_GdSezGjvAmNnu@uqD}S}~I`{BckDuv@m~Hlm@s_IsLeiKjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jOid@idPqyBmaLlSekB|}Aim@tsAwkDvvCskCxo@wAzuCtdG|}E|FtuA{mAbiAabEptFs^|l@{pKbyCa_Bnw@iwHjpBitGvd@myG|nC?x}DawQn}AvQj{EydEhnBizLn_CqsGbH_aGjsFuxGpsAmhGlu@m}Mmn@o}Gh{@shOso@olHzq@egH}B}oGhpBs`FhIobQre@q{D",
+        "crossings": []
       }
     },
     {
@@ -2496,7 +2691,8 @@
       "result": {
         "distanceMeters": 138488.2,
         "durationSeconds": 7101.6,
-        "geometry": "q|ayI~qxUf`Fw~JdpBkc@ygAdwSdaF~`Pt_Af|Urk@{c@lzBp{Dr`AlhFn]fhIrlHjqKnrErnT`aAxvIrkBaT~eCnjF~zBh|LnCvzGdkAp{MdpB`kImZnpCgyGzxPm~BcWqrGflI_|EwFwlDylDw]`cCewCsbBk`Ez~CkiF|gYrLdiKmm@r_Itv@l~HqfCziE"
+        "geometry": "q|ayI~qxUf`Fw~JdpBkc@ygAdwSdaF~`Pt_Af|Urk@{c@lzBp{Dr`AlhFn]fhIrlHjqKnrErnT`aAxvIrkBaT~eCnjF~zBh|LnCvzGdkAp{MdpB`kImZnpCgyGzxPm~BcWqrGflI_|EwFwlDylDw]`cCewCsbBk`Ez~CkiF|gYrLdiKmm@r_Itv@l~HqfCziE",
+        "crossings": []
       }
     },
     {
@@ -2512,7 +2708,8 @@
       "result": {
         "distanceMeters": 138635.9,
         "durationSeconds": 7112.7,
-        "geometry": "_z}xI|jc^pfC{iEuv@m~Hlm@s_IsLeiKjiF}gYj`E{~CdwCrbBv]acCvlDxlD~{EvFprGglIl~BbWhcGskOjp@w}DepBakIekAq{MoCwzG_{Bi|L_fCojFskB`TaaAyvIorEsnTslHkqKo]ghIs`AmhFmzBq{Dsk@zc@u_Ag|UeaF_aP`gAc_TaoBdl@s`Fz}J"
+        "geometry": "_z}xI|jc^pfC{iEuv@m~Hlm@s_IsLeiKjiF}gYj`E{~CdwCrbBv]acCvlDxlD~{EvFprGglIl~BbWhcGskOjp@w}DepBakIekAq{MoCwzG_{Bi|L_fCojFskB`TaaAyvIorEsnTslHkqKo]ghIs`AmhFmzBq{Dsk@zc@u_Ag|UeaF_aP`gAc_TaoBdl@s`Fz}J",
+        "crossings": []
       }
     },
     {
@@ -2528,7 +2725,8 @@
       "result": {
         "distanceMeters": 121383.1,
         "durationSeconds": 5936,
-        "geometry": "q|ayI~qxUiy@~gD}sAxcAmkAe^_h@hV_}@pmD}NpqEch@n}CkBbrCaW|iA|NthBwR~yAaH|oG_rA`vEcaAhdA}_@vfBkm@dzKu~@haGwC|zFg~Az}GoiAnyAcoD`kBs`FubCseCtf@iaAsk@}Dvk@sqBdMuqA{{@ky@tRgm@~eAmrAuKuy@tcEh]vfExaCldCjk@zcE_Efq@xn@jqA_BxuE~`BjqGjf@v{DryBlvDnW`pBd}AdhDrkAjuGdO~tEpu@hmD`Wr{EmSn}@hNvvDeTdjDhEzyB`\\zqAqb@tkEzHdiBi_@nmEhDprCbpAt{HfeBnvGx{A|qEbm@nb@pVh~BjiBloCvU~dB"
+        "geometry": "q|ayI~qxUiy@~gD}sAxcAmkAe^_h@hV_}@pmD}NpqEch@n}CkBbrCaW|iA|NthBwR~yAaH|oG_rA`vEcaAhdA}_@vfBkm@dzKu~@haGwC|zFg~Az}GoiAnyAcoD`kBs`FubCseCtf@iaAsk@}Dvk@sqBdMuqA{{@ky@tRgm@~eAmrAuKuy@tcEh]vfExaCldCjk@zcE_Efq@xn@jqA_BxuE~`BjqGjf@v{DryBlvDnW`pBd}AdhDrkAjuGdO~tEpu@hmD`Wr{EmSn}@hNvvDeTdjDhEzyB`\\zqAqb@tkEzHdiBi_@nmEhDprCbpAt{HfeBnvGx{A|qEbm@nb@pVh~BjiBloCvU~dB",
+        "crossings": []
       }
     },
     {
@@ -2544,7 +2742,8 @@
       "result": {
         "distanceMeters": 121672.3,
         "durationSeconds": 5970.5,
-        "geometry": "cfxyInde^}Q}OyBatAkiBmoCqVi~Bcm@ob@y{A}qEgeBovGcpAk{HiD{rCh_@omE{HeiBpb@ukEa\\{qAiE{yBdTejDiNwvDlSo}@aWs{Equ@imDuMsnEcmAw{Ge}AehDoWapBmyB{uDqf@i|D_aBkqG~AyuEyn@kqA~Dgq@kk@{cEyaCmdCi]wfEty@ucElrAtKfm@_fAjy@uRtqAz{@rqBeM|Dwk@haArk@bdC_g@bbF~bCboDakBniAoyAf|A}gHfEaxF|_A_hGrl@ilK|_@wfBbaAidA~qAavE`H}oGvR_zA}NuhB`W}iAjBcrCbh@o}C|NqqE~|@qmD`h@_XbkAn^dtAmbAhy@_hD"
+        "geometry": "cfxyInde^}Q}OyBatAkiBmoCqVi~Bcm@ob@y{A}qEgeBovGcpAk{HiD{rCh_@omE{HeiBpb@ukEa\\{qAiE{yBdTejDiNwvDlSo}@aWs{Equ@imDuMsnEcmAw{Ge}AehDoWapBmyB{uDqf@i|D_aBkqG~AyuEyn@kqA~Dgq@kk@{cEyaCmdCi]wfEty@ucElrAtKfm@_fAjy@uRtqAz{@rqBeM|Dwk@haArk@bdC_g@bbF~bCboDakBniAoyAf|A}gHfEaxF|_A_hGrl@ilK|_@wfBbaAidA~qAavE`H}oGvR_zA}NuhB`W}iAjBcrCbh@o}C|NqqE~|@qmD`h@_XbkAn^dtAmbAhy@_hD",
+        "crossings": []
       }
     },
     {
@@ -2560,7 +2759,8 @@
       "result": {
         "distanceMeters": 266120.8,
         "durationSeconds": 13146.6,
-        "geometry": "q|ayI~qxUiy@~gDkiE|{@_}@pmDosAbnQ{KrtMauDbcKamBn|SwC|zFg~Az}GsyFpeEs`FubCo`I~t@uqA{{@sgBtyAikAmSs}@~lDbZdeFvbCrgCld@|rFxn@jqA_BxuEphCtnMbpFbpMtrCh{SvV~yEiYhbLjb@zjEacAtkXm_Czd@ulB_mCyxAsOy{KgqPgxHkaH_^xu@`ZhhFsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lKtZvmG_gBv|FgrC`}Am{@xmDkxAi}Bc]nVoe@|gHs~G|{M`ZvaPse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaD~uCbhLojA|_AyiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA"
+        "geometry": "q|ayI~qxUiy@~gDkiE|{@_}@pmDosAbnQ{KrtMauDbcKamBn|SwC|zFg~Az}GsyFpeEs`FubCo`I~t@uqA{{@sgBtyAikAmSs}@~lDbZdeFvbCrgCld@|rFxn@jqA_BxuEphCtnMbpFbpMtrCh{SvV~yEiYhbLjb@zjEacAtkXm_Czd@ulB_mCyxAsOy{KgqPgxHkaH_^xu@`ZhhFsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lKtZvmG_gBv|FgrC`}Am{@xmDkxAi}Bc]nVoe@|gHs~G|{M`ZvaPse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaD~uCbhLojA|_AyiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA",
+        "crossings": []
       }
     },
     {
@@ -2576,7 +2776,8 @@
       "result": {
         "distanceMeters": 265930.7,
         "durationSeconds": 13128.4,
-        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAnjA}_A_vCchLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEaZwaPr~G}{Mne@}gHb]oVjxAh}Bl{@ymDboCywAbjB_bGuZwmGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]aZihF~]yu@fxHjaHx{KfqPxxArOtlB~lCl_C{d@`cAukXkb@{jEhYibLwV_zEurCi{ScpFcpMqhCunM~AyuEyn@kqAmd@}rFwbCsgCcZeeFr}@_mDhkAlSrgBuyAtqAz{@~~Hiu@bbF~bCryFqeEf|A}gHfEaxFpmBiuS`uDccKzKstMnsAcnQ~|@qmDjiE}{@hy@_hD"
+        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAnjA}_A_vCchLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEaZwaPr~G}{Mne@}gHb]oVjxAh}Bl{@ymDboCywAbjB_bGuZwmGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]aZihF~]yu@fxHjaHx{KfqPxxArOtlB~lCl_C{d@`cAukXkb@{jEhYibLwV_zEurCi{ScpFcpMqhCunM~AyuEyn@kqAmd@}rFwbCsgCcZeeFr}@_mDhkAlSrgBuyAtqAz{@~~Hiu@bbF~bCryFqeEf|A}gHfEaxFpmBiuS`uDccKzKstMnsAcnQ~|@qmDjiE}{@hy@_hD",
+        "crossings": []
       }
     },
     {
@@ -2592,7 +2793,8 @@
       "result": {
         "distanceMeters": 262816.3,
         "durationSeconds": 11648.1,
-        "geometry": "q|ayI~qxUlhLwtPlzLytCzbEquRhgUe|Iv|D`nCf`EscOfmE{m@du@y|CdmF~`DttD_xB`uEhqJh_LuvGheQu`@~fLr{El`AmeGpyB|bFjxDolBrLmfPjaDo`Hjz@{mU{bAyuJ_xCmyDq`DgnQkU}j[miEqhd@{Co`WpsCgfQxeDixIhqIouGj}CqgNvxAcd]jiAi`Cd|GymGfzDvtCfl\\g`j@ffKk_Fv{C{sFprQgfKzx@dyC"
+        "geometry": "q|ayI~qxUlhLwtPlzLytCzbEquRhgUe|Iv|D`nCf`EscOfmE{m@du@y|CdmF~`DttD_xB`uEhqJh_LuvGheQu`@~fLr{El`AmeGpyB|bFjxDolBrLmfPjaDo`Hjz@{mU{bAyuJ_xCmyDq`DgnQkU}j[miEqhd@{Co`WpsCgfQxeDixIhqIouGj}CqgNvxAcd]jiAi`Cd|GymGfzDvtCfl\\g`j@ffKk_Fv{C{sFprQgfKzx@dyC",
+        "crossings": []
       }
     },
     {
@@ -2608,7 +2810,8 @@
       "result": {
         "distanceMeters": 263439.5,
         "durationSeconds": 11693.6,
-        "geometry": "q{eqI~llIgp@m{Ce}QpjKwyCxqFgfKj_Fqn\\~gj@iyD{vCyzGdhGciAp~BqvAv}\\y_DtoNiqInuGckDhmJcmCnnPlCxbW|hErcd@nUrm[biD`rQptC~bE`~@ljJoy@fkU{~DtiQrWxjGysDn_CogCe~FccAbeGgeLe|EeaQp`@ocLbwGeuEeqJmtDvwB_mFu`Dau@h|CapEhr@{xDpdOogEkkCeaUbtIccEltRmzLxtCmhLvtP"
+        "geometry": "q{eqI~llIgp@m{Ce}QpjKwyCxqFgfKj_Fqn\\~gj@iyD{vCyzGdhGciAp~BqvAv}\\y_DtoNiqInuGckDhmJcmCnnPlCxbW|hErcd@nUrm[biD`rQptC~bE`~@ljJoy@fkU{~DtiQrWxjGysDn_CogCe~FccAbeGgeLe|EeaQp`@ocLbwGeuEeqJmtDvwB_mFu`Dau@h|CapEhr@{xDpdOogEkkCeaUbtIccEltRmzLxtCmhLvtP",
+        "crossings": []
       }
     },
     {
@@ -2622,9 +2825,10 @@
         "lon": -3.13758
       },
       "result": {
-        "distanceMeters": 319318.5,
+        "distanceMeters": 319318.4,
         "durationSeconds": 13922.8,
-        "geometry": "q|ayI~qxUlhLwtPlzLytCr_EmrRtkUg_Jji\\ptt@vpDjf\\`iH~qQn{c@ghL|yOp~[zpO~vEl~Pkl[d{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@znMkqVtgJpmEt}Wluw@xg[{pX"
+        "geometry": "q|ayI~qxUlhLwtPlzLytCr_EmrRtkUg_Jji\\ptt@vpDjf\\`iH~qQn{c@ghL|yOp~[zpO~vEl~Pkl[d{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@znMkqVtgJpmEd~Wtuw@hg[cqX",
+        "crossings": []
       }
     },
     {
@@ -2638,9 +2842,10 @@
         "lon": -3.73551
       },
       "result": {
-        "distanceMeters": 318582,
+        "distanceMeters": 318581.9,
         "durationSeconds": 13877.3,
-        "geometry": "ydglIbzcRyg[zpXu{W{lw@sbJ}fE{tMlcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsDgzPzw[}yOkfF{uO{z[m{c@rhLyhHapQspDmf\\cg\\qlt@yjUzqIccEltRmzLxtCmhLvtP"
+        "geometry": "ydglIbzcRig[bqXe|Wcmw@sbJ}fE{tMlcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsDgzPzw[}yOkfF{uO{z[m{c@rhLyhHapQspDmf\\cg\\qlt@yjUzqIccEltRmzLxtCmhLvtP",
+        "crossings": []
       }
     },
     {
@@ -2656,7 +2861,8 @@
       "result": {
         "distanceMeters": 26552.1,
         "durationSeconds": 1673.7,
-        "geometry": "_z}xI|jc^|a@z}FoAhaAou@tqDkvAlNkOlfGkTbc@ej@g_@_]|c@k{@aLkoAarCueBwoB_aBahCax@y[asFouIpIcIfGj\\"
+        "geometry": "_z}xI|jc^|a@z}FoAhaAou@tqDkvAlNkOlfGkTbc@ej@g_@_]|c@k{@aLkoAarCueBwoB_aBahCax@y[asFouIpIcIfGj\\",
+        "crossings": []
       }
     },
     {
@@ -2672,7 +2878,8 @@
       "result": {
         "distanceMeters": 26488.5,
         "durationSeconds": 1665.5,
-        "geometry": "cfxyInde^uKk\\iBlOfY~i@pcCncDlqAt_C`x@x[~`B`hCteBvoBjoA`rCj{@`L~\\}c@dj@f_@jTcc@jOmfGjvAmNnu@uqDnAiaA}a@{}F"
+        "geometry": "cfxyInde^uKk\\iBlOfY~i@pcCncDlqAt_C`x@x[~`B`hCteBvoBjoA`rCj{@`L~\\}c@dj@f_@jTcc@jOmfGjvAmNnu@uqDnAiaA}a@{}F",
+        "crossings": []
       }
     },
     {
@@ -2688,7 +2895,8 @@
       "result": {
         "distanceMeters": 200486.7,
         "durationSeconds": 10523.6,
-        "geometry": "_z}xI|jc^jc@`bHgv@hiEqyA|T_Tl{GgsCvGwbQyuVmGc}AujBarCgUu{BwsDibJ}bCcgMcb@xhCmuCtAqlAa_CgqB_k@kcK{uOc{Hc_Hc\\|dD`[|vBsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lK~XbtGmhBr{FcoCxwAm{@xmDkxAi}Bc]nVoe@|gHe~GrxMrY`ePse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaDbuC`lLsiA~{@yiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA"
+        "geometry": "_z}xI|jc^jc@`bHgv@hiEqyA|T_Tl{GgsCvGwbQyuVmGc}AujBarCgUu{BwsDibJ}bCcgMcb@xhCmuCtAqlAa_CgqB_k@kcK{uOc{Hc_Hc\\|dD`[|vBsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lK~XbtGmhBr{FcoCxwAm{@xmDkxAi}Bc]nVoe@|gHe~GrxMrY`ePse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaDbuC`lLsiA~{@yiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA",
+        "crossings": []
       }
     },
     {
@@ -2704,7 +2912,8 @@
       "result": {
         "distanceMeters": 200363,
         "durationSeconds": 10499,
-        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAriA_|@cuCalLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEsYaePd~GsxMne@}gHb]oVjxAh}Bl{@ymDboCywAlhBs{F_YctGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]a[}vBb\\}dDb{Hb_HjcKzuOfqB~j@plA`_CluCuAbb@yhC|bCbgMvsDhbJfUt{BtjB`rCjHr}AxaQhuVfsCwG~Sm{GpyA}Tfv@iiEkc@abH"
+        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAriA_|@cuCalLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEsYaePd~GsxMne@}gHb]oVjxAh}Bl{@ymDboCywAlhBs{F_YctGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]a[}vBb\\}dDb{Hb_HjcKzuOfqB~j@plA`_CluCuAbb@yhC|bCbgMvsDhbJfUt{BtjB`rCjHr}AxaQhuVfsCwG~Sm{GpyA}Tfv@iiEkc@abH",
+        "crossings": []
       }
     },
     {
@@ -2720,7 +2929,8 @@
       "result": {
         "distanceMeters": 330830.6,
         "durationSeconds": 15303.3,
-        "geometry": "_z}xI|jc^pfC{iEuv@m~Hx_@yiUjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jOmjC}r`@jjIufJtfE|aG|}E|Fx_D}pGptFs^|l@{pKbyCa_BrnEagZ|nC?x}DawQbuHuhDpsFgxUbH_aGbaIocO~nAwkh@~wC{vLngDykBlGwzOjaDo`H|z@idTmcAk_L_xCmyDqdDufRt[kwKoxFucs@{Co`WjjHyh[lbJgoH`~CenNnyA{d]tcJsdKpzDrtCx{\\opj@~fb@gkYzx@dyC"
+        "geometry": "_z}xI|jc^pfC{iEuv@m~Hx_@yiUjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jOmjC}r`@jjIufJtfE|aG|}E|Fx_D}pGptFs^|l@{pKbyCa_BrnEagZ|nC?x}DawQbuHuhDpsFgxUbH_aGbaIocO~nAwkh@~wC{vLngDykBlGwzOjaDo`H|z@idTmcAk_L_xCmyDqdDufRt[kwKoxFucs@{Co`WjjHyh[lbJgoH`~CenNnyA{d]tcJsdKpzDrtCx{\\opj@~fb@gkYzx@dyC",
+        "crossings": []
       }
     },
     {
@@ -2736,7 +2946,8 @@
       "result": {
         "distanceMeters": 330452.9,
         "durationSeconds": 15269.7,
-        "geometry": "q{eqI~llIaq@a{Cynb@bmYc~\\fxj@syDwvCibJ~~JiwAd~\\g`DztNmhJ~|HscHh|ZxCx~VlxFfds@{Zx{K~kDfcRptC~bEt~@xtK{z@bdTmsCl`HsK~cP{rDpeBmvC~sLgnAhih@uaIteOiH`aGwhFfnUcrIfnFesDbePahCmHsnE`gZcyC`_B}l@zpKqtFr^y_D|pG}}E}FufE}aGkjItfJljC|r`@dzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYy_@xiUtv@l~HqfCziE"
+        "geometry": "q{eqI~llIaq@a{Cynb@bmYc~\\fxj@syDwvCibJ~~JiwAd~\\g`DztNmhJ~|HscHh|ZxCx~VlxFfds@{Zx{K~kDfcRptC~bEt~@xtK{z@bdTmsCl`HsK~cP{rDpeBmvC~sLgnAhih@uaIteOiH`aGwhFfnUcrIfnFesDbePahCmHsnE`gZcyC`_B}l@zpKqtFr^y_D|pG}}E}FufE}aGkjItfJljC|r`@dzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYy_@xiUtv@l~HqfCziE",
+        "crossings": []
       }
     },
     {
@@ -2750,9 +2961,10 @@
         "lon": -3.13758
       },
       "result": {
-        "distanceMeters": 346444.5,
+        "distanceMeters": 346444.4,
         "durationSeconds": 15898.2,
-        "geometry": "_z}xI|jc^fgConEmU}j_@|_L}|]riQ`pCdrK{sHpsHwaRb_NfvStoTi_B|ym@gkW`jFqcZldD~aFlxFk|Dup@icPrxGaix@xzNwcVd{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@jnM{pVdhJ`mEt}Wluw@xg[{pX"
+        "geometry": "_z}xI|jc^fgConEmU}j_@|_L}|]riQ`pCdrK{sHpsHwaRb_NfvStoTi_B|ym@gkW`jFqcZldD~aFlxFk|Dup@icPrxGaix@xzNwcVd{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@jnM{pVdhJ`mEd~Wtuw@hg[cqX",
+        "crossings": []
       }
     },
     {
@@ -2766,9 +2978,10 @@
         "lon": -5.10146
       },
       "result": {
-        "distanceMeters": 345534.6,
+        "distanceMeters": 345534.5,
         "durationSeconds": 15804.6,
-        "geometry": "ydglIbzcRyg[zpXu{W{lw@}bJwfEqtMfcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsD{zNrcVmxGdgx@jp@ldP_`GteEwyCe|EkmF~tYizm@fjWuoTh_Bc_NgvSqsHvaRerKzsHsiQapC}_L||]lU|j_@ggCnnE"
+        "geometry": "ydglIbzcRig[bqXe|Wcmw@}bJwfEqtMfcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsD{zNrcVmxGdgx@jp@ldP_`GteEwyCe|EkmF~tYizm@fjWuoTh_Bc_NgvSqsHvaRerKzsHsiQapC}_L||]lU|j_@ggCnnE",
+        "crossings": []
       }
     },
     {
@@ -2784,7 +2997,8 @@
       "result": {
         "distanceMeters": 175228.1,
         "durationSeconds": 9037.2,
-        "geometry": "cfxyInde^sbHekRwlD_tPcb@xhCmuCtAqlAa_CgqB_k@kcK{uOc{Hc_Hc\\|dD`[|vBsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lK~XbtGmhBr{FcoCxwAm{@xmDkxAi}Bc]nVoe@|gHe~GrxMrY`ePse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaDbuC`lLsiA~{@yiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA"
+        "geometry": "cfxyInde^sbHekRwlD_tPcb@xhCmuCtAqlAa_CgqB_k@kcK{uOc{Hc_Hc\\|dD`[|vBsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lK~XbtGmhBr{FcoCxwAm{@xmDkxAi}Bc]nVoe@|gHe~GrxMrY`ePse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaDbuC`lLsiA~{@yiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA",
+        "crossings": []
       }
     },
     {
@@ -2800,7 +3014,8 @@
       "result": {
         "distanceMeters": 174748.7,
         "durationSeconds": 8980,
-        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAriA_|@cuCalLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEsYaePd~GsxMne@}gHb]oVjxAh}Bl{@ymDboCywAlhBs{F_YctGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]a[}vBb\\}dDb{Hb_HjcKzuOfqB~j@plA`_CluCuAbb@yhCvlD~sPrbHdkR"
+        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAriA_|@cuCalLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEsYaePd~GsxMne@}gHb]oVjxAh}Bl{@ymDboCywAlhBs{F_YctGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]a[}vBb\\}dDb{Hb_HjcKzuOfqB~j@plA`_CluCuAbb@yhCvlD~sPrbHdkR",
+        "crossings": []
       }
     },
     {
@@ -2816,7 +3031,8 @@
       "result": {
         "distanceMeters": 357117.1,
         "durationSeconds": 16862.8,
-        "geometry": "cfxyInde^jrP|kVbvC_GdSezGzlCcaE}S}~I`{BckDuv@m~Hx_@yiUjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jO}jCwq`@zjI{gJtfE|aG|}E|Fx_D}pGptFs^|l@{pKbyCa_BrnEagZ|nC?x}DawQbuHuhDpsFgxUvI_eG`dGm}HxvBemT{m@afHxbAq_PtvC{oLngDykBlGwzOr`Dg}Gt{@a{SmcA{kL_xCmyDqdDufRt[kwKoxFucs@{Co`WjjHyh[lbJgoH`~CenNnyA{d]tcJsdKpzDrtCx{\\opj@~fb@gkYzx@dyC"
+        "geometry": "cfxyInde^jrP|kVbvC_GdSezGzlCcaE}S}~I`{BckDuv@m~Hx_@yiUjiF}gYj`E{~CdwCrbBv]acCvlDxlDf{EfGhsGwlIz}BzWtwGuzPd[qbDezC}jO}jCwq`@zjI{gJtfE|aG|}E|Fx_D}pGptFs^|l@{pKbyCa_BrnEagZ|nC?x}DawQbuHuhDpsFgxUvI_eG`dGm}HxvBemT{m@afHxbAq_PtvC{oLngDykBlGwzOr`Dg}Gt{@a{SmcA{kL_xCmyDqdDufRt[kwKoxFucs@{Co`WjjHyh[lbJgoH`~CenNnyA{d]tcJsdKpzDrtCx{\\opj@~fb@gkYzx@dyC",
+        "crossings": []
       }
     },
     {
@@ -2832,7 +3048,8 @@
       "result": {
         "distanceMeters": 356803,
         "durationSeconds": 16835.9,
-        "geometry": "q{eqI~llIaq@a{Cynb@bmYc~\\fxj@syDwvCibJ~~JiwAd~\\g`DztNmhJ~|HscHh|ZxCx~VlxFfds@q[fwKtlDxgRptC~bEr~@haLyz@rwSmsCl`HsK~cP{rDpeBiuCzmLubAl~Ozm@nfHsvB~lTseGdaIiH`aGoiFpoUkqI|lFesDbePahCmHsnE`gZcyC`_B}l@zpKqtFr^y_D|pG}}E}FufE}aG{jIzgJ|jCvq`@dzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYy_@xiUtv@l~Ha{BbkD|S|~I{lCbaEeSdzGcvC~FkrP}kV"
+        "geometry": "q{eqI~llIaq@a{Cynb@bmYc~\\fxj@syDwvCibJ~~JiwAd~\\g`DztNmhJ~|HscHh|ZxCx~VlxFfds@q[fwKtlDxgRptC~bEr~@haLyz@rwSmsCl`HsK~cP{rDpeBiuCzmLubAl~Ozm@nfHsvB~lTseGdaIiH`aGoiFpoUkqI|lFesDbePahCmHsnE`gZcyC`_B}l@zpKqtFr^y_D|pG}}E}FufE}aG{jIzgJ|jCvq`@dzC|jO{XbcD_zGbzP{}B{WisGvlIg{EgGwlDylDw]`cCewCsbBk`Ez~CkiF|gYy_@xiUtv@l~Ha{BbkD|S|~I{lCbaEeSdzGcvC~FkrP}kV",
+        "crossings": []
       }
     },
     {
@@ -2846,9 +3063,10 @@
         "lon": -3.13758
       },
       "result": {
-        "distanceMeters": 372730.9,
+        "distanceMeters": 372730.8,
         "durationSeconds": 17457.7,
-        "geometry": "cfxyInde^niU|cVzhG_m^}U}h_@neFu|Xn}DucD`fQnrCdrK{sHpsHwaRb_NfvStoTi_B|ym@gkW`jFqcZldD~aFlxFk|Dup@icPrxGaix@xzNwcVd{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@jnM{pVdhJ`mEt}Wluw@xg[{pX"
+        "geometry": "cfxyInde^niU|cVzhG_m^}U}h_@neFu|Xn}DucD`fQnrCdrK{sHpsHwaRb_NfvStoTi_B|ym@gkW`jFqcZldD~aFlxFk|Dup@icPrxGaix@xzNwcVd{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@jnM{pVdhJ`mEd~Wtuw@hg[cqX",
+        "crossings": []
       }
     },
     {
@@ -2862,9 +3080,10 @@
         "lon": -5.11095
       },
       "result": {
-        "distanceMeters": 371884.6,
+        "distanceMeters": 371884.5,
         "durationSeconds": 17370.8,
-        "geometry": "ydglIbzcRyg[zpXu{W{lw@}bJwfEqtMfcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsD{zNrcVmxGdgx@jp@ldP_`GteEwyCe|EkmF~tYizm@fjWuoTh_Bc_NgvSqsHvaRerKzsHafQorCo}DtcDoeFt|X|U|h_@{hG~l^oiU}cV"
+        "geometry": "ydglIbzcRig[bqXe|Wcmw@}bJwfEqtMfcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsD{zNrcVmxGdgx@jp@ldP_`GteEwyCe|EkmF~tYizm@fjWuoTh_Bc_NgvSqsHvaRerKzsHafQorCo}DtcDoeFt|X|U|h_@{hG~l^oiU}cV",
+        "crossings": []
       }
     },
     {
@@ -2880,7 +3099,8 @@
       "result": {
         "distanceMeters": 379775.3,
         "durationSeconds": 18830.6,
-        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcM``IgnA_vCchL`zHg{[a}Gk|Ze\\qze@r~G}{Mne@}gHnvBxeBtvHsiOuZwmGpoB}lK{r@clM`kBcnNyS{tVjhHvcFx_AwyAp`@c`VpjB{jE|Bc_Hl|Zhd^lsD}fBjN{ep@urCi{Si~IyvXmnBekSyiCo`DrSgsIhnQcbBdxFxdC|bFkjD|lBobIxsBkn[`uDccKhkC_sd@jnHomDpdCytJ|iGstGv{L{uCr_EmrRpjUi_Jv|D`nCf`EscOfmE{m@|w@k}CljFpaDfxDsuBtfE~mJ~bLwsGpqGo[xgB~tA`vEc{AxoLrvExc@yvMdoB}zE~o@a_W"
+        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcM``IgnA_vCchL`zHg{[a}Gk|Ze\\qze@r~G}{Mne@}gHnvBxeBtvHsiOuZwmGpoB}lK{r@clM`kBcnNyS{tVjhHvcFx_AwyAp`@c`VpjB{jE|Bc_Hl|Zhd^lsD}fBjN{ep@urCi{Si~IyvXmnBekSyiCo`DrSgsIhnQcbBdxFxdC|bFkjD|lBobIxsBkn[`uDccKhkC_sd@jnHomDpdCytJ|iGstGv{L{uCr_EmrRpjUi_Jv|D`nCf`EscOfmE{m@|w@k}CljFpaDfxDsuBtfE~mJ~bLwsGpqGo[xgB~tA`vEc{ArnLfwE~d@mwMdoB}zE|o@a_W",
+        "crossings": []
       }
     },
     {
@@ -2896,7 +3116,8 @@
       "result": {
         "distanceMeters": 379695.7,
         "durationSeconds": 18772.6,
-        "geometry": "ukotIfwmR_p@`_WmnBjzEof@fzM_nLkxEqpE~zAemBotAytGx\\{_LfrG{fEymJ}wDluBejFiaD{w@||CemEtm@w{DdiOogEkkCkdUdwI}_EjqRw{LzuCqiGnuG}dC|sJknHnmDikC~rd@auDbcKyqBlx[}nBlxH}bFjjDexFydCinQbbBsSfsIxiCn`DlnBdkSh~IxvXtrCh{SkNzep@msD|fBm|Zid^}Bb_HqjBzjEq`@b`Vy_AvyAkhHwcFxSztVakBbnNzr@blMqoB|lKtZvmGuvHriOovByeBoe@|gHs~G|{Md\\pze@`}Gj|ZazHf{[~uCbhLa`IfnAbqCpcMc}DbcEm`Q}`A"
+        "geometry": "ukotIfwmR_p@`_WmnBjzEof@fzM_nLkxEqpE~zAemBotAytGx\\{_LfrG{fEymJ}wDluBejFiaD{w@||CemEtm@w{DdiOogEkkCkdUdwI}_EjqRw{LzuCqiGnuG}dC|sJknHnmDikC~rd@auDbcKyqBlx[}nBlxH}bFjjDexFydCinQbbBsSfsIxiCn`DlnBdkSh~IxvXtrCh{SkNzep@msD|fBm|Zid^}Bb_HqjBzjEq`@b`Vy_AvyAkhHwcFxSztVakBbnNzr@blMqoB|lKtZvmGuvHriOovByeBoe@|gHs~G|{Md\\pze@`}Gj|ZazHf{[~uCbhLa`IfnAbqCpcMc}DbcEm`Q}`A",
+        "crossings": []
       }
     },
     {
@@ -2912,7 +3133,8 @@
       "result": {
         "distanceMeters": 528762.7,
         "durationSeconds": 24611.8,
-        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcM``IgnA_vCchL`zHg{[a}Gk|Ze\\qze@beI{dWnvBxeBtvHsiOfwBymiAdiJ~hC`pCcle@l|Zhd^lsD}fBjN{ep@glVy`gArSgsIrc`@s{B|kPavwAz~T}xXv{L{uCrfEuxRpcUayIv|D`nClgM{pUb`Lph@`uEhqJh_LuvGtbj@|i@jjFyvo@m}Jo_c@y_Fot`AtnCwgi@bxNynRnaI_np@d|GymGfzDvtCfpm@oux@llSalF"
+        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcM``IgnA_vCchL`zHg{[a}Gk|Ze\\qze@beI{dWnvBxeBtvHsiOfwBymiAdiJ~hC`pCcle@l|Zhd^lsD}fBjN{ep@glVy`gArSgsIrc`@s{B|kPavwAz~T}xXv{L{uCrfEuxRpcUayIv|D`nClgM{pUb`Lph@`uEhqJh_LuvGtbj@|i@jjFyvo@m}Jo_c@y_Fot`AtnCwgi@bxNynRnaI_np@d|GymGfzDvtCfpm@oux@llSalF",
+        "crossings": []
       }
     },
     {
@@ -2928,7 +3150,8 @@
       "result": {
         "distanceMeters": 529282.7,
         "durationSeconds": 24634.2,
-        "geometry": "q{eqI~llImnSbnF_aPdrMqn\\~gj@iyD{vCyzGdhGoaI~mp@m}NxcSuhChrh@l_Ffr`Av}Jnac@w`Fvap@{hj@es@ocLbwGuqE{nJccL{j@ybMxuUogEkkCm}T~pI{fEpwRw{LzuC{~T|xX}kP`vwAsc`@r{BsSfsIflVx`gAkNzep@msD|fBm|Zid^apCble@eiJ_iCgwBxmiAuvHriOovByeBceIzdWd\\pze@`}Gj|ZazHf{[~uCbhLa`IfnAbqCpcMc}DbcEm`Q}`A"
+        "geometry": "q{eqI~llImnSbnF_aPdrMqn\\~gj@iyD{vCyzGdhGoaI~mp@m}NxcSuhChrh@l_Ffr`Av}Jnac@w`Fvap@{hj@es@ocLbwGuqE{nJccL{j@ybMxuUogEkkCm}T~pI{fEpwRw{LzuC{~T|xX}kP`vwAsc`@r{BsSfsIflVx`gAkNzep@msD|fBm|Zid^apCble@eiJ_iCgwBxmiAuvHriOovByeBceIzdWd\\pze@`}Gj|ZazHf{[~uCbhLa`IfnAbqCpcMc}DbcEm`Q}`A",
+        "crossings": []
       }
     },
     {
@@ -2942,9 +3165,10 @@
         "lon": -3.13758
       },
       "result": {
-        "distanceMeters": 546605.5,
+        "distanceMeters": 546605.4,
         "durationSeconds": 26291.2,
-        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcMd_IijAcuCalL`zHg{[a}Gk|Zw[{}e@tdIqaWnvBxeB~tHgcO|xBetiAdiJ~hCbnCcke@j~Zhc^nuDooC`fMx|c@~gUnzV`wGqw^{Ugi_@|mFcoYvrJcxD~hK`uDdrK{sHpsHwaRb_NfvStoTi_B|ym@gkW`jFqcZldD~aFlxFk|Dup@icPrxGaix@xzNwcVd{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@jnM{pVdhJ`mEt}Wluw@xg[{pX"
+        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcMd_IijAcuCalL`zHg{[a}Gk|Zw[{}e@tdIqaWnvBxeB~tHgcO|xBetiAdiJ~hCbnCcke@j~Zhc^nuDooC`fMx|c@~gUnzV`wGqw^{Ugi_@|mFcoYvrJcxD~hK`uDdrK{sHpsHwaRb_NfvStoTi_B|ym@gkW`jFqcZldD~aFlxFk|Dup@icPrxGaix@xzNwcVd{M{rDzoVuhX|uEcoQd_NweJvvF}`VjrV_pSdw_@oqL`nRkov@jnM{pVdhJ`mEd~Wtuw@hg[cqX",
+        "crossings": []
       }
     },
     {
@@ -2958,9 +3182,10 @@
         "lon": -6.19445
       },
       "result": {
-        "distanceMeters": 545819.2,
+        "distanceMeters": 545819.1,
         "durationSeconds": 26220.7,
-        "geometry": "ydglIbzcRyg[zpXu{W{lw@}bJwfEqtMfcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsD{zNrcVmxGdgx@jp@ldP_`GteEczCu{EsmFduYuym@piWuoTh_Bc_NgvSqsHvaRerKzsH_iKauDwrJbxD}mFboYzUfi_@awGpw^qgUoxVofMy~c@ouDnoCk~Zic^cnCbke@eiJ_iC}xBdtiA_uHfcOovByeBudIpaWv[z}e@`}Gj|ZazHf{[buC`lLe_IhjAbqCpcMc}DbcEm`Q}`A"
+        "geometry": "ydglIbzcRig[bqXe|Wcmw@}bJwfEqtMfcVqnRpov@wv_@zpL{rVhpSuvFbaVc{Mb`Ju{ExvQ_mVzeXe|MrsD{zNrcVmxGdgx@jp@ldP_`GteEczCu{EsmFduYuym@piWuoTh_Bc_NgvSqsHvaRerKzsH_iKauDwrJbxD}mFboYzUfi_@awGpw^qgUoxVofMy~c@ouDnoCk~Zic^cnCbke@eiJ_iC}xBdtiA_uHfcOovByeBudIpaWv[z}e@`}Gj|ZazHf{[buC`lLe_IhjAbqCpcMc}DbcEm`Q}`A",
+        "crossings": []
       }
     },
     {
@@ -2974,9 +3199,10 @@
         "lon": -2.9062
       },
       "result": {
-        "distanceMeters": 34616.7,
-        "durationSeconds": 2359.2,
-        "geometry": "ydglIbzcRsHfO~Dac@bSqOlByu@eI{ZbN{Oa@if@xIs^bh@{c@hZax@lu@ed@|Fu_Al\\yaA~x@{e@p~BnVxxBarArkCcd@pfDa_Bxx@kt@p}AkKe@e_@mTo^nV_yC|aAyeAjVck@r`B}Mp]ebA`s@sc@dc@udAjPcgA`o@_Ura@wb@|Csf@~ErH"
+        "distanceMeters": 34607.3,
+        "durationSeconds": 2359.3,
+        "geometry": "ydglIbzcRsHfO~Dac@bSqOlByu@eI{ZbN{Oa@if@xIs^bh@{c@hZax@lu@ed@|Fu_Al\\yaA~x@{e@p~BnVxxBarArkCcd@pfDa_Bxx@kt@p}AkKe@e_@mTo^nV_yC|aAyeAjVck@r`B}Mp]ebA`s@sc@dc@udAjPcgA`o@_Upm@w`A",
+        "crossings": []
       }
     },
     {
@@ -2992,7 +3218,8 @@
       "result": {
         "distanceMeters": 36094.7,
         "durationSeconds": 2366.8,
-        "geometry": "k~{jIhrvPqm@v`Aao@~TkPbgAec@tdAas@rc@q]dbAqiAxPKfWma@qPsJpa@}aAxeAoV~xClTn^d@d_@q}AjKyx@jt@}{Cf{AadAfUmAvk@kZ~Do_@re@i`AmEm_@jgAcmAvl@ofAeZoRvOwi@wl@w`@XgT|eBmu@dd@iZ`x@ch@zc@yIr^`@hf@eNtPnIpb@cCfo@wIrQtQnD_WhI"
+        "geometry": "k~{jIhrvPqm@v`Aao@~TkPbgAec@tdAas@rc@q]dbAqiAxPKfWma@qPsJpa@}aAxeAoV~xClTn^d@d_@q}AjKyx@jt@}{Cf{AadAfUmAvk@kZ~Do_@re@i`AmEm_@jgAcmAvl@ofAeZoRvOwi@wl@w`@XgT|eBmu@dd@iZ`x@ch@zc@yIr^`@hf@eNtPnIpb@cCfo@wIrQtQnD_WhI",
+        "crossings": []
       }
     },
     {
@@ -3008,7 +3235,8 @@
       "result": {
         "distanceMeters": 271365.5,
         "durationSeconds": 12281.6,
-        "geometry": "ydglIbzcR~nEoaNnrVe|GD{wE~uKupLfH__M~fC_jIbhNkzB`nGe}Hd_i@jdLnuFcPpoDutDvoPgx@bbHkwD~lIm_Nh|RxvIxjYpm@~pJyfLt~Km|UxfHwzAveGp{f@bxJziZpxAtuZ|uHhvN}_Pl_h@f{Avad@qlEzcVym@bx]fwBdyG_@jiG"
+        "geometry": "ydglIbzcR~nEoaNnrVe|GD{wE~uKupLfH__M~fC_jIbhNkzB`nGe}Hd_i@jdLnuFcPpoDutDvoPgx@bbHkwD~lIm_Nh|RxvIxjYpm@~pJyfLt~Km|UxfHwzAveGp{f@bxJziZpxAtuZ|uHhvN}_Pl_h@f{Avad@qlEzcVym@bx]fwBdyG_@jiG",
+        "crossings": []
       }
     },
     {
@@ -3024,7 +3252,8 @@
       "result": {
         "distanceMeters": 272069,
         "durationSeconds": 12299.8,
-        "geometry": "knedIjxjVJsiGiwBerGdn@qa^nlEeeVi|Akvc@l`Pwlh@kuHylNmzAu~ZsvJscZgeGwde@uaH``@scLlaV_pJbfLaqYgn@{vRmuIekI`}MecHxxDgpPtx@}qDvuDmtFfOq~h@wvKioG~oHqgN~zB_fChgIgH|~L_vKvpLEzwEghRb}JofDkv@wqD|wL"
+        "geometry": "knedIjxjVJsiGiwBerGdn@qa^nlEeeVi|Akvc@l`Pwlh@kuHylNmzAu~ZsvJscZgeGwde@uaH``@scLlaV_pJbfLaqYgn@{vRmuIekI`}MecHxxDgpPtx@}qDvuDmtFfOq~h@wvKioG~oHqgN~zB_fChgIgH|~L_vKvpLEzwEghRb}JofDkv@wqD|wL",
+        "crossings": []
       }
     },
     {
@@ -3040,7 +3269,8 @@
       "result": {
         "distanceMeters": 237339.3,
         "durationSeconds": 9993.5,
-        "geometry": "k~{jIhrvPsC}uKvgCusIniNe|B`nGe}Hd_i@jdLnuFcPpoDutDvoPgx@bbHkwD~lIm_Nh|RxvIxjYpm@~pJyfLt~Km|UjgHmzAdeGf{f@bxJziZpxAtuZ|uHhvN}_Pl_h@f{Avad@qlEzcVym@bx]fwBdyG_@jiG"
+        "geometry": "k~{jIhrvPsC}uKvgCusIniNe|B`nGe}Hd_i@jdLnuFcPpoDutDvoPgx@bbHkwD~lIm_Nh|RxvIxjYpm@~pJyfLt~Km|UjgHmzAdeGf{f@bxJziZpxAtuZ|uHhvN}_Pl_h@f{Avad@qlEzcVym@bx]fwBdyG_@jiG",
+        "crossings": []
       }
     },
     {
@@ -3055,8 +3285,9 @@
       },
       "result": {
         "distanceMeters": 236366.4,
-        "durationSeconds": 9979.1,
-        "geometry": "knedIjxjVJsiGiwBerGdn@qa^nlEeeVi|Akvc@l`Pwlh@kuHylNmzAu~ZsvJscZmbG_ce@odHh^scLlaV_pJbfLaqYgn@{vRmuIekI`}MecHxxDgpPtx@}qDvuDmtFfOq~h@wvKioG~oHqgN~zBchCxrIrC|uK"
+        "durationSeconds": 9979.2,
+        "geometry": "knedIjxjVJsiGiwBerGdn@qa^nlEeeVi|Akvc@l`Pwlh@kuHylNmzAu~ZsvJscZmbG_ce@odHh^scLlaV_pJbfLaqYgn@{vRmuIekI`}MecHxxDgpPtx@}qDvuDmtFfOq~h@wvKioG~oHqgN~zBchCxrIrC|uK",
+        "crossings": []
       }
     },
     {
@@ -3072,7 +3303,8 @@
       "result": {
         "distanceMeters": 26139.9,
         "durationSeconds": 1760.7,
-        "geometry": "knedIjxjV~Nlf@|d@KfUjVvw@CrTiXvyA{D|wAfZ`Ayl@cNkt@dJg]hsAlr@je@fEzbAaRtQxUraCodBr{AbAneCevAjXdi@hG_Znl@q^nu@eHfiAjR||@ns@bGnbAaHl{@"
+        "geometry": "knedIjxjV~Nlf@|d@KfUjVvw@CrTiXvyA{D|wAfZ`Ayl@cNkt@dJg]hsAlr@je@fEzbAaRtQxUraCodBr{AbAneCevAjXdi@hG_Znl@q^nu@eHfiAjR||@ns@bGnbAcHl{@",
+        "crossings": []
       }
     },
     {
@@ -3088,7 +3320,8 @@
       "result": {
         "distanceMeters": 26382.9,
         "durationSeconds": 1792.7,
-        "geometry": "a~`cIlbjV`Hm{@cGobA}|@os@giAkRou@dHol@p^iG~YkXei@oeCdvAs{AcAsaCndBuQyU{bA`Rke@gEisAmr@eJf]bNjt@aAxl@}wAgZwyAzDsThXww@BgUkVkUtGuWwNeOeWhHyF"
+        "geometry": "c~`cIlbjVbHm{@cGobA}|@os@giAkRou@dHol@p^iG~YkXei@oeCdvAs{AcAsaCndBuQyU{bA`Rke@gEisAmr@eJf]bNjt@aAxl@}wAgZwyAzDsThXww@BgUkVkUtGuWwNeOeWhHyF",
+        "crossings": []
       }
     },
     {
@@ -3104,7 +3337,8 @@
       "result": {
         "distanceMeters": 178911.1,
         "durationSeconds": 8425,
-        "geometry": "knedIjxjV}X}}AhYujDiwBerGll@s|Ev@}cWlhBetD`cB_pPeDwaMyoAqrDiFa`PfbAgoHndG{eL~bCqeHdkAexHx{@aXjwAoqDpr@kzUnjBhyD`_FzcBpuJh|L`lFel@jnFhnCbmO}^beEstA|gBqmG~dM_nLxw@gsEjqE}nJ|oE}eD~TqgFtzIxwB``Dm{ArbG~|BbcHtdGnlC_{@fcGnmCx`Ha_FhvAmiFdBssCzzBkdC"
+        "geometry": "knedIjxjV}X}}AhYujDiwBerGll@s|Ev@}cWlhBetD`cB_pPeDwaMyoAqrDiFa`PfbAgoHndG{eL~bCqeHdkAexHx{@aXjwAoqDpr@kzUnjBhyD`_FzcBpuJh|L`lFel@jnFhnCbmO}^beEstA|gBqmG~dM_nLxw@gsEjqE}nJ|oE}eD~TqgFtzIxwB``Dm{ArbG~|BbcHtdGnlC_{@fcGnmCx`Ha_FhvAmiFdBssCzzBkdC",
+        "crossings": []
       }
     },
     {
@@ -3120,7 +3354,8 @@
       "result": {
         "distanceMeters": 177604.8,
         "durationSeconds": 8303.8,
-        "geometry": "}bs~HnbrO{zBjdCeBrsCivAliFy`H`_FgcGomColC~z@ccHudGsbG_}Ba`Dl{AwvI}sBgXjdFspEfeDkqE|nJww@ptEaeMtlLedBhmGscEjtAkrOl_@_oFomCykFnl@cvJy|L}~EadBoaB_vDuy@nvUohCzyEoxEtjQsgG~kLcaArfHbFhgPpoAxsDpCrdMy_BjbPwkBn`Ea@`gWwl@`pEfwBdyG_@jiG"
+        "geometry": "}bs~HnbrO{zBjdCeBrsCivAliFy`H`_FgcGomColC~z@ccHudGsbG_}Ba`Dl{AwvI}sBgXjdFspEfeDkqE|nJww@ptEaeMtlLedBhmGscEjtAkrOl_@_oFomCykFnl@cvJy|L}~EadBoaB_vDuy@nvUohCzyEoxEtjQsgG~kLcaArfHbFhgPpoAxsDpCrdMy_BjbPwkBn`Ea@`gWwl@`pEfwBdyG_@jiG",
+        "crossings": []
       }
     },
     {
@@ -3136,7 +3371,8 @@
       "result": {
         "distanceMeters": 174337.7,
         "durationSeconds": 8492.9,
-        "geometry": "knedIjxjV}X}}AhYujDiwBerGll@s|Ev@}cWlhBetD`cB_pPeDwaMyoAqrDiFa`Pf~@yeHflGewL|sEwmQqaDwqJyrCazBotA}nP}DwnIipJgqYiEypE}~AgwDcq@yrMgkDyqTj^ua\\erBafC|wBanInk@s~Kc_CmbLnyAakHcQ}hAtpDqzGvAw~@mv@uSxo@agM|uB{cCcdAidC~yE_bPvcAscHfwFey@d|Aw_Bpn@c|D"
+        "geometry": "knedIjxjV}X}}AhYujDiwBerGll@s|Ev@}cWlhBetD`cB_pPeDwaMyoAqrDiFa`Pf~@yeHflGewL|sEwmQqaDwqJyrCazBotA}nP}DwnIipJgqYiEypE}~AgwDcq@yrMgkDyqTj^ua\\erBafC|wBanInk@s~Kc_CmbLnyAakHcQ}hAtpDqzGvAw~@mv@uSxo@agM|uB{cCcdAidC~yE_bPvcAscHfwFey@d|Aw_Bpn@c|D",
+        "crossings": []
       }
     },
     {
@@ -3152,7 +3388,8 @@
       "result": {
         "distanceMeters": 173744.8,
         "durationSeconds": 8453,
-        "geometry": "_oxcIlhfIqn@b|De|Av_BgwFdy@wcArcH_zE~aPpeAddCyxBnpCkl@bzLlt@bTwAv~@upDpzGbQ|hA}wAffHb~Bv_Lwj@dcLodB|xIxaBp~Cyi@zrP~Rf|Kd_DxbRdq@brMp`B~~Dy@tvDbxJziZvCvmIxsA|fPdsCh|BvaD~xJeuExjQeiGpoLq_A`cHbFhgPpoAxsDpCrdMy_BjbPwkBn`Ea@`gWwl@`pEfwBdyG_@jiG"
+        "geometry": "_oxcIlhfIqn@b|De|Av_BgwFdy@wcArcH_zE~aPpeAddCyxBnpCkl@bzLlt@bTwAv~@upDpzGbQ|hA}wAffHb~Bv_Lwj@dcLodB|xIxaBp~Cyi@zrP~Rf|Kd_DxbRdq@brMp`B~~Dy@tvDbxJziZvCvmIxsA|fPdsCh|BvaD~xJeuExjQeiGpoLq_A`cHbFhgPpoAxsDpCrdMy_BjbPwkBn`Ea@`gWwl@`pEfwBdyG_@jiG",
+        "crossings": []
       }
     },
     {
@@ -3168,7 +3405,8 @@
       "result": {
         "distanceMeters": 252849.4,
         "durationSeconds": 14518,
-        "geometry": "knedIjxjVfmIjy@{@m`CfpEl|@v{Mi`HjfGbuAnnCppTpiFbsFlcIzJdaB~vF~Dc|CptDioFxfYmbGddFvyCcQ}{It`BqcC|nIv{HbxGwrGncH`tB|jAnjIbuRhhVttJj~A`~RbaQbkHx|JzjDv|MtiO|eOblKxjw@vfFroHf|DpDrePjhXgbGb~QdyFtcPcApsW~~In}X"
+        "geometry": "knedIjxjVfmIjy@{@m`CfpEl|@v{Mi`HjfGbuAnnCppTpiFbsFlcIzJdaB~vF~Dc|CptDioFxfYmbGddFvyCcQ}{It`BqcC|nIv{HbxGwrGncH`tB|jAnjIbuRhhVttJj~A`~RbaQbkHx|JzjDv|MtiO|eOblKxjw@vfFroHf|DpDrePjhXgbGb~QdyFtcPcApsW~~In}X",
+        "crossings": []
       }
     },
     {
@@ -3184,7 +3422,8 @@
       "result": {
         "distanceMeters": 253884.9,
         "durationSeconds": 14540.4,
-        "geometry": "e_t{Hrnc_@__Jo}XbAqsWayFqbPbbGg_RsePkhXg|DqDqeFslHimKymw@uiO}eO{jDw|MckHy|Ja~RcaQutJk~AcuRihV}jAojIocHatBy`HjqHgfIkzIu`BpcClSh{IofFcyCyfYlbGqtDhoF_Eb|CeaB_wFmcI{JqiFcsFonCqpTkfGcuAw{Mh`HgpEm|@z@l`CgmIky@"
+        "geometry": "e_t{Hrnc_@__Jo}XbAqsWayFqbPbbGg_RsePkhXg|DqDqeFslHimKymw@uiO}eO{jDw|MckHy|Ja~RcaQutJk~AcuRihV}jAojIocHatBy`HjqHgfIkzIu`BpcClSh{IofFcyCyfYlbGqtDhoF_Eb|CeaB_wFmcI{JqiFcsFonCqpTkfGcuAw{Mh`HgpEm|@z@l`CgmIky@",
+        "crossings": []
       }
     },
     {
@@ -3199,8 +3438,9 @@
       },
       "result": {
         "distanceMeters": 144094.1,
-        "durationSeconds": 7845.3,
-        "geometry": "a~`cIlbjVpFy_C`yCsaC|_Ck`IaG_tL`fCsmQj_C}cBh{BgfI_]moCzgAg`ENy|Xvx@gfNoMq_Bir@_BaEwbEfrAgtAnAc`Fbo@gfDgQeqC|pAwgDuCydB`nIgAd_HmhB|gBqmG~gMmrLxt@ynEhsE{qJzwDg}Bbk@imGtzIxwB``Dm{ArbG~|BbcHtdGnlC_{@fcGnmCx`Ha_FhvAmiFdBssCzzBkdC"
+        "durationSeconds": 7845.2,
+        "geometry": "c~`cIlbjVfG_aClxCm`C|_Ck`IaG_tL`fCsmQj_C}cBh{BgfI_]moCzgAg`ENy|Xvx@gfNoMq_Bir@_BaEwbEfrAgtAnAc`Fbo@gfDgQeqC|pAwgDmCceBxmI}@d_HmhB|gBqmG~gMmrLxt@ynEhsE{qJzwDg}Bbk@imGtzIxwB``Dm{ArbG~|BbcHtdGnlC_{@fcGnmCx`Ha_FhvAmiFdBssCzzBkdC",
+        "crossings": []
       }
     },
     {
@@ -3215,8 +3455,9 @@
       },
       "result": {
         "distanceMeters": 143954.3,
-        "durationSeconds": 7846.5,
-        "geometry": "}bs~HnbrO{zBjdCeBrsCivAliFy`H`_FgcGomColC~z@ccHudGsbG_}Ba`Dl{AwvI}sBiq@rqGsuD`uBisEzqJkt@roEmhMrqLedBhmG}bHthBukIhCrBn`BgrA~iDfQdqCco@ffDoAb`FgrAftA`EvbEhr@~AnMp_Bwx@ffNOx|X{gAf`E~\\loCi{BffIk_C|cBafCrmQ`G~sL}_Cj`ImxCl`CeG~`C"
+        "durationSeconds": 7846.4,
+        "geometry": "}bs~HnbrO{zBjdCeBrsCivAliFy`H`_FgcGomColC~z@ccHudGsbG_}Ba`Dl{AwvI}sBiq@rqGsuD`uBisEzqJkt@roEmhMrqLedBhmG}bHthBukIhCrBn`BgrA~iDfQdqCco@ffDoAb`FgrAftA`EvbEhr@~AnMp_Bwx@ffNOx|X{gAf`E~\\loCi{BffIk_C|cBafCrmQ`G~sL}_Cj`ImxCl`CgG~`C",
+        "crossings": []
       }
     },
     {
@@ -3232,7 +3473,8 @@
       "result": {
         "distanceMeters": 186555.8,
         "durationSeconds": 9546.3,
-        "geometry": "a~`cIlbjVl@}}Bsr@kn@qxBkTyfAr~@{hAscBmnDqbRuuDtAa{@o`A}k@o`MywBcQghB{yGrL{_Ou{@cE|LifOsoAasDoGakPf~@yeHflGewLnsEurQcaDylJyrCazBotA}nP}DwnIipJgqYiEypE}~AgwDcq@yrMgkDyqTj^ua\\erBwdC|wBkoInk@s~Kc_CmbLnyAakHcQ}hAtpDqzGvAw~@mv@uSxo@agM|uB{cCcdAidC~yE_bPvcAscHfwFey@d|Aw_Bpn@c|D"
+        "geometry": "c~`cIlbjVn@}}Bsr@kn@qxBkTyfAr~@{hAscBmnDqbRuuDtAa{@o`A}k@o`MywBcQghB{yGrL{_Ou{@cE|LifOsoAasDoGakPf~@yeHflGewLnsEurQcaDylJyrCazBotA}nP}DwnIipJgqYiEypE}~AgwDcq@yrMgkDyqTj^ua\\crBmcCzwBupInk@s~Kc_CmbLnyAakHcQ}hAtpDqzGvAw~@mv@uSxo@agM|uB{cCcdAidC~yE_bPvcAscHfwFey@d|Aw_Bpn@c|D",
+        "crossings": []
       }
     },
     {
@@ -3248,7 +3490,8 @@
       "result": {
         "distanceMeters": 186300.8,
         "durationSeconds": 9587.5,
-        "geometry": "_oxcIlhfIqn@b|De|Av_BgwFdy@wcArcH_zE~aPpeAddCyxBnpCkl@bzLlt@bTwAv~@upDpzGbQ|hA}wAffHb~BfcLwj@t_LodBd{Il~Ad{Bq^za\\jlDtwTdo@xhMx_Br{DbC~jE|nJniYtH~`JptAniPlrCvyBhaDvpJwtE`sQokGbuLu{@ntGhEjxProAtwDvBtxL{d@zjFvpAl~@sN|dHlnAvsF|qC`y@vh@pzLj}@dfApvDmAlnDpbRzhArcBxfAs~@pxBjTrr@jn@m@|}B"
+        "geometry": "_oxcIlhfIqn@b|De|Av_BgwFdy@wcArcH_zE~aPpeAddCyxBnpCkl@bzLlt@bTwAv~@upDpzGbQ|hA}wAffHb~BfcLwj@t_LodBd{Il~Ad{Bq^za\\jlDtwTdo@xhMx_Br{DbC~jE|nJniYtH~`JptAniPlrCvyBhaDvpJwtE`sQokGbuLu{@ntGhEjxProAtwDvBtxL{d@zjFvpAl~@sN|dHlnAvsF|qC`y@vh@pzLj}@dfApvDmAlnDpbRzhArcBxfAs~@pxBjTrr@jn@o@|}B",
+        "crossings": []
       }
     },
     {
@@ -3263,8 +3506,9 @@
       },
       "result": {
         "distanceMeters": 248584.5,
-        "durationSeconds": 11032.5,
-        "geometry": "a~`cIlbjVeq@imDgjGky@mnDqbRwqFy}@}k@o`MywBcQghB{yGgyBmmv@~_Puqh@}tH{gNmzAu~ZsvJscZkcGuce@qcH~^scLlaV_pJbfLaqYgn@{vRmuIekI`}MecHxxDgpPtx@}qDvuDmtFfOq~h@wvKioG~oHqgN~zBchCxrIrC|uK"
+        "durationSeconds": 11032.6,
+        "geometry": "c~`cIlbjVcq@imDgjGky@mnDqbRwqFy}@}k@o`MywBcQghB{yGgyBmmv@~_Puqh@}tH{gNmzAu~ZsvJscZkcGuce@qcH~^scLlaV_pJbfLaqYgn@{vRmuIekI`}MecHxxDgpPtx@}qDvuDmtFfOq~h@wvKioG~oHqgN~zBchCxrIrC|uK",
+        "crossings": []
       }
     },
     {
@@ -3280,7 +3524,8 @@
       "result": {
         "distanceMeters": 249895.4,
         "durationSeconds": 11128,
-        "geometry": "k~{jIhrvPsC}uKvgCusIniNe|B`nGe}Hd_i@jdLnuFcPpoDutDvoPgx@bbHkwD~lIm_Nh|RxvIxjYpm@~pJyfLt~Km|UjgHmzAdeGf{f@bxJziZpxAtuZnuH`nNo_Ptgh@xwBxtv@fhBzyGxwBbQ|k@n`MvqFx}@lnDpbRfjGjy@dq@hmD"
+        "geometry": "k~{jIhrvPsC}uKvgCusIniNe|B`nGe}Hd_i@jdLnuFcPpoDutDvoPgx@bbHkwD~lIm_Nh|RxvIxjYpm@~pJyfLt~Km|UjgHmzAdeGf{f@bxJziZpxAtuZnuH`nNo_Ptgh@xwBxtv@fhBzyGxwBbQ|k@n`MvqFx}@lnDpbRfjGjy@bq@hmD",
+        "crossings": []
       }
     },
     {
@@ -3296,7 +3541,8 @@
       "result": {
         "distanceMeters": 230069.6,
         "durationSeconds": 13210.5,
-        "geometry": "a~`cIlbjVdSiwCnwB_WfsB~aTpiFbsFlcIzJdaB~vF~Dc|CptDioFxfYmbGddFvyCcQ}{It`BqcC|nIv{HtvGcsG|fErcAf`Bbu@tgAdeIbuRhhVttJj~Av`SfdQlhHtyJzjDv|MtiO|eOblKxjw@vfFroHf|DpDrePjhXgbGb~QdyFtcPcApsW~~In}X"
+        "geometry": "c~`cIlbjVfSiwCnwB_WfsB~aTpiFbsFlcIzJdaB~vF~Dc|CptDioFxfYmbGddFvyCcQ}{It`BqcC|nIv{HtvGcsG|fErcAf`Bbu@tgAdeIbuRhhVttJj~Av`SfdQlhHtyJzjDv|MtiO|eOblKxjw@vfFroHf|DpDrePjhXgbGb~QdyFtcPcApsW~~In}X",
+        "crossings": []
       }
     },
     {
@@ -3312,7 +3558,8 @@
       "result": {
         "distanceMeters": 230862.1,
         "durationSeconds": 13203.9,
-        "geometry": "e_t{Hrnc_@__Jo}XbAqsWayFqbPbbGg_RsePkhXg|DqDqeFslHimKymw@uiO}eO{jDw|MmhHuyJw`SgdQutJk~AcuRihVugAeeIg`Bcu@csHcOusDd}FweIizIu`BpcClSh{IofFcyCyfYlbGqtDhoF_Eb|CeaB_wFmcI{JqiFcsFgsB_bTowB~VeShwC"
+        "geometry": "e_t{Hrnc_@__Jo}XbAqsWayFqbPbbGg_RsePkhXg|DqDqeFslHimKymw@uiO}eO{jDw|MmhHuyJw`SgdQutJk~AcuRihVugAeeIg`Bcu@csHcOusDd}FweIizIu`BpcClSh{IofFcyCyfYlbGqtDhoF_Eb|CeaB_wFmcI{JqiFcsFgsB_bTowB~VgShwC",
+        "crossings": []
       }
     },
     {
@@ -3328,7 +3575,8 @@
       "result": {
         "distanceMeters": 226674.3,
         "durationSeconds": 13623.8,
-        "geometry": "a~`cIlbjVdSiwCnwB_WfsB~aTpiFbsFlcIzJz`B|vFhEa|CptDioFxfYmbGddFvyCcQ}{It`BqcC|nIv{HtvGcsGjcHvrBnlAdlIbuRhhVttJj~A`~RbaQbkHx|JzjDv|M|vMh~KbnN~t|@tbFff@hbDadDbxNfyB|aHb}Jt~MdxAxmBreMnqGgQ|dJkePp}C{]"
+        "geometry": "c~`cIlbjVfSiwCnwB_WfsB~aTpiFbsFlcIzJz`B|vFhEa|CptDioFxfYmbGddFvyCcQ}{It`BqcC|nIv{HtvGcsGjcHvrBnlAdlIbuRhhVttJj~A`~RbaQbkHx|JzjDv|M|vMh~KbnN~t|@tbFff@hbDadDbxNfyB|aHb}Jt~MdxAxmBreMnqGgQ|dJkePp}C{]",
+        "crossings": []
       }
     },
     {
@@ -3344,7 +3592,8 @@
       "result": {
         "distanceMeters": 224405,
         "durationSeconds": 13622.9,
-        "geometry": "ygkzHr}u[yeDnh@ouCroJefEbjDqrG~PwpBmaMohIiH}rLipMw_W}bIkbHg_KemIqpf@auMs{K{jDw|MckHy|Ja~RcaQutJk~AcuRihVolAelIkcHwrB{_HtqHweIizIu`BpcClSh{IofFcyCyfYlbGqtDhoF_Eb|CeaB_wFmcI{JqiFcsFgsB_bTowB~VeShwC"
+        "geometry": "ygkzHr}u[yeDnh@ouCroJefEbjDqrG~PwpBmaMohIiH}rLipMw_W}bIkbHg_KemIqpf@auMs{K{jDw|MckHy|Ja~RcaQutJk~AcuRihVolAelIkcHwrB{_HtqHweIizIu`BpcClSh{IofFcyCyfYlbGqtDhoF_Eb|CeaB_wFmcI{JqiFcsFgsB_bTowB~VgShwC",
+        "crossings": []
       }
     },
     {
@@ -3360,7 +3609,8 @@
       "result": {
         "distanceMeters": 55840.8,
         "durationSeconds": 3477.9,
-        "geometry": "e_t{Hrnc_@lCuvG~h@wfDcXs_Bns@ofFdI{cBha@cOl\\pXfRwO~Nc_EhnA{zAb^}aAtv@o}Fdy@uqBvCsv@l}@_`BuAwiBtRsWgNoc@qGobCjIirLh[afC{NerE|FqjAbPlElk@mo@jb@~`@zk@w[xr@hTx}AtCfg@}}@lnAkj@jEoWzv@ma@vlAgjEjGom@jt@ax@nc@imAvv@}Gxf@bf@j_@mFjTgu@fHR"
+        "geometry": "e_t{Hrnc_@lCuvG~h@wfDcXs_Bns@ofFdI{cBha@cOl\\pXfRwO~Nc_EhnA{zAb^}aAtv@o}Fdy@uqBvCsv@l}@_`BuAwiBtRsWgNoc@qGobCjIirLh[afC{NerE|FqjAbPlElk@mo@jb@~`@zk@w[xr@hTx}AtCfg@}}@lnAkj@jEoWzv@ma@vlAgjEjGom@jt@ax@nc@imAvv@}Gxf@bf@j_@mFjTgu@fHR",
+        "crossings": []
       }
     },
     {
@@ -3376,7 +3626,8 @@
       "result": {
         "distanceMeters": 55799.7,
         "durationSeconds": 3436.8,
-        "geometry": "ygkzHr}u[gHS{Ttu@ea@zEmh@}f@a{@nSg[tbAkt@`x@kGnm@g`@pbAgZx`Co}CxjBug@h~@y}AuCyr@iTsj@t_@sc@}d@mk@lo@iN}AyHncA|NvuEi[`fCcIpcLzI|tCzLxg@_QzOrC~VuJra@jHpk@}_AhcBwCrv@ey@tqBuv@n}Fc^|aAinAzzA_Ob_EgRvOm\\qXia@bOeIzcBos@nfFbXr_B_i@vfDmCtvG"
+        "geometry": "ygkzHr}u[gHS{Ttu@ea@zEmh@}f@a{@nSg[tbAkt@`x@kGnm@g`@pbAgZx`Co}CxjBug@h~@y}AuCyr@iTsj@t_@sc@}d@mk@lo@iN}AyHncA|NvuEi[`fCcIpcLzI|tCzLxg@_QzOrC~VuJra@jHpk@}_AhcBwCrv@ey@tqBuv@n}Fc^|aAinAzzA_Ob_EgRvOm\\qXia@bOeIzcBos@nfFbXr_B_i@vfDmCtvG",
+        "crossings": []
       }
     },
     {
@@ -3392,7 +3643,8 @@
       "result": {
         "distanceMeters": 220002.4,
         "durationSeconds": 11929.3,
-        "geometry": "e_t{Hrnc_@lm@m~LcXs_Bt}@kkI~qAiF~Nc_ElmBy}Ctv@o}Fj|BijGv^}f[cHu_H_gCe{SlWstHcf@_aC_Cq|Jp{@}eIqeE}oUyZa_MbZcp@}{BkvD_e@}bT~_@smGw{CafQfX_{GarEsqKsfBamCclBmn@gnDw~MikEg}IgkDokCqmL_uUcnBscAcuDscHmd@qjEu_Da_Dq}BocKspC~g@{JigFemAabBhM}uBqzAozBmR_tB{o@qQbm@g}FqaFw}OeJagP{sC_}BLm{DcnAe~Bcl@o|IlTs_QanAubD{cAuIofAc|FjQklB}t@ojDiK}|Gn`CayC"
+        "geometry": "e_t{Hrnc_@lm@m~LcXs_Bt}@kkI~qAiF~Nc_ElmBy}Ctv@o}Fj|BijGv^}f[cHu_H_gCe{SlWstHcf@_aC_Cq|Jp{@}eIqeE}oUyZa_MbZcp@}{BkvD_e@}bT~_@smGw{CafQfX_{GarEsqKsfBamCclBmn@gnDw~MikEg}IgkDokCqmL_uUcnBscAcuDscHmd@qjEu_Da_Dq}BocKspC~g@{JigFemAabBhM}uBqzAozBmR_tB{o@qQbm@g}FqaFw}OeJagP{sC_}BLm{DcnAe~Bcl@o|IlTs_QanAubD{cAuIofAc|FjQklB}t@ojDiK}|Gn`CayC",
+        "crossings": []
       }
     },
     {
@@ -3408,7 +3660,8 @@
       "result": {
         "distanceMeters": 221455.7,
         "durationSeconds": 11868.6,
-        "geometry": "}bs~HnbrO|dAnvH|nA`sCfqAhj@haBrtIb}BumA|hD|LdhB|wFgqB|xTlrEprKf]~wDwd@rdNlxBltC}Ef`DdvAfyH`sDnvFl@~kCxtB~iG\\jpCtp@~p@yXn{IvtB~pN_`BxkGxcBjyDbnBrcApmL~tUfkDnkChkEf}IvwDnoN|aBd[n{Hx_PkYj}Gv{C`fQ_`@rmGxg@j_Tr|B~tD{Yrs@`Wt|LxiEl|Uy_Af}H~Bp|Jbf@~`CmWrtH~fCd{SbHt_Hg\\rc[{~BrmGuv@n}FmmBx}C_Ob_E_rAhFu}@jkIbXr_Bmm@l~L"
+        "geometry": "}bs~HnbrO|dAnvH|nA`sCfqAhj@haBrtIb}BumA|hD|LdhB|wFgqB|xTlrEprKf]~wDwd@rdNlxBltC}Ef`DdvAfyH`sDnvFl@~kCxtB~iG\\jpCtp@~p@yXn{IvtB~pN_`BxkGxcBjyDbnBrcApmL~tUfkDnkChkEf}IvwDnoN|aBd[n{Hx_PkYj}Gv{C`fQ_`@rmGxg@j_Tr|B~tD{Yrs@`Wt|LxiEl|Uy_Af}H~Bp|Jbf@~`CmWrtH~fCd{SbHt_Hg\\rc[{~BrmGuv@n}FmmBx}C_Ob_E_rAhFu}@jkIbXr_Bmm@l~L",
+        "crossings": []
       }
     },
     {
@@ -3424,7 +3677,8 @@
       "result": {
         "distanceMeters": 525929.9,
         "durationSeconds": 22864.6,
-        "geometry": "e_t{Hrnc_@rrAcjZrrAgHdcI{h^lEo~_@{vCw`b@dx@wzTadEwhUo\\mhMnvCey_@xpCibKloQc{CbeEkaI}BqrPnmCy{KbeZo{[{fBuj\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDqrA}nGryEo}~@vlD_eCzcKp|K~iG|bXlrK`sIxbK{El_RbcNhcI`sBbyEgmAdlObrKnzJdcO`}@twNrmIf~]zqNp|E|qKpeLx{Op~Cfu@|dEw{Fr`KwY~nEmp@ngZd|AtbKkiCntP{AhrLhnEtqP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJhgI|uBbjD|db@h`_@jw|@|qHlpc@xqDb|DtOnpG}fBpbFw_DsyB"
+        "geometry": "e_t{Hrnc_@rrAcjZrrAgHdcI{h^lEo~_@{vCw`b@dx@wzTadEwhUo\\mhMnvCey_@xpCibKloQc{CbeEkaI}BqrPnmCy{KbeZo{[{fBuj\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDqrA}nGryEo}~@vlD_eCzcKp|K~iG|bXlrK`sIxbK{El_RbcNhcI`sBbyEgmAdlObrKnzJdcO`}@twNrmIf~]zqNp|E|qKpeLx{Op~Cfu@|dEw{Fr`KwY~nEmp@ngZd|AtbKkiCntP{AhrLhnEtqP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJhgI|uBbjD|db@h`_@jw|@|qHlpc@xqDb|DtOnpG}fBpbFw_DsyB",
+        "crossings": []
       }
     },
     {
@@ -3440,7 +3694,8 @@
       "result": {
         "distanceMeters": 523107.1,
         "durationSeconds": 22854.3,
-        "geometry": "crnqH~em`@jyFodFkA}sCyqDc|DgtH_tc@s~^cs|@ijDyeb@_hIyuByjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@{nEitPzBwsL|hC_qPg|A{aKzp@ykZrYslErmFcxJog@gkEq{Om~CyqKmeLarNy|EanIo_^y|@wvNezJubO}lOcrKywErmAucIksBi_R{bNkcK`FmoKunIakG_dXgeKm`LwfDnjCu~Epv~@dqAxlG|kFlhDbmAznKyWthNxrFxbUki@tac@s`CrmJpfBrk\\keZ`z[cmCpzKfBfuP{_EbyH_vQncDomCzyJ{tC`~_@pX`eMhhE`tUg|@ftTbzCz~b@mGbg_@mdIbb^srAfHsrAbjZ"
+        "geometry": "crnqH~em`@jyFodFkA}sCyqDc|DgtH_tc@s~^cs|@ijDyeb@_hIyuByjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@{nEitPzBwsL|hC_qPg|A{aKzp@ykZrYslErmFcxJog@gkEq{Om~CyqKmeLarNy|EanIo_^y|@wvNezJubO}lOcrKywErmAucIksBi_R{bNkcK`FmoKunIakG_dXgeKm`LwfDnjCu~Epv~@dqAxlG|kFlhDbmAznKyWthNxrFxbUki@tac@s`CrmJpfBrk\\keZ`z[cmCpzKfBfuP{_EbyH_vQncDomCzyJ{tC`~_@pX`eMhhE`tUg|@ftTbzCz~b@mGbg_@mdIbb^srAfHsrAbjZ",
+        "crossings": []
       }
     },
     {
@@ -3456,7 +3711,8 @@
       "result": {
         "distanceMeters": 271742.9,
         "durationSeconds": 13275.4,
-        "geometry": "e_t{Hrnc_@lm@m~LcXs_Bh}@ajIrrAgHvNo~DlmBy}C~dEqjSlEo~_@qfCuuSfVoaIqf@qgCmBcyJr{@s`IadEwhUo\\mhM|kAs|CaOc{EryAm_TxpCibK~mIuoCnpBti@|nCcu@lx@wrDtkCsmCzXohFy\\aiInmCy{KzpCmmBnVu}AfhDkzCf`@izBvuCafDx{GwkDb~@qgBnFgzF_dBorIyIgxIv`CcmJbQyaKic@{gHz{@_sMurFubUdWwnN_mAkkKmmAm~B_|Cqf@orA{kGhbA}iD{u@egJzfBe_LhYyxR|jAmsM~~Du~BzoF~~D|pDzcIjxCua@hw@wbCthAni@jaCwsEv^|c@d~BunAnrAawDd|Hpe@pvDlhCxuBaj@bsB_dHvzFh|F"
+        "geometry": "e_t{Hrnc_@lm@m~LcXs_Bh}@ajIrrAgHvNo~DlmBy}C~dEqjSlEo~_@qfCuuSfVoaIqf@qgCmBcyJr{@s`IadEwhUo\\mhM|kAs|CaOc{EryAm_TxpCibK~mIuoCnpBti@|nCcu@lx@wrDtkCsmCzXohFy\\aiInmCy{KzpCmmBnVu}AfhDkzCf`@izBvuCafDx{GwkDb~@qgBnFgzF_dBorIyIgxIv`CcmJbQyaKic@{gHz{@_sMurFubUdWwnN_mAkkKmmAm~B_|Cqf@orA{kGhbA}iD{u@egJzfBe_LhYyxR|jAmsM~~Du~BzoF~~D|pDzcIjxCua@hw@wbCthAni@jaCwsEv^|c@d~BunAnrAawDd|Hpe@pvDlhCxuBaj@bsB_dHvzFh|F",
+        "crossings": []
       }
     },
     {
@@ -3472,7 +3728,8 @@
       "result": {
         "distanceMeters": 272200.9,
         "durationSeconds": 13324.5,
-        "geometry": "{xpwHnwcOwzFi|FcsB~cHyuB`j@qvDmhCs{Hqd@asA`vDe~BtnAw^}c@kaCvsEuhAoi@iw@vbCkxCta@_kEoaI{sEy~DozDl`CwpAhoMuY`|RaeBrsKpt@toJebAjiD`qAriGl}Cdh@nmAf_CbmAznKyWthNxrFxbUq{@fuM`c@fdH{PdfKs`CrmJlI|tIzdBjxIeGvwFm_AhhBexGrgDoxC|hDal@dzCweIpgIcmCpzKr\\tiIkYpjFkkCllCos@tkDgtCn|@_sByg@wlIxnComCzyJ{zAncTxNv}EyhAxzCpX`eMhhE`tUk_A|vHbBh|Jpf@pgCgVnaIxiCxsTmGbg_@gfExcSmmBx}CwNn~DsrAfHi}@`jIbXr_Bmm@l~L"
+        "geometry": "{xpwHnwcOwzFi|FcsB~cHyuB`j@qvDmhCs{Hqd@asA`vDe~BtnAw^}c@kaCvsEuhAoi@iw@vbCkxCta@_kEoaI{sEy~DozDl`CwpAhoMuY`|RaeBrsKpt@toJebAjiD`qAriGl}Cdh@nmAf_CbmAznKyWthNxrFxbUq{@fuM`c@fdH{PdfKs`CrmJlI|tIzdBjxIeGvwFm_AhhBexGrgDoxC|hDal@dzCweIpgIcmCpzKr\\tiIkYpjFkkCllCos@tkDgtCn|@_sByg@wlIxnComCzyJ{zAncTxNv}EyhAxzCpX`eMhhE`tUk_A|vHbBh|Jpf@pgCgVnaIxiCxsTmGbg_@gfExcSmmBx}CwNn~DsrAfHi}@`jIbXr_Bmm@l~L",
+        "crossings": []
       }
     },
     {
@@ -3488,7 +3745,8 @@
       "result": {
         "distanceMeters": 242133.7,
         "durationSeconds": 11571.8,
-        "geometry": "ygkzHr}u[c^`u@ufCqK_}BzzFil@ks@}OkmEkzCwsEy`A}eI}lC}uCalBgnMaiAu`C}bEarUo\\aiM|kA_|CmOcwElsAycStbCwiKb`JegD`sB~h@|nCcu@lx@wrDtkCsmCzXohFy\\aiInmCy{KzpCmmBnVu}AfhDkzCf`@izBvuCafDpyIkjGzGedG_dBorIyIgxIv`CcmJbQyaKic@{gHz{@_sMurFubUdWwnN_mAkkKmmAm~B_|Cqf@orA{kGhbA}iD{u@egJzfBe_LhYyxR|jAmsM~~Du~BzoF~~D|pDzcIjxCua@hw@wbCthAni@jaCwsEv^|c@d~BunAnrAawDd|Hpe@pvDlhCxuBaj@bsB_dHvzFh|F"
+        "geometry": "ygkzHr}u[c^`u@ufCqK_}BzzFil@ks@}OkmEkzCwsEy`A}eI}lC}uCalBgnMaiAu`C}bEarUo\\aiM|kA_|CmOcwElsAycStbCwiKb`JegD`sB~h@|nCcu@lx@wrDtkCsmCzXohFy\\aiInmCy{KzpCmmBnVu}AfhDkzCf`@izBvuCafDpyIkjGzGedG_dBorIyIgxIv`CcmJbQyaKic@{gHz{@_sMurFubUdWwnN_mAkkKmmAm~B_|Cqf@orA{kGhbA}iD{u@egJzfBe_LhYyxR|jAmsM~~Du~BzoF~~D|pDzcIjxCua@hw@wbCthAni@jaCwsEv^|c@d~BunAnrAawDd|Hpe@pvDlhCxuBaj@bsB_dHvzFh|F",
+        "crossings": []
       }
     },
     {
@@ -3504,7 +3762,8 @@
       "result": {
         "distanceMeters": 242497,
         "durationSeconds": 11645.6,
-        "geometry": "{xpwHnwcOwzFi|FcsB~cHyuB`j@qvDmhCs{Hqd@asA`vDe~BtnAw^}c@kaCvsEuhAoi@iw@vbCkxCta@_kEoaIewE{`EwwDxdCepA~lMuY`|RaeBrsKpt@toJebAjiD`qAriGl}Cdh@nmAf_CbmAznKyWthNfsFhfU_|@vqM`c@fdH{PdfKs`CrmJlI|tIzdBjxI{HdcG}vIneGoxC|hDal@dzCweIpgIcmCpzKr\\tiIkYpjFkkCllCax@`rDuoCbv@ouBag@s~IngDs`C~cK{sAdfShOnwEyhAxzCbXvbMh_DdvQhmBtcG`lBfnM|lC|uCx`A|eIt{CdwErN|iEhl@js@feCoeGp~Ad]~}@a|@"
+        "geometry": "{xpwHnwcOwzFi|FcsB~cHyuB`j@qvDmhCs{Hqd@asA`vDe~BtnAw^}c@kaCvsEuhAoi@iw@vbCkxCta@_kEoaIewE{`EwwDxdCepA~lMuY`|RaeBrsKpt@toJebAjiD`qAriGl}Cdh@nmAf_CbmAznKyWthNfsFhfU_|@vqM`c@fdH{PdfKs`CrmJlI|tIzdBjxI{HdcG}vIneGoxC|hDal@dzCweIpgIcmCpzKr\\tiIkYpjFkkCllCax@`rDuoCbv@ouBag@s~IngDs`C~cK{sAdfShOnwEyhAxzCbXvbMh_DdvQhmBtcG`lBfnM|lC|uCx`A|eIt{CdwErN|iEhl@js@feCoeGp~Ad]~}@a|@",
+        "crossings": []
       }
     },
     {
@@ -3520,7 +3779,8 @@
       "result": {
         "distanceMeters": 190393.3,
         "durationSeconds": 10225.7,
-        "geometry": "ygkzHr}u[o^bu@{`CgPmbCn_Gif@ii@}UmwEkzCwsEy`A}eI}lC}uCalBgnMaiAu`CsdEm{UyZa_MbZcp@}{BkvD_e@}bT~_@smGw{CafQdW}}G_qEunKsfBamCclBmn@gnDw~MikEg}IgkDokCqmL_uUcnBscAcuDscHmd@qjEu_Da_Dq}BocKspC~g@{JigFemAabBhM}uBqzAozBmR_tB{o@qQbm@g}FqaFw}OeJagP{sC_}BLm{DcnAe~Bcl@o|IlTs_QanAubD{cAuIofAc|FjQklB}t@ojDiK}|Gn`CayC"
+        "geometry": "ygkzHr}u[o^bu@{`CgPmbCn_Gif@ii@}UmwEkzCwsEy`A}eI}lC}uCalBgnMaiAu`CsdEm{UyZa_MbZcp@}{BkvD_e@}bT~_@smGw{CafQdW}}G_qEunKsfBamCclBmn@gnDw~MikEg}IgkDokCqmL_uUcnBscAcuDscHmd@qjEu_Da_Dq}BocKspC~g@{JigFemAabBhM}uBqzAozBmR_tB{o@qQbm@g}FqaFw}OeJagP{sC_}BLm{DcnAe~Bcl@o|IlTs_QanAubD{cAuIofAc|FjQklB}t@ojDiK}|Gn`CayC",
+        "crossings": []
       }
     },
     {
@@ -3536,7 +3796,8 @@
       "result": {
         "distanceMeters": 191751.8,
         "durationSeconds": 10189.7,
-        "geometry": "}bs~HnbrO|dAnvH|nA`sCfqAhj@haBrtIb}BumA|hD|LdhB|wFgqB|xTlrEprKf]~wDwd@rdNlxBltC}Ef`DdvAfyH`sDnvFl@~kCxtB~iG\\jpCtp@~p@yXn{IvtB~pN_`BxkGxcBjyDbnBrcApmL~tUfkDnkChkEf}IvwDnoN|aBd[f{H`_PcYb~Gv{C`fQ_`@rmGxg@j_Tr|B~tD{Yrs@pX`eM|wJfah@lqC~`Dp}@r~HbzCnsEdLraEjq@dbAfeCoeGp~Ad]~}@a|@"
+        "geometry": "}bs~HnbrO|dAnvH|nA`sCfqAhj@haBrtIb}BumA|hD|LdhB|wFgqB|xTlrEprKf]~wDwd@rdNlxBltC}Ef`DdvAfyH`sDnvFl@~kCxtB~iG\\jpCtp@~p@yXn{IvtB~pN_`BxkGxcBjyDbnBrcApmL~tUfkDnkChkEf}IvwDnoN|aBd[f{H`_PcYb~Gv{C`fQ_`@rmGxg@j_Tr|B~tD{Yrs@pX`eM|wJfah@lqC~`Dp}@r~HbzCnsEdLraEjq@dbAfeCoeGp~Ad]~}@a|@",
+        "crossings": []
       }
     },
     {
@@ -3552,7 +3813,8 @@
       "result": {
         "distanceMeters": 306218.1,
         "durationSeconds": 14191.6,
-        "geometry": "ygkzHr}u[cqI~oFerP}pm@}bEarUo\\aiMrsGuck@bdRisDbeEkaI}BqrPnmCy{KddZgu[}eB}p\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDorA{kGzyEwa_AllDycCbbGheEdaKvh^h`L`gJn_KmHrdZ~jQraHs|@zzSbcQfnOiwW`y\\dgJ~zIilJ"
+        "geometry": "ygkzHr}u[cqI~oFerP}pm@}bEarUo\\aiMrsGuck@bdRisDbeEkaI}BqrPnmCy{KddZgu[}eB}p\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDorA{kGzyEwa_AllDycCbbGheEdaKvh^h`L`gJn_KmHrdZ~jQraHs|@zzSbcQfnOiwW`y\\dgJ~zIilJ",
+        "crossings": []
       }
     },
     {
@@ -3568,7 +3830,8 @@
       "result": {
         "distanceMeters": 305959.6,
         "durationSeconds": 14202.1,
-        "geometry": "_irtHhf|P_{IhlJ_{\\a`JslOv_XuzSypQs`Hl|@seZekQk}JrJk|Ko~Ia_GsmWcaD_dFehFqfEueDbgCs_Fb}~@`qAriG|kFlhDbmAznKyWthNfsFhfUyi@d~b@s`CrmJleBnr\\gdZds[cmCpzKfBfuPmdEn_IyeRpvD_oGn_k@lxD|y_@lvQ|sq@bqI_pF"
+        "geometry": "_irtHhf|P_{IhlJ_{\\a`JslOv_XuzSypQs`Hl|@seZekQk}JrJk|Ko~Ia_GsmWcaD_dFehFqfEueDbgCs_Fb}~@`qAriG|kFlhDbmAznKyWthNfsFhfUyi@d~b@s`CrmJleBnr\\gdZds[cmCpzKfBfuPmdEn_IyeRpvD_oGn_k@lxD|y_@lvQ|sq@bqI_pF",
+        "crossings": []
       }
     },
     {
@@ -3584,7 +3847,8 @@
       "result": {
         "distanceMeters": 231723.3,
         "durationSeconds": 10812.6,
-        "geometry": "ygkzHr}u[c^`u@ufCqK_}BzzFil@ks@}OkmEkzCwsEy`A}eI}lC}uCalBgnMaiAu`C}bEarUm\\qiMzkAo{CmOcwElsAycStbCwiKb`JegD`sB~h@|nCcu@lx@wrDtkCsmCzXohFy\\aiInmCy{KzpCmmBnVu}AfhDkzCf`@izBvuCafDpxIqeGnI_cGsdBoxIyIgxIv`CcmJbQyaKic@{gHz{@_sMurFubUdWwnN_mAkkKmmAm~B_|Cqf@orA{kGhbA}iD{u@egJ`fBsyKvZmdSljAo~Ied@azNhdBq`FnpIczHlo@kjMo[uzOlhGn|B~qCgE~kFkfEpw@njClp@vF"
+        "geometry": "ygkzHr}u[c^`u@ufCqK_}BzzFil@ks@}OkmEkzCwsEy`A}eI}lC}uCalBgnMaiAu`C}bEarUm\\qiMzkAo{CmOcwElsAycStbCwiKb`JegD`sB~h@|nCcu@lx@wrDtkCsmCzXohFy\\aiInmCy{KzpCmmBnVu}AfhDkzCf`@izBvuCafDpxIqeGnI_cGsdBoxIyIgxIv`CcmJbQyaKic@{gHz{@_sMurFubUdWwnN_mAkkKmmAm~B_|Cqf@orA{kGhbA}iD{u@egJ`fBsyKvZmdSljAo~Ied@azNhdBq`FnpIczHlo@kjMo[uzOlhGn|B~qCgE~kFkfEpw@njClp@vF",
+        "crossings": []
       }
     },
     {
@@ -3600,7 +3864,8 @@
       "result": {
         "distanceMeters": 231587.1,
         "durationSeconds": 10830.8,
-        "geometry": "enrxHv{kMmp@wFax@cdCokF~_E_rCfEc`G}tB|S`yOso@dgMusId|H}`Bl|Ejd@lxNkkAteJuY`|RaeBrsKpt@toJebAjiD`qAriGl}Cdh@nmAf_CbmAznKyWthNfsFhfU_|@vqM`c@fdH{PdfKs`CrmJlI|tIzdBjxI_KplGytIb|FoxC|hDal@dzCweIpgIcmCpzKr\\tiIkYpjFkkCllCax@`rDuoCbv@ouBag@s~IngDs`C~cK{sAdfShOnwEyhAxzCbXvbMh_DdvQhmBtcG`lBfnM|lC|uCx`A|eIt{CdwErN|iEhl@js@feCoeGp~Ad]~}@a|@"
+        "geometry": "enrxHv{kMmp@wFax@cdCokF~_E_rCfEc`G}tB|S`yOso@dgMusId|H}`Bl|Ejd@lxNkkAteJuY`|RaeBrsKpt@toJebAjiD`qAriGl}Cdh@nmAf_CbmAznKyWthNfsFhfU_|@vqM`c@fdH{PdfKs`CrmJlI|tIzdBjxI_KplGytIb|FoxC|hDal@dzCweIpgIcmCpzKr\\tiIkYpjFkkCllCax@`rDuoCbv@ouBag@s~IngDs`C~cK{sAdfShOnwEyhAxzCbXvbMh_DdvQhmBtcG`lBfnM|lC|uCx`A|eIt{CdwErN|iEhl@js@feCoeGp~Ad]~}@a|@",
+        "crossings": []
       }
     },
     {
@@ -3616,7 +3881,15 @@
       "result": {
         "distanceMeters": 364176.1,
         "durationSeconds": 16380.1,
-        "geometry": "ygkzHr}u[cqI~oFerP}pm@}bEarUo\\aiMrsGuck@bdRisDbeEkaI}BqrPnmCy{KddZgu[}eB}p\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDorA{kGtqCekq@dgAquLxaCytB|oHpzD~}Jnd^~|KndJxbK{ErdZ~jQraHs|@ntV~kSdqCv}GpkHnrg@`rC|gFzrLp|CnzKtjLjvMnpAv~CppKjoL|jB|~Cp`GlgNm_@xpAasBz|IdtBfeJk}GreCjxF"
+        "geometry": "ygkzHr}u[cqI~oFerP}pm@}bEarUo\\aiMrsGuck@bdRisDbeEkaI}BqrPnmCy{KddZgu[}eB}p\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDorA{kGtqCekq@dgAquLxaCytB|oHpzD~}Jnd^~|KndJxbK{ErdZ~jQraHs|@ntV~kSdqCv}GpkHnrg@`rC|gFzrLp|CnzKtjLjvMnpAv~CppKjoL|jB|~Cp`GlgNm_@xpAasBz|IdtBfeJk}GreCjxF",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3632,7 +3905,15 @@
       "result": {
         "distanceMeters": 363713.6,
         "durationSeconds": 16367.6,
-        "geometry": "agirHh}zTseCkxF_tHvqGeoK}eB{rAlsBqdNj]__Dc`GqoLakBq~CopKsvMupAsvK}gLykLqvCg|CinFqlHoug@{pCa}GctVikSs`Hl|@ubZyiQifKtDmoKunIepGimXefLalKc`Cb}BulAnpLqqCjgq@dqAxlG|kFlhDbmAznKyWthNfsFhfUyi@d~b@s`CrmJleBnr\\gdZds[cmCpzKfBfuPmdEn_IyeRpvD_oGn_k@lxD|y_@lvQ|sq@bqI_pF"
+        "geometry": "agirHh}zTseCkxF_tHvqGeoK}eB{rAlsBqdNj]__Dc`GqoLakBq~CopKsvMupAsvK}gLykLqvCg|CinFqlHoug@{pCa}GctVikSs`Hl|@ubZyiQifKtDmoKunIepGimXefLalKc`Cb}BulAnpLqqCjgq@dqAxlG|kFlhDbmAznKyWthNfsFhfUyi@d~b@s`CrmJleBnr\\gdZds[cmCpzKfBfuPmdEn_IyeRpvD_oGn_k@lxD|y_@lvQ|sq@bqI_pF",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3648,7 +3929,8 @@
       "result": {
         "distanceMeters": 176395.6,
         "durationSeconds": 8754,
-        "geometry": "crnqH~em`@vtBau@jjAw`Efx@hQkA}sCux@ipBcxByjAgtH_tc@c`F_kHofBwoIyeDsiEceHefXaiFqdIoIktGk_AmaEqnAc{QiqBirBlCcvBpbAm|Aex@iwG{MybSv}@}rJdyBw|B`pCm}NklBwgOby@u~AwUynCp_AwcCuPujErbBckNpvBmoFct@}q]ugB_aHaiEckI~YghGw{AsxGdoBm{Cf{BfiC~xCgl@peB~`B|LwfGnu@ssByUa`BteAeqEeYuhD"
+        "geometry": "crnqH~em`@vtBau@jjAw`Efx@hQkA}sCux@ipBcxByjAgtH_tc@c`F_kHofBwoIyeDsiEceHefXaiFqdIoIktGk_AmaEqnAc{QiqBirBlCcvBpbAm|Aex@iwG{MybSv}@}rJdyBw|B`pCm}NklBwgOby@u~AwUynCp_AwcCuPujErbBckNpvBmoFct@}q]ugB_aHaiEckI~YghGw{AsxGdoBm{Cf{BfiC~xCgl@peB~`B|LwfGnu@ssByUa`BteAeqEeYuhD",
+        "crossings": []
       }
     },
     {
@@ -3664,7 +3946,8 @@
       "result": {
         "distanceMeters": 178474.1,
         "durationSeconds": 8702,
-        "geometry": "agirHh}zTdYthDawBrvOb_@djCcs@dS}oAuhB{vCpl@g{BgiCeoBl{Cv{ArxGeFngGl~GnmRrt@vm]qvBftFqbBliNfPhlEw_AxdChUpmCcy@t~ApoBjfOsrCl_O{xBh{B}}@xtJzLv~Rlx@hzG}cAbgBrGp~AveB~|B`oAt|Q`_Az}DdLb~GfxE``HtsH~cY|eDbjE|eB~nIbbF|oH|qHlpc@bxBxjAdz@duBdNrkG}fBpbFaeBfFuy@{`C"
+        "geometry": "agirHh}zTdYthDawBrvOb_@djCcs@dS}oAuhB{vCpl@g{BgiCeoBl{Cv{ArxGeFngGl~GnmRrt@vm]qvBftFqbBliNfPhlEw_AxdChUpmCcy@t~ApoBjfOsrCl_O{xBh{B}}@xtJzLv~Rlx@hzG}cAbgBrGp~AveB~|B`oAt|Q`_Az}DdLb~GfxE``HtsH~cY|eDbjE|eB~nIbbF|oH|qHlpc@bxBxjAdz@duBdNrkG}fBpbFaeBfFuy@{`C",
+        "crossings": []
       }
     },
     {
@@ -3680,7 +3963,8 @@
       "result": {
         "distanceMeters": 493403.2,
         "durationSeconds": 21175.4,
-        "geometry": "crnqH~em`@jyFodFkA}sCyqDc|DgtH_tc@s~^cs|@ijDyeb@_hIyuByjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@{nEitPzBwsL|hC_qPg|A{aKzp@ykZrYslErmFcxJog@gkEq{Om~CyqKmeLarNy|EanIo_^y|@wvNezJubO}lOcrKywErmAucIksBi_R{bNkcK`FmoKunIakG_dXgeKm`LwfDnjCu~Epv~@dqAxlG|kFlhDbmAznKyWthNfsFhfUyi@d~b@s`CrmJleBnr\\gdZds[cmCpzKfBfuPmdEn_IyeRpvD_oGn_k@lxD|y_@lvQ|sq@bqI_pF"
+        "geometry": "crnqH~em`@jyFodFkA}sCyqDc|DgtH_tc@s~^cs|@ijDyeb@_hIyuByjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@{nEitPzBwsL|hC_qPg|A{aKzp@ykZrYslErmFcxJog@gkEq{Om~CyqKmeLarNy|EanIo_^y|@wvNezJubO}lOcrKywErmAucIksBi_R{bNkcK`FmoKunIakG_dXgeKm`LwfDnjCu~Epv~@dqAxlG|kFlhDbmAznKyWthNfsFhfUyi@d~b@s`CrmJleBnr\\gdZds[cmCpzKfBfuPmdEn_IyeRpvD_oGn_k@lxD|y_@lvQ|sq@bqI_pF",
+        "crossings": []
       }
     },
     {
@@ -3696,7 +3980,8 @@
       "result": {
         "distanceMeters": 496320.7,
         "durationSeconds": 21161,
-        "geometry": "ygkzHr}u[cqI~oFerP}pm@}bEarUo\\aiMrsGuck@bdRisDbeEkaI}BqrPnmCy{KddZgu[}eB}p\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDqrA}nGryEo}~@vlD_eCzcKp|K~iG|bXlrK`sIxbK{El_RbcNhcI`sBbyEgmAdlObrKnzJdcO`}@twNrmIf~]zqNp|E|qKpeLx{Op~Cfu@|dEw{Fr`KwY~nEmp@ngZd|AtbKkiCntP{AhrLhnEtqP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJhgI|uBbjD|db@h`_@jw|@|qHlpc@xqDb|DtOnpG}fBpbFw_DsyB"
+        "geometry": "ygkzHr}u[cqI~oFerP}pm@}bEarUo\\aiMrsGuck@bdRisDbeEkaI}BqrPnmCy{KddZgu[}eB}p\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDqrA}nGryEo}~@vlD_eCzcKp|K~iG|bXlrK`sIxbK{El_RbcNhcI`sBbyEgmAdlObrKnzJdcO`}@twNrmIf~]zqNp|E|qKpeLx{Op~Cfu@|dEw{Fr`KwY~nEmp@ngZd|AtbKkiCntP{AhrLhnEtqP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJhgI|uBbjD|db@h`_@jw|@|qHlpc@xqDb|DtOnpG}fBpbFw_DsyB",
+        "crossings": []
       }
     },
     {
@@ -3712,7 +3997,8 @@
       "result": {
         "distanceMeters": 229307.5,
         "durationSeconds": 10215.2,
-        "geometry": "crnqH~em`@vtBau@jjAw`Efx@hQkA}sCux@ipBcxByjAgtH_tc@c`F_kHofBwoIyeDsiEceHefXaiFqdIyJc}Go~CugY{bAadAokCna@swBgsAyjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@gpEwzPfDimLtuBwdJfRgkEq|AckKdfAa}_@zsForKkkAmwFgfF{eAwGgdO_bFcaNwhFcjWxy@cg@o^cmAdl@_bIdxAenEgm@cqBx}ByjN`XqaAdmC{ZxxAevD"
+        "geometry": "crnqH~em`@vtBau@jjAw`Efx@hQkA}sCux@ipBcxByjAgtH_tc@c`F_kHofBwoIyeDsiEceHefXaiFqdIyJc}Go~CugY{bAadAokCna@swBgsAyjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@gpEwzPfDimLtuBwdJfRgkEq|AckKdfAa}_@zsForKkkAmwFgfF{eAwGgdO_bFcaNwhFcjWxy@cg@o^cmAdl@_bIdxAenEgm@cqBx}ByjN`XqaAdmC{ZxxAevD",
+        "crossings": []
       }
     },
     {
@@ -3728,7 +4014,8 @@
       "result": {
         "distanceMeters": 230461.1,
         "durationSeconds": 10110.5,
-        "geometry": "_irtHhf|PyxAdvDemCzZaXpaAy}BxjNfm@bqBexAdnEel@~aIn^bmAwp@|t@x_FnzV~_F~xMbStyNbeFvaBjqAllFuaGtvK_fAl|_@b|AdrKqQdfEmuBb_JwDfqLbpE~yP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJfvB|qAxiC{a@feAzeAh_D`lYxIzwG~hFjdIheH|eX|eDbjE|eB~nIbbF|oH|qHlpc@bxBxjAtx@hpBtOnpG}fBpbFaeBfFuy@{`C"
+        "geometry": "_irtHhf|PyxAdvDemCzZaXpaAy}BxjNfm@bqBexAdnEel@~aIn^bmAwp@|t@x_FnzV~_F~xMbStyNbeFvaBjqAllFuaGtvK_fAl|_@b|AdrKqQdfEmuBb_JwDfqLbpE~yP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJfvB|qAxiC{a@feAzeAh_D`lYxIzwG~hFjdIheH|eX|eDbjE|eB~nIbbF|oH|qHlpc@bxBxjAtx@hpBtOnpG}fBpbFaeBfFuy@{`C",
+        "crossings": []
       }
     },
     {
@@ -3744,7 +4031,8 @@
       "result": {
         "distanceMeters": 280244.5,
         "durationSeconds": 12706.1,
-        "geometry": "crnqH~em`@jyFodFkA}sCyqDc|DgtH_tc@s~^cs|@ijDyeb@_hIyuByjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@{nEitPzBwsL|hC_qPg|A{aKzp@ykZrYslErmFcxJoa@s|DenDasCkrJ_YyqKmeL{uM_|DmbPmiv@icWi_TuhGjhA`sGu`k@}wOupT"
+        "geometry": "crnqH~em`@jyFodFkA}sCyqDc|DgtH_tc@s~^cs|@ijDyeb@_hIyuByjFamJ_e@urFsoIsaLoIquHebEydLuo@wcNw`Eo`J}uFyqg@{nEitPzBwsL|hC_qPg|A{aKzp@ykZrYslErmFcxJoa@s|DenDasCkrJ_YyqKmeL{uM_|DmbPmiv@icWi_TuhGjhA`sGu`k@}wOupT",
+        "crossings": []
       }
     },
     {
@@ -3760,7 +4048,8 @@
       "result": {
         "distanceMeters": 281170.4,
         "durationSeconds": 12519.7,
-        "geometry": "{xpwHnwcOzwO~lTymGlyj@rcGi_AtcWb`TpyO|_v@|zMtbEruKdhLtqJvXfoDzsCbo@zuDw{Fr`KwY~nEmp@ngZd|AtbKkiCntP{AhrLhnEtqP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJhgI|uBbjD|db@h`_@jw|@|qHlpc@xqDb|DtOnpG}fBpbFw_DsyB"
+        "geometry": "{xpwHnwcOzwO~lTymGlyj@rcGi_AtcWb`TpyO|_v@|zMtbEruKdhLtqJvXfoDzsCbo@zuDw{Fr`KwY~nEmp@ngZd|AtbKkiCntP{AhrLhnEtqP~uFxqg@|aE`dJln@j`Nx`E~_LhK~yH~nIraL~d@lrFzkF`nJhgI|uBbjD|db@h`_@jw|@|qHlpc@xqDb|DtOnpG}fBpbFw_DsyB",
+        "crossings": []
       }
     },
     {
@@ -3776,7 +4065,8 @@
       "result": {
         "distanceMeters": 305243.3,
         "durationSeconds": 14502,
-        "geometry": "crnqH~em`@jyFodFvA}|B}vDcsEwpHwkc@cb_@k{|@anDkmb@gdIgnByjFamJ_e@urFilIyyK_yFgpd@giEe{JeqMwnaArxCetUe|AarKdfAa}_@trFkiKu[wkDmtGyyCaHceO_kMyag@{jOqqQecCejH_wEq_VhdAwlImbBu_PylGw_Ni{Zou[iaMejA__a@y`b@"
+        "geometry": "crnqH~em`@jyFodFvA}|B}vDcsEwpHwkc@cb_@k{|@anDkmb@gdIgnByjFamJ_e@urFilIyyK_yFgpd@giEe{JeqMwnaArxCetUe|AarKdfAa}_@trFkiKu[wkDmtGyyCaHceO_kMyag@{jOqqQecCejH_wEq_VhdAwlImbBu_PylGw_Ni{Zou[iaMejA__a@y`b@",
+        "crossings": []
       }
     },
     {
@@ -3792,7 +4082,8 @@
       "result": {
         "distanceMeters": 307279.5,
         "durationSeconds": 14476.8,
-        "geometry": "enrxHv{kM~~`@x`b@haMdjAz{Zft[zlGp`NxaBb`PwdAdjIlwEbbVdcCdjHxkOzqQdhMpwf@bStyNbeFvaB`qA|iFkaGdyK_fAl|_@b|AdrKwxCbtUfqMhnaApiEl|JpvFthd@fnIz_L~d@lrFzkF`nJ|dI`qBznD`pb@r__@ju|@fpHdlc@|vDbsEpJnyF}fBpbFw_DsyB"
+        "geometry": "enrxHv{kM~~`@x`b@haMdjAz{Zft[zlGp`NxaBb`PwdAdjIlwEbbVdcCdjHxkOzqQdhMpwf@bStyNbeFvaB`qA|iFkaGdyK_fAl|_@b|AdrKwxCbtUfqMhnaApiEl|JpvFthd@fnIz_L~d@lrFzkF`nJ|dI`qBznD`pb@r__@ju|@fpHdlc@|vDbsEpJnyF}fBpbFw_DsyB",
+        "crossings": []
       }
     },
     {
@@ -3808,7 +4099,15 @@
       "result": {
         "distanceMeters": 99617.9,
         "durationSeconds": 5407.4,
-        "geometry": "agirHh}zTs`BarA_d@ieDg|@|_BwnAg^_gD`pE}vElUskAqy@sv@hC_s@cfA{rAlsBgsAoLsoApa@s~B{bA{iBruAwhAaD_cAwq@mgBwqEkjAjKuwAgkA}kAoTy{@l\\g}Byn@wqAytD}EcwBab@ucAkoCk|Au_BvKpHggJ}Qs}Cg|AyuD_[_uBky@w{@kn@qwBu\\qlCkw@}pBqcAs{Hux@erAmTyzB|WzPz`@_y@o^cmAnY{v@tQcjGjkAe_CxK_nAgm@cqBxvByqJ~E_xB`XqaA`y@lMbsAii@xxAevD"
+        "geometry": "agirHh}zTs`BarA_d@ieDg|@|_BwnAg^_gD`pE}vElUskAqy@sv@hC_s@cfA{rAlsBgsAoLsoApa@s~B{bA{iBruAwhAaD_cAwq@mgBwqEkjAjKuwAgkA}kAoTy{@l\\g}Byn@wqAytD}EcwBab@ucAkoCk|Au_BvKpHggJ}Qs}Cg|AyuD_[_uBky@w{@kn@qwBu\\qlCkw@}pBqcAs{Hux@erAmTyzB|WzPz`@_y@o^cmAnY{v@tQcjGjkAe_CxK_nAgm@cqBxvByqJ~E_xB`XqaA`y@lMbsAii@xxAevD",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3824,7 +4123,15 @@
       "result": {
         "distanceMeters": 98316.4,
         "durationSeconds": 5329.6,
-        "geometry": "_irtHhf|PyxAdvDcsAhi@ay@mMaXpaA_F~wByvBxqJfm@bqByK~mAkkAd_CuQbjGoYzv@n^bmAwp@|t@nIbeBbz@fuA`eAtaIju@rjBv]xoCbm@xuBvz@v}@n\\~xBrxAliDfTv~CS~zIzzApG`oCp_B|_@ndAzD|qBtqAbuDn{D`OdnAnXdiApcAntAcFjiB|sEx`A~o@zhAzCtfBkuAx`C~bAhqAcb@nuAxJ`pA_sBbt@phAfs@gEnhA|x@p}E{SleD}nEvnAf^f|@}_B~c@heDdlAjg@lSti@"
+        "geometry": "_irtHhf|PyxAdvDcsAhi@ay@mMaXpaA_F~wByvBxqJfm@bqByK~mAkkAd_CuQbjGoYzv@n^bmAwp@|t@nIbeBbz@fuA`eAtaIju@rjBv]xoCbm@xuBvz@v}@n\\~xBrxAliDfTv~CS~zIzzApG`oCp_B|_@ndAzD|qBtqAbuDn{D`OdnAnXdiApcAntAcFjiB|sEx`A~o@zhAzCtfBkuAx`C~bAhqAcb@nuAxJ`pA_sBbt@phAfs@gEnhA|x@p}E{SleD}nEvnAf^f|@}_B~c@heDdlAjg@lSti@",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3840,7 +4147,15 @@
       "result": {
         "distanceMeters": 175553.7,
         "durationSeconds": 9694.2,
-        "geometry": "agirHh}zTs`BarA_d@ieDg|@|_BwnAg^_gD`pE}vElUgwDk|B{rAlsB{cD`TuaCqbA_fClzAmdBko@yqBa_FssLepB}qBmgJkoCk|Ai`BbJwGgdO_bFcaN_hFu_X{jOqqQzDm|BaiCwlDk_BwyIdGuiBg_Cu|GtdAcfI}s@u}Jmw@e}Dm|Fm~LefCm~AieAmfCsoEcnBwdNuiQ{{E}hBs_Ff`@}~@ct@y}BeaEwnHenEgc@wsBybAvVkgA{nFq~Day@y}AedEieCuoA"
+        "geometry": "agirHh}zTs`BarA_d@ieDg|@|_BwnAg^_gD`pE}vElUgwDk|B{rAlsB{cD`TuaCqbA_fClzAmdBko@yqBa_FssLepB}qBmgJkoCk|Ai`BbJwGgdO_bFcaN_hFu_X{jOqqQzDm|BaiCwlDk_BwyIdGuiBg_Cu|GtdAcfI}s@u}Jmw@e}Dm|Fm~LefCm~AieAmfCsoEcnBwdNuiQ{{E}hBs_Ff`@}~@ct@y}BeaEwnHenEgc@wsBybAvVkgA{nFq~Day@y}AedEieCuoA",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3856,7 +4171,15 @@
       "result": {
         "distanceMeters": 175134.9,
         "durationSeconds": 9695.9,
-        "geometry": "enrxHv{kMreChoAn}ApdEp~D`y@jgAznFxbAwVfc@vsBvnHdnEx}BdaE|~@bt@ldFe`@`wEzhBvdNtiQf{ErjBvy@xhCdgC~~Ad|Fr~Lly@lbEbq@xxJudAbfIf_Ct|GmFdlBr~AfwIliCnkDgEt}BxkOzqQdgFp}W~_F~xMbStyNlkFdiBrnBhcJftLfpBjoBb|EjeB|q@~eCszAx`C~bAxgDiV`pA_sBzqDf|Bp}E{SleD}nEvnAf^f|@}_B~c@heDr`B`rA"
+        "geometry": "enrxHv{kMreChoAn}ApdEp~D`y@jgAznFxbAwVfc@vsBvnHdnEx}BdaE|~@bt@ldFe`@`wEzhBvdNtiQf{ErjBvy@xhCdgC~~Ad|Fr~Lly@lbEbq@xxJudAbfIf_Ct|GmFdlBr~AfwIliCnkDgEt}BxkOzqQdgFp}W~_F~xMbStyNlkFdiBrnBhcJftLfpBjoBb|EjeB|q@~eCszAx`C~bAxgDiV`pA_sBzqDf|Bp}E{SleD}nEvnAf^f|@}_B~c@heDr`B`rA",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3872,7 +4195,15 @@
       "result": {
         "distanceMeters": 393417.5,
         "durationSeconds": 18046.5,
-        "geometry": "agirHh}zTseCkxF_tHvqGeoK}eB{rAlsBqdNj]__Dc`GqoLakBq~CopKsvMupAsvK}gLykLqvCg|CinFqlHoug@qwCkdHmmV_dSs`Hl|@seZekQk}JrJk|Ko~Ia_GsmWcaD_dFehFqfEueDbgCs_Fb}~@`qAriG|kFlhDbmAznKyWthNxrFxbUki@tac@s`CrmJbgB`g\\}eZr~[cmCpzKfBfuP{_EbyH_vQncDomCzyJ{tC`~_@pX`eMhhE`tUg|@ftTbzCz~b@mGbg_@mdIbb^srAfHsrAbjZ"
+        "geometry": "agirHh}zTseCkxF_tHvqGeoK}eB{rAlsBqdNj]__Dc`GqoLakBq~CopKsvMupAsvK}gLykLqvCg|CinFqlHoug@qwCkdHmmV_dSs`Hl|@seZekQk}JrJk|Ko~Ia_GsmWcaD_dFehFqfEueDbgCs_Fb}~@`qAriG|kFlhDbmAznKyWthNxrFxbUki@tac@s`CrmJbgB`g\\}eZr~[cmCpzKfBfuP{_EbyH_vQncDomCzyJ{tC`~_@pX`eMhhE`tUg|@ftTbzCz~b@mGbg_@mdIbb^srAfHsrAbjZ",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3888,7 +4219,15 @@
       "result": {
         "distanceMeters": 393785.3,
         "durationSeconds": 18083.7,
-        "geometry": "e_t{Hrnc_@rrAcjZrrAgHdcI{h^lEo~_@{vCw`b@dx@wzTadEwhUo\\mhMnvCey_@xpCibKloQc{CbeEkaI}BqrPnmCy{KpeZe_\\igB_g\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDorA{kGnzEyb_AxkDwbCbbGheEdaKvh^h`L`gJn_KmHrdZ~jQraHs|@|pV`hSvtCtaHpkHnrg@|zCznF~iLruCnzKtjLjvMnpAv~CppKjoL|jB|~Cp`GlgNm_@xpAasBz|IdtBfeJk}GreCjxF"
+        "geometry": "e_t{Hrnc_@rrAcjZrrAgHdcI{h^lEo~_@{vCw`b@dx@wzTadEwhUo\\mhMnvCey_@xpCibKloQc{CbeEkaI}BqrPnmCy{KpeZe_\\igB_g\\v`CcmJti@u~b@urFubUdWwnN_mAkkKmjF_fDorA{kGnzEyb_AxkDwbCbbGheEdaKvh^h`L`gJn_KmHrdZ~jQraHs|@|pV`hSvtCtaHpkHnrg@|zCznF~iLruCnzKtjLjvMnpAv~CppKjoL|jB|~Cp`GlgNm_@xpAasBz|IdtBfeJk}GreCjxF",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 384.5,
+            "durationSeconds": 276.8,
+            "name": "Dartmouth Higher Ferry"
+          }
+        ]
       }
     },
     {
@@ -3904,7 +4243,8 @@
       "result": {
         "distanceMeters": 205317.3,
         "durationSeconds": 9943.3,
-        "geometry": "_irtHhf|Pi}Bys@kmCjhD_sAifCcsAehKyaHi`BscFkzIegEkxCmaC_x@_wBpy@i`GmlMefCm~AgbAe`CfKcmGq~A}eJnRgrEi|A}bVmmBwoGcOq~F_pBypC}g@msCtBknG_~@uuC_e@{gN`GowGmmAg|JcvEkmJc|@{wHslAsfR_WkxSo`Ewu[hFwuHkj@kvCwtA|z@ivBm_Bi|Ea|G{uD_kJkfFslA}x@ckA}kHsWebDwnEo{Hq{CmgDce@e~HreAikEsoCaxHfbGciDeqAmpEeyHswB`TyXueAi}B`v@"
+        "geometry": "_irtHhf|Pi}Bys@kmCjhD_sAifCcsAehKyaHi`BscFkzIegEkxCmaC_x@_wBpy@i`GmlMefCm~AgbAe`CfKcmGq~A}eJnRgrEi|A}bVmmBwoGcOq~F_pBypC}g@msCtBknG_~@uuC_e@{gN`GowGmmAg|JcvEkmJc|@{wHslAsfR_WkxSo`Ewu[hFwuHkj@kvCwtA|z@ivBm_Bi|Ea|G{uD_kJkfFslA}x@ckA}kHsWebDwnEo{Hq{CmgDce@e~HreAikEsoCaxHfbGciDeqAmpEeyHswB`TyXueAi}B`v@",
+        "crossings": []
       }
     },
     {
@@ -3920,7 +4260,8 @@
       "result": {
         "distanceMeters": 205367.4,
         "durationSeconds": 9882.7,
-        "geometry": "{xzzHbstFhuCa_ABt~@|yBwDpnEjwHpjDtrApxHobGfkEzoCh~HweAreDtd@h}Hx{ChaDhnEhyFr~@~d@}w@teAx~AjfFrlAzuD~jJh|E`|GrrBt}An|AecAbo@zcDyNroHjaEjy[xUjwSrlArfRd}@lxH`uExlJ|nAt_KqH`tGrt@|rIsN|sC~}@tuCyAbpG|f@loChpBfqCpOb`GjmBfoGl|AxcViSblE`_B~iJbGtzHvuDlsDxcGxhMlrBku@laC~w@dgEjxCrcFjzIxaHh`BbsAdhK~rAhfCjmCkhDh}Bxs@"
+        "geometry": "{xzzHbstFhuCa_ABt~@|yBwDpnEjwHpjDtrApxHobGfkEzoCh~HweAreDtd@h}Hx{ChaDhnEhyFr~@~d@}w@teAx~AjfFrlAzuD~jJh|E`|GrrBt}An|AecAbo@zcDyNroHjaEjy[xUjwSrlArfRd}@lxH`uExlJ|nAt_KqH`tGrt@|rIsN|sC~}@tuCyAbpG|f@loChpBfqCpOb`GjmBfoGl|AxcViSblE`_B~iJbGtzHvuDlsDxcGxhMlrBku@laC~w@dgEjxCrcFjzIxaHh`BbsAdhK~rAhfCjmCkhDh}Bxs@",
+        "crossings": []
       }
     },
     {
@@ -3936,7 +4277,8 @@
       "result": {
         "distanceMeters": 210690.1,
         "durationSeconds": 10034.5,
-        "geometry": "_irtHhf|P_{IhlJ_{\\a`JelOx_Xc{S{pQgbFnhA{rHmkBsyOa}Lo}KkDwcLqbI{dWeey@qqI}lMgvc@yra@uvDmaNekH}wJy_WmtDkn@e_Mo{I_xQpiAqyQvdD_}HomDipD"
+        "geometry": "_irtHhf|P_{IhlJ_{\\a`JelOx_Xc{S{pQgbFnhA{rHmkBsyOa}Lo}KkDwcLqbI{dWeey@qqI}lMgvc@yra@uvDmaNekH}wJy_WmtDkn@e_Mo{I_xQpiAqyQvdD_}HomDipD",
+        "crossings": []
       }
     },
     {
@@ -3952,7 +4294,8 @@
       "result": {
         "distanceMeters": 209986.9,
         "durationSeconds": 9960.6,
-        "geometry": "w}t|Hv{zInmDhpDwdD~|HqiApyQf`J~zQbn@dmL|aWhgEx_H`iJh}D|lNrwc@fta@dnIdhMrcWfey@rhLheI`fKqF|mPphMjrHhkBnbFyhAz{SlcQfmOswW`y\\dgJ~zIilJ"
+        "geometry": "w}t|Hv{zInmDhpDwdD~|HqiApyQf`J~zQbn@dmL|aWhgEx_H`iJh}D|lNrwc@fta@dnIdhMrcWfey@rhLheI`fKqF|mPphMjrHhkBnbFyhAz{SlcQfmOswW`y\\dgJ~zIilJ",
+        "crossings": []
       }
     },
     {
@@ -3968,7 +4311,8 @@
       "result": {
         "distanceMeters": 87193.6,
         "durationSeconds": 5237.2,
-        "geometry": "s{p}HdhlImaBf_XdSv`Gim@pi@ijAsIynBbzFtY|f@g[nwDc]ne@{\\n}HgpAnfFd`@`hCyf@rzJyM|bAs[a[eH~cBjiA~`Cu}@~cFlR~aG|Ynh@o@xkCg^zcDy_BvyCeSfqC{xAzvBvP~sDmdA~_Fae@vhFaMbpHv[vl@lRlyC_`@fnBnz@xwLeUlwIo}A~q@eeAiDiw@zx@aiB}i@gq@da@r[uB"
+        "geometry": "s{p}HdhlImaBf_XdSv`Gim@pi@ijAsIynBbzFtY|f@g[nwDc]ne@{\\n}HgpAnfFd`@`hCyf@rzJyM|bAs[a[eH~cBjiA~`Cu}@~cFlR~aG|Ynh@o@xkCg^zcDy_BvyCeSfqC{xAzvBvP~sDmdA~_Fae@vhFaMbpHv[vl@lRlyC_`@fnBnz@xwLeUlwIo}A~q@eeAiDiw@zx@aiB}i@gq@da@r[uB",
+        "crossings": []
       }
     },
     {
@@ -3984,7 +4328,8 @@
       "result": {
         "distanceMeters": 87190.8,
         "durationSeconds": 5249.4,
-        "geometry": "}bs~HnbrOs[tBfq@ea@`iB|i@hw@{x@deAhDn|Awp@dVuxIoz@ywL~_@gnBmRmyCw[wl@`McpH`e@whFldA_`FwP_tDzxA{vBdSgqCx_BwyCf^{cDn@ykC}Yoh@mR_bGhy@c{EcgAucCrI{iBh\\vZxM}bAxf@szJe`@ahCfpAofFz\\o}Hh]kg@`[suDaZ{e@|oBkcGlcAzQ|n@wh@uNsaGlaBg_X"
+        "geometry": "}bs~HnbrOs[tBfq@ea@`iB|i@hw@{x@deAhDn|Awp@dVuxIoz@ywL~_@gnBmRmyCw[wl@`McpH`e@whFldA_`FwP_tDzxA{vBdSgqCx_BwyCf^{cDn@ykC}Yoh@mR_bGhy@c{EcgAucCrI{iBh\\vZxM}bAxf@szJe`@ahCfpAofFz\\o}Hh]kg@`[suDaZ{e@|oBkcGlcAzQ|n@wh@uNsaGlaBg_X",
+        "crossings": []
       }
     },
     {
@@ -4000,7 +4345,8 @@
       "result": {
         "distanceMeters": 146906.5,
         "durationSeconds": 7088.9,
-        "geometry": "s{p}HdhlIc{HwxIghBu}EmvAzlFmwHxiMqcDdcOofFw_Eo_De|HigFcvBcwQreCiwFt`KiaNjyCk_Uu|XgfFwcDqgG{xM_nN_hOc|EzcD\\zkCulAreC{dDrxAuxAcrBmtC`kAwnFk]erBf}Bw]|gG_uGbzCshDkZuu@{kAm_DzkE"
+        "geometry": "s{p}HdhlIc{HwxIghBu}EmvAzlFmwHxiMqcDdcOofFw_Eo_De|HigFcvBcwQreCiwFt`KiaNjyCk_Uu|XgfFwcDqgG{xM_nN_hOc|EzcD\\zkCulAreC{dDrxAuxAcrBmtC`kAwnFk]erBf}Bw]|gG_uGbzCshDkZuu@{kAm_DzkE",
+        "crossings": []
       }
     },
     {
@@ -4016,7 +4362,8 @@
       "result": {
         "distanceMeters": 146505,
         "durationSeconds": 7161,
-        "geometry": "_oxcIlhfIl_D{kEtu@zkArhDjZ~tGczCv]}gGdrBg}BvnFj]ltCakAtxAbrBzdDsxAtlAseC]{kCr~EqiD~kOpvPhmF|uLj`Fn|Cv~TtoXjyKcxBlxDkbDthCisF|tQedCfiFnxBfaD`_IddFbtDz`Dm{Np{HgqMhsAo|FngBnrFv{Hf{I"
+        "geometry": "_oxcIlhfIl_D{kEtu@zkArhDjZ~tGczCv]}gGdrBg}BvnFj]ltCakAtxAbrBzdDsxAtlAseC]{kCr~EqiD~kOpvPhmF|uLj`Fn|Cv~TtoXjyKcxBlxDkbDthCisF|tQedCfiFnxBfaD`_IddFbtDz`Dm{Np{HgqMhsAo|FngBnrFv{Hf{I",
+        "crossings": []
       }
     },
     {
@@ -4031,8 +4378,9 @@
       },
       "result": {
         "distanceMeters": 142723.6,
-        "durationSeconds": 8799.8,
-        "geometry": "}bs~HnbrOmkGxuEupGxS{mEapKovOubUcbJqzGakCeyFarCagAw`@etBwlCkYkf@ddA}_IqyTepCpiAanG{oMsPixCipDg_C{{@_nH{|A}nBioAwhFyfCcOotFanFuzD}iVy|B}`@uyAmsB{jC~q@opDsyEwiCciA_nEyhJwqBo|RqjCp`B}_DeR}QmgHmcB_qI"
+        "durationSeconds": 8799.9,
+        "geometry": "}bs~HnbrOmkGxuEupGxS{mEapKovOubUcbJqzGakCeyFarCagAw`@etBwlCkYkf@ddA}_IqyTepCpiAanG{oMsPixCipDg_C{{@_nH{|A}nBioAwhFyfCcOotFanFuzD}iVy|B}`@uyAmsB{jC~q@opDsyEwiCciA_nEyhJwqBo|RqjCp`B}_DeR}QmgHmcB_qI",
+        "crossings": []
       }
     },
     {
@@ -4047,8 +4395,997 @@
       },
       "result": {
         "distanceMeters": 157507.2,
-        "durationSeconds": 8824,
-        "geometry": "_oxcIlhfIlcB~pI|QlgH|_DdRpjCq`BxqBr|R|mEthJ~uCx|AiaAhwDfu@thEtfAplAkVd}Af[lwA|hHj~D`hErgH{y@fqDnDplEfhBrdG{AhdGhhAx|E~gGlgPjw@rnTt}Dd{HfgEpq@n~@tzE`tG~rF`jAlhFvlBb~@~kBzeFp~F_oBbdBj}Ahr@drGdsIjtB``Dm{ArbG~|BbcHtdGnlC_{@h|F~mCfgHw~ExvAgjFdBssCzzBkdC"
+        "durationSeconds": 8824.1,
+        "geometry": "_oxcIlhfIlcB~pI|QlgH|_DdRpjCq`BxqBr|R|mEthJ~uCx|AiaAhwDfu@thEtfAplAkVd}Af[lwA|hHj~D`hErgH{y@fqDnDplEfhBrdG{AhdGhhAx|E~gGlgPjw@rnTt}Dd{HfgEpq@n~@tzE`tG~rF`jAlhFvlBb~@~kBzeFp~F_oBbdBj}Ahr@drGdsIjtB``Dm{ArbG~|BbcHtdGnlC_{@h|F~mCfgHw~ExvAgjFdBssCzzBkdC",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "to": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "result": {
+        "distanceMeters": 121071.5,
+        "durationSeconds": 7887.3,
+        "geometry": "u}hwIpyk`@ig@rTysA{bCku@_f@sx@_~BkDkaDcTqeAu_E`xA}cCkeBqk@wyBsu@eeIitB}tAc^}kAwYpFaHd`D}j@h|Eyj@|a@ii@~}BqpA{t@mSjRiyA_{Ac|DuwI{RyaBge@u_A{`B}~B}xA_|@}nAinCyMueGdTgu@oMhr@qrApJwS`{GsbAyO}p@pb@w@jeArN`Br{@dnF_Lp~Bn|Af|BpkBbaHac@j`GgJdsOgSbgDrEjx@rb@dTtOzyKp\\jm@vJzyAfdB|bB`q@iNtlAihBbAvkBf]~jAx`FrmClh@f~@f@rtJvnAllA`aAi@huCpvCrfA_Ut|AxaF~Vwv@ji@rF|Qs}BxxAmnBfg@cmEfsAk`E",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300,
+            "name": "Corran Ferry"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "to": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "result": {
+        "distanceMeters": 120978.2,
+        "durationSeconds": 7873.9,
+        "geometry": "q~swIjoxa@gsAj`Egg@bmEyxAlnB}Qr}Bki@sF_Wvv@u|AyaFsfA~TiuCqvCaaAh@wnAmlAg@stJmh@g~@y`FsmCg]_kAcAwkBulAhhBaq@hNgdB}bBwJ{yAq\\km@uO{yKsb@eTsEkx@fScgDfJesO`c@k`GqkBcaHo|Ag|B~Kq~Bs{@enFsNaBv@keA|p@qb@rbAxOvSa{GprAqJjKyp@aRvs@xMteG|nAhnC|xA~{@z`B|~Bfe@t_AzRxaBb|DtwIhyA~zAlSkRppAzt@hi@_~Bxj@}a@|j@i|E|Fu}CzZaIb^|kAhtB|tAru@deIpk@vyB|cCjeBt_EaxAbTpeAjDjaDrx@~}Bju@~e@pnAxyBpl@qK",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300.1,
+            "name": "Corran Ferry"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "to": {
+        "lat": 56.68276,
+        "lon": -5.10146
+      },
+      "result": {
+        "distanceMeters": 54700,
+        "durationSeconds": 3052.8,
+        "geometry": "u}hwIpyk`@ig@rTysA{bCku@_f@sx@_~BkDkaDcTqeAu_E`xA}cCkeBqk@wyBsu@eeIitB}tAc^}kAwYpFaHd`D}j@h|Eyj@|a@ii@~}BqpA{t@mSjRiaB{dBctDymI{RyaBge@u_A{`B}~B}xA_|@}nAinCqMkhGtcA}sEkc@abH",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.68276,
+        "lon": -5.10146
+      },
+      "to": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "result": {
+        "distanceMeters": 54715,
+        "durationSeconds": 3059.6,
+        "geometry": "_z}xI|jc^jc@`bHucA|sEpMjhG|nAhnC|xA~{@z`B|~Bfe@t_AzRxaBbtDxmIhaBzdBlSkRppAzt@hi@_~Bxj@}a@|j@i|E|Fu}CzZaIb^|kAhtB|tAru@deIpk@vyB|cCjeBt_EaxAbTpeAjDjaDrx@~}Bju@~e@pnAxyBpl@qK",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "to": {
+        "lat": 56.81783,
+        "lon": -5.11095
+      },
+      "result": {
+        "distanceMeters": 71699.2,
+        "durationSeconds": 4141.5,
+        "geometry": "u}hwIpyk`@ig@rTysA{bCku@_f@sx@_~BkDkaDcTqeAu_E`xA}cCkeBqk@wyBsu@eeIitB}tA{[ojA_\\bEaHd`Das@vmFub@nPwi@n~BcpAku@mSjR{gBioBqmDkcI{RyaBge@u_A{`B}~B}xA_|@wjAmeC_RqnGdTgu@oMhr@qrApJwS`{GsbAyOax@~d@mpHexKqy@q]asFouIxQfR",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.81783,
+        "lon": -5.11095
+      },
+      "to": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "result": {
+        "distanceMeters": 71532.9,
+        "durationSeconds": 4134.5,
+        "geometry": "cfxyInde^uKk\\xkFb~Itz@`_@lpHdxK`x@_e@rbAxOvSa{GprAqJjKyp@aRvs@~QpnGvjAleC|xA~{@z`B|~Bfe@t_AzRxaBpmDjcIzgBhoBlSkRbpAju@vi@o~Btb@oP`s@wmF|Fu}Cb]sGz[njAhtB|tAru@deIpk@vyB|cCjeBt_EaxAbTpeAjDjaDrx@~}Bju@~e@pnAxyBpl@qK",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "to": {
+        "lat": 56.70362,
+        "lon": -3.73551
+      },
+      "result": {
+        "distanceMeters": 147884.2,
+        "durationSeconds": 7872.8,
+        "geometry": "u}hwIpyk`@ig@rTq`E_}G{}@mwNfaBs`F~EcwEtcB}bHs`@w|AhzDqxKf}A}bM_sCu}H`u@yaFoHgbVe|DgbI{tAaeLhx@y`G~oG{|O~YyiDsmBupHekAq{MoCwzG_{Bi|L_fCojFskB`TaaAyvIorEsnTslHkqKo]ghIs`AmhFmzBq{Dsk@zc@u_Ag|UeaF_aP`gAc_TaoBdl@s`Fz}J",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.70362,
+        "lon": -3.73551
+      },
+      "to": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "result": {
+        "distanceMeters": 147643.1,
+        "durationSeconds": 7853,
+        "geometry": "q|ayI~qxUf`Fw~JdpBkc@ygAdwSdaF~`Pt_Af|Urk@{c@lzBp{Dr`AlhFn]fhIrlHjqKnrErnT`aAxvIrkBaT~eCnjF~zBh|LnCvzGdkAp{MrmBtpHuWjjDirGh|Oix@x`GztA`eLd|DfbInHfbVau@xaF~rCt}Hg}A|bMizDpxKr`@v|AucB|bH_FbwEgaBr`Fz}@lwNfzCtnFrmAtW",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "to": {
+        "lat": 57.41305,
+        "lon": -6.19445
+      },
+      "result": {
+        "distanceMeters": 245633.8,
+        "durationSeconds": 12991.4,
+        "geometry": "u}hwIpyk`@orDgtCcsA}fJu_E`xA}cCkeBebB}_MmsC{aD{dD~fPi_Eo}B_bOmgYjE}{HaaBz}@_Tl{GiuCvEu`QysVabMixc@cb@xhCmuCtAu}Z{c^uAt~GqjBzjEq`@b`Vy_AvyAkhHwcFxSztVakBbnNzr@blMqoB|lK~XbtG_uHfcOovByeBoe@|gHe~GrxMv[z}e@`}Gj|ZazHf{[buC`lLe_IhjAbqCpcMc}DbcEm`Q}`A",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 57.41305,
+        "lon": -6.19445
+      },
+      "to": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "result": {
+        "distanceMeters": 245407.5,
+        "durationSeconds": 12968,
+        "geometry": "snl}Ilzxd@l`Q|`Ab}DccEcqCqcMd_IijAcuCalL`zHg{[a}Gk|Zw[{}e@d~GsxMne@}gHnvBxeB~tHgcO_YctGpoB}lK{r@clM`kBcnNyS{tVjhHvcFx_AwyAp`@c`VpjB{jEtAu~Gt}Zzc^luCuAbb@yhC~bMxxc@v_QhsVhuCwE~Sm{G|~Ak|@gClzH~aOlgYh_En}BzdD_gPlsCzaDdbB|_M|cCjeBt_EaxAbsA|fJnrDftC",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "to": {
+        "lat": 55.95335,
+        "lon": -3.18837
+      },
+      "result": {
+        "distanceMeters": 197105.2,
+        "durationSeconds": 10682.4,
+        "geometry": "u}hwIpyk`@ig@rTq`E_}G{}@mwNfaBs`F~EcwEtcB}bHs`@w|AhzDqxKf}A}bM_sCu}H`u@yaFoHgbVe|DgbI{tAaeLhx@y`Gd|FqnNjp@w}DepBakIekAq{MoCwzGuzBi~LhVcqA||Aik@|rA}jDvvCskCxo@wAzuCtdG|}E|FtuA{mAbiAabEptFs^|l@{pKbyCa_Bnw@iwHjpBitGvd@myG|nC?x}DawQn}AvQj{EydEhnBizLn_CqsGbH_aGjsFuxGpsAmhGlu@m}Mmn@o}Gh{@shOso@olHzq@egH}B}oGhpBs`FhIobQre@q{D",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 55.95335,
+        "lon": -3.18837
+      },
+      "to": {
+        "lat": 56.41202,
+        "lon": -5.47237
+      },
+      "result": {
+        "distanceMeters": 200133,
+        "durationSeconds": 10609.6,
+        "geometry": "ukotIfwmRn\\oFfxDdzUoXns@jVjqCebAz|Cl`@ddF{rDvjBoaCvuIqwAdmRfn@d_Hwx@npNypAtxFsrF`wGiH`aGs`ChwGwbBrlLovIpwFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jD}|Ahk@iVbqAtzBh~LnCvzGdkAp{MdpB`kImZnpCcrGx{Oix@x`GztA`eLd|DfbInHfbVau@xaF~rCt}Hg}A|bMizDpxKr`@v|AucB|bH_FbwEgaBr`Fz}@lwNfzCtnFrmAtW",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "to": {
+        "lat": 56.68276,
+        "lon": -5.10146
+      },
+      "result": {
+        "distanceMeters": 75933.7,
+        "durationSeconds": 5404.9,
+        "geometry": "q~swIjoxa@gsAj`Egg@bmEyxAlnB}Qr}Bki@sF_Wvv@u|AyaFsfA~TiuCqvCaaAh@wnAmlAg@stJmh@g~@y`FsmCg]_kAcAwkBulAhhBaq@hNegBqhByGgtAq\\km@uO{yKsb@eTsEkx@fScgDfJesO`c@k`GqkBcaHo|Ag|BlG}{CeiA{bFfCkv@dp@ib@|cAtNdSezGjvAmNtr@}fD`EadAub@{eG",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300.1,
+            "name": "Corran Ferry"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.68276,
+        "lon": -5.10146
+      },
+      "to": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "result": {
+        "distanceMeters": 75924.3,
+        "durationSeconds": 5419.5,
+        "geometry": "_z}xI|jc^tb@zeGaE`dAur@|fDkvAlNeSdzG}cAuNep@hb@gCjv@diAzbFmG|{Cn|Af|BpkBbaHac@j`GgJdsOgSbgDrEjx@rb@dTtOzyKp\\jm@xGftAdgBphB`q@iNtlAihBbAvkBf]~jAx`FrmClh@f~@f@rtJvnAllA`aAi@huCpvCrfA_Ut|AxaF~Vwv@ji@rF|Qs}BxxAmnBfg@cmEfsAk`E",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300,
+            "name": "Corran Ferry"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "to": {
+        "lat": 56.81783,
+        "lon": -5.11095
+      },
+      "result": {
+        "distanceMeters": 78135.2,
+        "durationSeconds": 5642.9,
+        "geometry": "q~swIjoxa@gsAj`Egg@bmEyxAlnB}Qr}Bki@sF_Wvv@u|AyaFsfA~TiuCqvCaaAh@wnAmlAg@stJmh@g~@y`FsmCg]_kAcAwkBulAhhBaq@hNgdB}bBwJ{yAq\\km@uO{yKsb@eTsEkx@fScgDIunJpj@_}LogB_iGo|Ag|B~Kq~Bs{@enFsNaBzEibAsk@oU{hAgjCefEawFqy@q]asFouIxQfR",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300.1,
+            "name": "Corran Ferry"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.81783,
+        "lon": -5.11095
+      },
+      "to": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "result": {
+        "distanceMeters": 78062.2,
+        "durationSeconds": 5643.3,
+        "geometry": "cfxyInde^uKk\\|lFr_Jpy@p]dfE`wFzhAfjCrk@nU{EhbArN`Br{@dnF_Lp~Bn|Af|BngB~hGqj@~|LHtnJgSbgDrEjx@rb@dTtOzyKp\\jm@vJzyAfdB|bB`q@iNtlAihBbAvkBf]~jAx`FrmClh@f~@f@rtJvnAllA`aAi@huCpvCrfA_Ut|AxaF~Vwv@ji@rF|Qs}BxxAmnBfg@cmEfsAk`E",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300,
+            "name": "Corran Ferry"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "to": {
+        "lat": 57.41305,
+        "lon": -6.19445
+      },
+      "result": {
+        "distanceMeters": 252069.8,
+        "durationSeconds": 14492.8,
+        "geometry": "q~swIjoxa@o{BnnKyxAlnB}Qr}BkaAbo@u|AyaFsfA~TcgHubFg@stJgjG{lEk_@wwDw~BrwBgdB}bBih@ghCuO{yKgi@qmApbAu|\\qkBcaHo|Ag|B~Kq~BkdAqtHmeR_`WyHs_BujBarCgUu{BwsDibJ}bCcgMcb@xhCmuCtAqlAa_CgqB_k@kcK{uOoyH}`Hw\\ju@`ZhhFsw@x]}q@`lDlDnmP_f@rqDy_AvyAiaFawFafAhRkYzzNdn@~xFakBbnNzr@blMqoB|lK~XbtGmhBr{FcoCxwAm{@xmDkxAi}Bc]nVoe@|gHe~GrxMrY`ePse@naEtk@luD}Bz~HhyAjsDvOnbD~qDndPs{@flIkfBpfC{p@~cHedBlaDbuC`lLsiA~{@yiCufAwiB~tAnElrBrjCbpIc}DbcEw_HkhAesCriAokCebA",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300.1,
+            "name": "Corran Ferry"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 57.41305,
+        "lon": -6.19445
+      },
+      "to": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "result": {
+        "distanceMeters": 251936.8,
+        "durationSeconds": 14476.8,
+        "geometry": "snl}Ilzxd@nkCdbAdsCsiAv_HjhAb}DccEsjCcpIoEmrBviB_uAxiCtfAriA_|@cuCalLddBmaDzp@_dHjfBqfCr{@glI_rDodPwOobDiyAksD|B{~Huk@muDre@oaEsYaePd~GsxMne@}gHb]oVjxAh}Bl{@ymDboCywAlhBs{F_YctGpoB}lK{r@clM`kBcnNen@_yFjY{zN`fAiRhaF`wFx_AwyA~e@sqDmDomP|q@alDrw@y]aZihFv\\ku@nyH|`HjcKzuOfqB~j@plA`_CluCuA`_@ylCxoD~wPzkGdeOjHr}AzeR~aWjdAptH_Lp~Bn|Af|BpkBbaHqbAt|\\fi@pmAtOzyKhh@fhCfdB|bBv~BswBj_@vwDfjGzlEf@rtJbgHtbFrfA_Ut|AxaFjaAco@|Qs}BxxAmnBn{BonK",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300,
+            "name": "Corran Ferry"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "to": {
+        "lat": 56.70362,
+        "lon": -3.73551
+      },
+      "result": {
+        "distanceMeters": 198514,
+        "durationSeconds": 11426.1,
+        "geometry": "q~swIjoxa@o{BnnKyxAlnB}Qr}BkaAbo@u|AyaFsfA~TcgHubFg@stJgjG{lEk_@wwDw~BrwBegBqhBke@sbCuO{yKgi@qmAn~@yt]_eEgfK~Kq~BkdAqtHmeR_`WyHs_BujBarCmfGsiSezA_bKv}@sqQkb@wlEhYm`Lc{AssQinAuaHcpFcpMemBueJkWy~Hyn@kqAgf@_yF{_Co_CaWe_Bva@atGptCmtAxhC`j@lwH{v@tiFpdCryFqeEf|A}gHfEaxFpmBiuS`uDccKzKstMnsAcnQ~|@qmDjiE}{@hy@_hD",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300.1,
+            "name": "Corran Ferry"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.70362,
+        "lon": -3.73551
+      },
+      "to": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "result": {
+        "distanceMeters": 198571.2,
+        "durationSeconds": 11432.8,
+        "geometry": "q|ayI~qxUiy@~gDkiE|{@_}@pmDosAbnQ{KrtMauDbcKamBn|SwC|zFg~Az}GsyFpeEuiFqdCmwHzv@yhCaj@qtCltAwa@`tG`Wd_Bz_Cn_Cff@~xFxn@jqAjWx~HdmBteJbpFbpMhnAtaHb{ArsQiYl`Ljb@vlEw}@rqQdzA~aKlfGriStjB`rCjHr}AzeR~aWjdAptH_Lp~B~dEffKo~@xt]fi@pmAtOzyKje@rbCdgBphBv~BswBj_@vwDfjGzlEf@rtJbgHtbFrfA_Ut|AxaFjaAco@|Qs}BxxAmnBn{BonK",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300,
+            "name": "Corran Ferry"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "to": {
+        "lat": 55.95335,
+        "lon": -3.18837
+      },
+      "result": {
+        "distanceMeters": 263588.6,
+        "durationSeconds": 15221.2,
+        "geometry": "q~swIjoxa@o{BnnKyxAlnB}Qr}BkaAbo@u|AyaFsfA~TcgHubF`HgbHih@qfCgkFuwCab@mzD{jAxkBuoAmBgmBavEoPa~Kgi@qmApbAu|\\qkBcaHo|Ag|BlG}{CeiA{bFlt@uyAzdApLhSgzGnxAwRfv@iiE{Wy`I`{BckDuv@m~Hlm@s_I_LomKxsFkqYhuDcqCdwCrbBv]acCvlDxlDxtEtIvyGeoIl~BbWhcGskOjp@qzDq{CgaPid@idPqyBmaL|R_jBl~Aon@tsAwkDvvCskCxo@wAzuCtdG|}E|FtuA{mAbiAabEptFs^|l@{pKbyCa_Bnw@iwHjpBitGvd@myG|nC?x}DawQn}AvQj{EydEhnBizLn_CqsGbH_aGjsFuxGpsAmhGlu@m}Mmn@o}Gh{@shOso@olHzq@egH}B}oGhpBs`FhIobQre@q{D",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300.1,
+            "name": "Corran Ferry"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 55.95335,
+        "lon": -3.18837
+      },
+      "to": {
+        "lat": 56.46841,
+        "lon": -5.70117
+      },
+      "result": {
+        "distanceMeters": 266700.4,
+        "durationSeconds": 15170.2,
+        "geometry": "ukotIfwmRn\\oFfxDdzUoXns@jVjqCebAz|Cl`@ddF{rDvjBoaCvuIqwAdmRfn@d_Hwx@npNypAtxFsrF`wGiH`aGs`ChwGwbBrlLovIpwFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jDe_Bho@}R~iBpyBlaLhd@hdPp{CfaPmZhmCgyGzxPm~BcWwyGdoIytEuIwlDylDw]`cCewCsbBiuDbqCysFjqY~KnmKmm@r_Itv@l~Ha{BbkDzWx`Igv@hiEoxAvRiSfzG{dAqLmt@tyAdiAzbFmG|{Cn|Af|BpkBbaHqbAt|\\fi@pmAnP`~KfmB`vEtoAlBzjAykB`b@lzDfkFtwChh@pfCaHfbHbgHtbFrfA_Ut|AxaFjaAco@|Qs}BxxAmnBn{BonK",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 520,
+            "durationSeconds": 300,
+            "name": "Corran Ferry"
+          },
+          {
+            "kind": "ferry",
+            "distanceMeters": 3633,
+            "durationSeconds": 1200,
+            "name": "Lochaline - Fishnish"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "to": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "result": {
+        "distanceMeters": 18928.5,
+        "durationSeconds": 3323.1,
+        "geometry": "mw`uHf`tEjBaCzDfG`CqLxKaCo@xa@pGlX|HhGeK|SnAhHtJtAaElb@bEnAlj@k[bg@xOzbAhpBrsCbuLh~@dfBhKkEbQzPfOgKiH{i@bEmeBmIewApDmOvIsGyBy^zDea@sWkG",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "to": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "result": {
+        "distanceMeters": 18423.9,
+        "durationSeconds": 3233.2,
+        "geometry": "adstHrsaFc@hO~M~RxAdh@mIvUlIjvAcEleBhHzi@gOfKiP_OuJnEw_AehBssCcuL{bAipBcg@yOmj@j[cEoAXwd@}GmHxIuRySyZrCye@gKRaCpL{DgGkB`C",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "to": {
+        "lat": 50.82146,
+        "lon": -0.14006
+      },
+      "result": {
+        "distanceMeters": 81855.2,
+        "durationSeconds": 4206.1,
+        "geometry": "mw`uHf`tEeqAk]_bA`j@kyAujAxUyiE{|A{kHxMcfDah@_|BjE_gBcd@__E`@ykCpo@}wCjYukG|hAsrAto@mkCjBuiBgVqp@qmA\\eeAmiDaLebByGqrLzXwgCe\\g|Edk@c`Flp@w}ArWudNiL}qI|o@kgCm]siFrFevCsy@quFxCsgD{nAyxBv\\uxBoe@obFroDkuDdCea@tv@}R",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.82146,
+        "lon": -0.14006
+      },
+      "to": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "result": {
+        "distanceMeters": 83317.6,
+        "durationSeconds": 4417,
+        "geometry": "caeuH`cZ}JoOi`@r_Aq|Bb`Bcx@lrAr]tkFe]bpBxoAf_CqCvnDpw@thFgEt}Cv^hnF_r@taC|LbrIoX`mN{l@~nAqm@d`FfZpkEw`A`e@nb@~aAtMjiBzJ||MphAjhDfhA^nY`t@kBrjBkf@bvBirA|gBkY|kGoo@twC_@njCbd@``EkEvfBbh@~{BwMffDb|AzdHuQrlEx{AnnAnkCykA`An_A",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "to": {
+        "lat": 51.75201,
+        "lon": -1.25785
+      },
+      "result": {
+        "distanceMeters": 134922.5,
+        "durationSeconds": 5871.8,
+        "geometry": "mw`uHf`tEqhFyb@_bBnhCkmDv}`@exAruDwbFfdAqt@|iFwy@tgAaRtyDqvS{ySobEz}@klBp|FqfGhSqiFmcAi}GplA}kNq_BkoBjsA}qCwh@ciBtyCy{F{_AsbDuoE}~J_oDa~Ktu@qoEooCsuHxaGciDeqAmpEeyHswB`TyXueAi}B`v@",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 51.75201,
+        "lon": -1.25785
+      },
+      "to": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "result": {
+        "distanceMeters": 134554.1,
+        "durationSeconds": 6108.2,
+        "geometry": "{xzzHbstFhuCa_ABt~@|yBwDpnEjwHpjDtrAluH}aGjnEhoCh_Lmu@x_K|nDpaD`oEbzF~_A`jBwxCxsCbh@dmBesA|nNv_Bz_FujAjePjn@vaCukAfy@hfAfo@ogAjsBdrB`cCwtCbbN|jMjgCgiNbcF}eAfyAcwDjmD_}`@paB{pCh}Apx@diCwkA`An_A",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "to": {
+        "lat": 51.38139,
+        "lon": -2.3597
+      },
+      "result": {
+        "distanceMeters": 132996.4,
+        "durationSeconds": 7127.6,
+        "geometry": "mw`uHf`tEqhFyb@_bBnhCq{AdsNqEr|GwmAvuHsqAhiDqbExe@cr@`bAubDrwRxzAp|Hp@t~Hiy@ng@a`DbiR}pAdz@ibElnK}sDprD_bAzeIiaAmNbPrlBscAxtIaqHluFchB`nWq{Ex`Nob@xsO{s@bkD_zBwiA_uAheEg~Hr_LyrItxBqpEuIqcA`cG",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 51.38139,
+        "lon": -2.3597
+      },
+      "to": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "result": {
+        "distanceMeters": 134779.9,
+        "durationSeconds": 7219.3,
+        "geometry": "enrxHv{kMpcAacGppEtIxrIuxBraIydLtqA{dE|yBnnAps@yhDvc@_zOrzE}|MxgBylW|jA_hBis@w`DnlD}jBfkDuoE{JaxBf`AtP`cAwcIhtDsqDhbEmnKlsAs_Av~CeoRzo@ue@pDkvHa{A_jHdiA_lFiCurCpxBkzHrvEot@luAolDfnA_xHlFmdHnzAeiNpaB{pCh}Apx@diCwkA`An_A",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "to": {
+        "lat": 51.20945,
+        "lon": -2.64512
+      },
+      "result": {
+        "distanceMeters": 146293.3,
+        "durationSeconds": 7518,
+        "geometry": "mw`uHf`tEqhFyb@wgB~tCyuAtfN}CprGkoAx_IutAxkDa~Ep}@{tBt|HtEnjCmhAnpFd{AhcHv@p}Hoy@rh@ijCzqPkkBjyBs}DnfK_{Dv`Eyz@nwHgmAfV|[bfAwcAbuIcqHvuF}gBlmWq{Ex`Nyb@bvOwz@lvDbYblAowDrgMdhBtzA}RzrCfaAjhEmSdwCcr@kr@{x@`_ElfB~wLieApcGqkAjgAcw@vzMx}@vGru@hnCvw@`O",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 51.20945,
+        "lon": -2.64512
+      },
+      "to": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "result": {
+        "distanceMeters": 148587.6,
+        "durationSeconds": 7624.7,
+        "geometry": "{xpwHnwcOww@aOsu@inCy}@wGbw@wzMpkAkgAheAqcGmfB_xLzx@a_Ebr@jr@lSewCwcAqfE~VukCwiBucB|uD_iM{YwjA`}@mvDvc@_zO|zEg~MrgBclWxjAkgBis@w`DnlD}jBfkDuoE{JaxBf`AtP`cAwcIhtDsqDhbEmnKlsAs_Av~CeoRzo@ue@pDkvHa{A_jHdiA_lFiCurCpxBkzHrvEot@luAolDfnA_xHlFmdHnzAeiNpaB{pCh}Apx@diCwkA`An_A",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "to": {
+        "lat": 50.95119,
+        "lon": 0.73277
+      },
+      "result": {
+        "distanceMeters": 156307.8,
+        "durationSeconds": 7825.9,
+        "geometry": "mw`uHf`tEetCtKqxAehA~TilE{|A{kHxMcfDifAwxKnjAu|P|hAsrA`s@cvFydBso@grAslGcKqxWr|A{~HhJswXzo@ahCqkAi_X{nAyxBrL}aH_qAu|DmMimD~cAysDyk@edQxQyuEbeAgqDr@kqHnpD}wLpVkaKmu@yi@h_AwgGiRw~I}lHqdJusJcjWjh@ks@aRejFbcAi~@ccAegBuw@dIks@q~Cpe@gpJosAa~H",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.95119,
+        "lon": 0.73277
+      },
+      "to": {
+        "lat": 50.80003,
+        "lon": -1.0906
+      },
+      "result": {
+        "distanceMeters": 158095,
+        "durationSeconds": 8025.9,
+        "geometry": "sl~uHuanCn|Bfp@vdApoBhx@feNgv@`jAxXvyEccAh~@`RdjFkh@js@tsJbjWfoHvlJ~OpvIk~@peGpu@fj@sXhkK_nD`hLcB`yHmdAhoDqQtoEtk@bhQ{bAphD~HbkDbtA`nEwJ~fHpmAdsBnlAlfX_r@taCqJd`Ym{AdpHfZpkEw`A`e@dq@jlDzJ||MphAjhDtbBzq@ui@|dFqoAh}AimA~tLzfAfnPmNd`DdvA|xFmHxaGzxArgAnkCykA`An_A",
+        "crossings": []
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "to": {
+        "lat": 50.82146,
+        "lon": -0.14006
+      },
+      "result": {
+        "distanceMeters": 99233.7,
+        "durationSeconds": 7269.9,
+        "geometry": "adstHrsaFzR|kIgOfKuyAwjBarC_sLicAguBik@}Sep@fY|@{dAmpAkhA}k@oIw|@bj@ywAcaAvPo|Ey{AicHxMcfDkg@axBtD}jB}b@_lDCy~Cpo@}wCjYukG|hAsrAto@mkCjBuiBgVqp@qmA\\eeAmiDaLebByGqrLzXwgCe\\g|Edk@c`Flp@w}ArWudNiL}qI|o@kgCm]siFrFevCsy@quFxCsgD{nAyxBv\\uxBoe@obFroDkuDdCea@tv@}R",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.82146,
+        "lon": -0.14006
+      },
+      "to": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "result": {
+        "distanceMeters": 100986.1,
+        "durationSeconds": 7579.7,
+        "geometry": "caeuH`cZ}JoOi`@r_Aq|Bb`Bcx@lrAr]tkFe]bpBxoAf_CqCvnDpw@thFgEt}Cv^hnF_r@taC|LbrIoX`mN{l@~nAqm@d`FfZpkEw`A`e@nb@~aAtMjiBzJ||MphAjhDfhA^nY`t@kBrjBkf@bvBirA|gBkY|kGoo@twCDv~C|b@xkDkEvfBbh@~{BwMffDb|AzdHwNnsEnuAngAv{@aj@z{@dGpRzq@z[iFvQb`@mBzdAdp@gYhk@|ShcAfuB`rC~rLtyAvjBfOgKsLohFjQazAsWkG",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "to": {
+        "lat": 51.38139,
+        "lon": -2.3597
+      },
+      "result": {
+        "distanceMeters": 150374.8,
+        "durationSeconds": 10191.4,
+        "geometry": "adstHrsaFrBdxIuyAwjBqxEukPizAvF|@{dAmpAkhAo{DgP_gBhiCq{AdsNqEr|GwmAvuHutAxkDa~Ep}@muBf_IfF|gCmhAnpFd{AhcHl@b_Iey@`g@a`DbiR}pAdz@ibElnK}sDprD_bAzeIiaAmNbPrlBwcAbuI}pHbuFchB`nWq{Ex`NvFtzDk~ApbOwzBahA_uAheEg~Hr_LyrItxBqpEuIqcA`cG",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 51.38139,
+        "lon": -2.3597
+      },
+      "to": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "result": {
+        "distanceMeters": 146020.1,
+        "durationSeconds": 11080.2,
+        "geometry": "enrxHv{kMpcAacGppEtIxrIuxBraIydLtqA{dEhwBtsAdv@_nDvc@_zOrzE}|MxgBylW|jA_hBis@w`DnlD}jBjkD{oE_K{wBf`AtPv}@kyHb|Dw_E~dEkqKtpKihD|m@y|E|kVav@xgEizBv^kpBp}CmgDjrEin@nd@mcR}aAirRpq@ahAkZciFn^ioBkuAewE|VybCixBeqB",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 6303.2,
+            "durationSeconds": 2101,
+            "name": "Wightlink Yarmouth - Lymington"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "to": {
+        "lat": 51.75201,
+        "lon": -1.25785
+      },
+      "result": {
+        "distanceMeters": 152301,
+        "durationSeconds": 8935.6,
+        "geometry": "adstHrsaFrBdxIuyAwjBkvEgiPo|AhD|@{dAmpAkhA}kEmGs`Bz{CmvAjkVkoAx_IutAxkDwbFfdAieCxmNssSkzSobEz}@klBp|FqfGhSqiFmcAi}GplA}kNq_BkoBjsA}qCwh@ciBtyCy{F{_AsbDuoE}~J_oDa~Ktu@qoEooCsuHxaGciDeqAmpEeyHswB`TyXueAi}B`v@",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 51.75201,
+        "lon": -1.25785
+      },
+      "to": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "result": {
+        "distanceMeters": 169901,
+        "durationSeconds": 10712.1,
+        "geometry": "{xzzHbstFhuCa_ABt~@|yBwDpnEjwHpjDtrAluH}aGjnEhoCh_Lmu@x_K|nDpaD`oEbzF~_A`jBwxCxsCbh@dmBesA|nNv_Bz_FujAjePjn@vaCukAfy@hfAfo@ogAjsBdrBzeCctCvlLv~JpO`pIltAplFbAjnJzvCxvHM}l@lvHeo@ztLaFbgE_zBv^kpBp}CmgDnrEqn@jd@ecR}aAirRpq@ahAkZciFn^ioBkuAewE|VybCixBeqB",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 6303.2,
+            "durationSeconds": 2101,
+            "name": "Wightlink Yarmouth - Lymington"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "to": {
+        "lat": 51.20945,
+        "lon": -2.64512
+      },
+      "result": {
+        "distanceMeters": 163671.8,
+        "durationSeconds": 10581.8,
+        "geometry": "adstHrsaFrBdxIuyAwjBqxEukPizAvF|@{dAmpAkhAo{DgP_gBhiCq{AdsNqEr|GwmAvuHutAxkDa~Ep}@{tBt|HtEnjCmhAnpFd{AhcHv@p}Hoy@rh@ijCzqPkkBjyBs}DnfK_{Dv`Eyz@nwHgmAfV|[bfAwcAbuI}pHbuFchB`nWq{Ex`Nyb@bvOwz@lvDbYblAowDrgMdhBtzA}RzrCfaAjhEmSdwCcr@kr@{x@`_ElfB~wLieApcGqkAjgAcw@vzMx}@vGru@hnCvw@`O",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 51.20945,
+        "lon": -2.64512
+      },
+      "to": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "result": {
+        "distanceMeters": 159827.9,
+        "durationSeconds": 11485.6,
+        "geometry": "{xpwHnwcOww@aOsu@inCy}@wGbw@wzMpkAkgAheAqcGmfB_xLzx@a_Ebr@jr@lSewCwcAqfE~VukCwiBucB|uD_iM{YwjA`}@mvDvc@_zO|zEg~MrgBclWxjAkgBis@w`DnlD}jBjkD{oE_K{wBf`AtPv}@kyHb|Dw_Ex_EujKzuK_oDdm@i|EtlVqv@xgEizBv^kpBp}CmgDjrEin@nd@mcR}aAirRpq@ahAkZciFn^ioBkuAewE|VybCixBeqB",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 6303.2,
+            "durationSeconds": 2101,
+            "name": "Wightlink Yarmouth - Lymington"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "to": {
+        "lat": 50.72529,
+        "lon": -2.93456
+      },
+      "result": {
+        "distanceMeters": 177635.6,
+        "durationSeconds": 10739.2,
+        "geometry": "adstHrsaFrBdxIuyAwjBkvEgiPo|AhD|@{dAmpAkhA}kEmGs`Bz{CmvAjkVkoAx_IutAxkDehFlmAumDl{Sj{AtqHfLtzKf}Ej~KpgAfiHbkGzkM~UjtJzcFdsN}^~bFnaEhvLub@dmBbl@dfF}o@`yN~iBz|CzbAvfK`r@rx@rTlpYnhCdsI|yC||Bbi@hiB{jAfzEd@ttRmwC|w^`qA`tBYr|As~@zmAnE`kF_eA~~DaExeMzvBnz@",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 10969.8,
+            "durationSeconds": 2399.4,
+            "name": "Wightlink: Fishbourne - Portsmouth"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "driving",
+      "from": {
+        "lat": 50.72529,
+        "lon": -2.93456
+      },
+      "to": {
+        "lat": 50.72999,
+        "lon": -1.16037
+      },
+      "result": {
+        "distanceMeters": 155047.8,
+        "durationSeconds": 10935.2,
+        "geometry": "_irtHhf|P{vBoz@`EyeM~dA__EoEakFr~@{mAUsyAqoAawBlwC}w^m@{}RnlAcgE{e@wmBq~CmbCahC_lIkVsvYwp@sy@{bAwfKcoBufEpn@w{Fwe@mrLpa@itBmdEkeMn_@wvEy`FipNea@mjKdiBkz@jfBm`FvmBezAnZyoCmg@}v@fqAaqLvtCe{Av^kpBp}CmgDrrE{n@fd@{bR}aAirRpq@ahAkZciFn^ioBkuAewE|VybCixBeqB",
+        "crossings": [
+          {
+            "kind": "ferry",
+            "distanceMeters": 6303.2,
+            "durationSeconds": 2101,
+            "name": "Wightlink Yarmouth - Lymington"
+          }
+        ]
       }
     },
     {
@@ -4064,7 +5401,15 @@
       "result": {
         "distanceMeters": 295774.2,
         "durationSeconds": 12806.7,
-        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaSekFfpTij@p`Jf|BffZcpCl_A}nA~_Huo\\uqE"
+        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaSekFfpTij@p`Jf|BffZcpCl_A}nA~_Huo\\uqE",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 58480.5,
+            "durationSeconds": 2114.8,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4080,7 +5425,15 @@
       "result": {
         "distanceMeters": 297024.8,
         "durationSeconds": 12798.7,
-        "geometry": "ws~wHs}qEto\\tqE|nA_`HtiCgp@uvBguZfj@iaJjkFqpT|uJyaShiImzf@p~FcfPorAgzDta@prCg}AmmAna@g_g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB"
+        "geometry": "ws~wHs}qEto\\tqE|nA_`HtiCgp@uvBguZfj@iaJjkFqpT|uJyaShiImzf@p~FcfPorAgzDta@prCg}AmmAna@g_g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 59241,
+            "durationSeconds": 2089.4,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4096,7 +5449,15 @@
       "result": {
         "distanceMeters": 310044.2,
         "durationSeconds": 13394.8,
-        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@c_VrfhA~{Jxur@~rM~yYu{@d_N|cNrodA~tD~aEvmDhga@o~@hbi@bgD`gCurFzhNmuI~{g@y`KdxSaeGdb\\~fCjbX}ZogBl\\`cXhwAnM}MjaKfhCkd@hwSjgj@"
+        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@c_VrfhA~{Jxur@~rM~yYu{@d_N|cNrodA~tD~aEvmDhga@o~@hbi@bgD`gCurFzhNmuI~{g@y`KdxSaeGdb\\~fCjbX}ZogBl\\`cXhwAnM}MjaKfhCkd@hwSjgj@",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 58480.5,
+            "durationSeconds": 2114.8,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4112,7 +5473,15 @@
       "result": {
         "distanceMeters": 310365.6,
         "durationSeconds": 13305.9,
-        "geometry": "sl~uHuanCiwSkgj@ghCjd@|MkaKiwAoMkiC}}m@deG}b\\diKupThiImzf@d{FcjOkkAsrE|]|nCi}AumA|^s~g@cnDmha@cuDgbEkbNwhdAlz@qeNqrMmzY{{Jmxr@d}U_}gAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB"
+        "geometry": "sl~uHuanCiwSkgj@ghCjd@|MkaKiwAoMkiC}}m@deG}b\\diKupThiImzf@d{FcjOkkAsrE|]|nCi}AumA|^s~g@cnDmha@cuDgbEkbNwhdAlz@qeNqrMmzY{{Jmxr@d}U_}gAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 59241,
+            "durationSeconds": 2089.4,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4128,7 +5497,15 @@
       "result": {
         "distanceMeters": 421395.4,
         "durationSeconds": 17749.7,
-        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaS}nFv_Uue@b}ItdCh{Ui[kmBcq@|e]q_Ojc]qgApcKuuRhoo@woA~sThn@z~i@l|Gdtl@wQd}Nji\\ppAr}CtuJviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E"
+        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaS}nFv_Uue@b}ItdCh{Ui[kmBcq@|e]q_Ojc]qgApcKuuRhoo@woA~sThn@z~i@l|Gdtl@wQd}Nji\\ppAr}CtuJviBvh@nw]enAngBkvDtfD{k@~z@xuBbcFc~E",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 58480.5,
+            "durationSeconds": 2114.8,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4144,7 +5521,15 @@
       "result": {
         "distanceMeters": 422023,
         "durationSeconds": 17787.5,
-        "geometry": "caeuH`cZogMlvCyfBtuDqw]dnAkhBaf@keD}zJc{UajCotEtmAx^ioOm|Gqul@kn@ugj@xyCya^d|JofWnuF{tYpaOog]rkA{qQmdCij^lf@{qIdoF_`U|uJyaShiImzf@p~FcfPorAgzDta@prCg}AmmAna@g_g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB"
+        "geometry": "caeuH`cZogMlvCyfBtuDqw]dnAkhBaf@keD}zJc{UajCotEtmAx^ioOm|Gqul@kn@ugj@xyCya^d|JofWnuF{tYpaOog]rkA{qQmdCij^lf@{qIdoF_`U|uJyaShiImzf@p~FcfPorAgzDta@prCg}AmmAna@g_g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 59241,
+            "durationSeconds": 2089.4,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4160,7 +5545,15 @@
       "result": {
         "distanceMeters": 488566.4,
         "durationSeconds": 20484.8,
-        "geometry": "_fswHwgzY~rQxx}@plHz}MhyKxiu@gjb@xw}Bt{Jdpr@ftMl_ZxxA~_f@txSbhnAcf@`po@jhDd~B_id@vx`BpO~q{@i`e@x_zAc`@`|~@l~Gtjm@bCrk`@ofJjgVvk@vrN{jCpwKceMlnJq{P{sGu}KvfGmeLhp_AidYley@lmFdnHqlDtrG"
+        "geometry": "_fswHwgzY~rQxx}@plHz}MhyKxiu@gjb@xw}Bt{Jdpr@ftMl_ZxxA~_f@txSbhnAcf@`po@jhDd~B_id@vx`BpO~q{@i`e@x_zAc`@`|~@l~Gtjm@bCrk`@ofJjgVvk@vrN{jCpwKceMlnJq{P{sGu}KvfGmeLhp_AidYley@lmFdnHqlDtrG",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 58480.5,
+            "durationSeconds": 2114.8,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4176,7 +5569,15 @@
       "result": {
         "distanceMeters": 489376.7,
         "durationSeconds": 20455.9,
-        "geometry": "{xzzHbstFzkDorGqpFkgHfhYyoy@f}Kof_AveLynGzzPhtGfeMonJ|iCeuKgk@{tNlfJ_gVwB{h`@m~G_mm@f`@_~~@t`e@g`zAkPap{@fod@gyaBkmCoaCpa@__g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@lzb@ak~Balh@qlbC"
+        "geometry": "{xzzHbstFzkDorGqpFkgHfhYyoy@f}Kof_AveLynGzzPhtGfeMonJ|iCeuKgk@{tNlfJ_gVwB{h`@m~G_mm@f`@_~~@t`e@g`zAkPap{@fod@gyaBkmCoaCpa@__g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@lzb@ak~Balh@qlbC",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 59241,
+            "durationSeconds": 2089.4,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4192,7 +5593,15 @@
       "result": {
         "distanceMeters": 447541.3,
         "durationSeconds": 18965.8,
-        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@`iDbfBwtFrhOalI~cg@}vJlaS}nFv_Uue@b}ItdCh{Ui[kmBwj@fn\\}eO`{]kyFn~YmsJniV_eAz|JaiHd|@snIvgIqeEflXjH~~NyxYaxHozHjzE{iKhxXidp@uaSylWvrEezHpuJykI|pDuhFidF"
+        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@`iDbfBwtFrhOalI~cg@}vJlaS}nFv_Uue@b}ItdCh{Ui[kmBwj@fn\\}eO`{]kyFn~YmsJniV_eAz|JaiHd|@snIvgIqeEflXjH~~NyxYaxHozHjzE{iKhxXidp@uaSylWvrEezHpuJykI|pDuhFidF",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 58480.5,
+            "durationSeconds": 2114.8,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4208,7 +5617,15 @@
       "result": {
         "distanceMeters": 446639.2,
         "durationSeconds": 18778,
-        "geometry": "kxq}HkcZzbFpuEt}Byb@dnOavNriWwrEb`d@jaPtwE_v@`hDrmBnoKupWnzHuyErxYnqHeIkzNhfEelXngKutJf}Ey^p}Repp@dfAeaK`gOs|]bfAw|PmdCij^lf@{qIdoF_`U|uJyaShiImzf@l~FynPktAesDtc@dtCi}AumApa@__g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB"
+        "geometry": "kxq}HkcZzbFpuEt}Byb@dnOavNriWwrEb`d@jaPtwE_v@`hDrmBnoKupWnzHuyErxYnqHeIkzNhfEelXngKutJf}Ey^p}Repp@dfAeaK`gOs|]bfAw|PmdCij^lf@{qIdoF_`U|uJyaShiImzf@l~FynPktAesDtc@dtCi}AumApa@__g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 59241,
+            "durationSeconds": 2089.4,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4224,7 +5641,15 @@
       "result": {
         "distanceMeters": 535776,
         "durationSeconds": 22591.2,
-        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaS}nFv_Uue@b}ItdCh{Ui[kmBcq@|e]q_Ojc]kyFn~YmsJniVudAh|JkiHv|@{lI|cIigE`pXnJb}N}zYevHozHjzEmiKdxX{~\\k{L{iCdn@qmH_hFy_^tqF}xJspEe_JciNooJutFuhDajHku@knLiqK{dOehKcfb@amEy}Dc|Eoye@oxHulJa|CajQ{oEkbHoxH_`\\"
+        "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaS}nFv_Uue@b}ItdCh{Ui[kmBcq@|e]q_Ojc]kyFn~YmsJniVudAh|JkiHv|@{lI|cIigE`pXnJb}N}zYevHozHjzEmiKdxX{~\\k{L{iCdn@qmH_hFy_^tqF}xJspEe_JciNooJutFuhDajHku@knLiqK{dOehKcfb@amEy}Dc|Eoye@oxHulJa|CajQ{oEkbHoxH_`\\",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 58480.5,
+            "durationSeconds": 2114.8,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     },
     {
@@ -4240,7 +5665,15 @@
       "result": {
         "distanceMeters": 535115,
         "durationSeconds": 22379.2,
-        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQhyHdnJx{Exwe@joEzcEzdK~{a@~yKftOjn@`eLnhDriH`sJ`yFrzIfdNljJvdE~k^ueFds^nuOfbKhv@~mKkpWnzHuyExyYlpHkJiyNhfEelXngKutJl~Eca@j|R{mp@dfAeaKpaOog]rkA{qQmdCij^lf@{qIdoF_`U|uJyaShiImzf@p~FcfPorAgzDta@prCg}AmmAna@g_g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB"
+        "geometry": "q_f`Iqj{FfyHr_\\hpE|cHpzCffQhyHdnJx{Exwe@joEzcEzdK~{a@~yKftOjn@`eLnhDriH`sJ`yFrzIfdNljJvdE~k^ueFds^nuOfbKhv@~mKkpWnzHuyExyYlpHkJiyNhfEelXngKutJl~Eca@j|R{mp@dfAeaKpaOog]rkA{qQmdCij^lf@{qIdoF_`U|uJyaShiImzf@p~FcfPorAgzDta@prCg}AmmAna@g_g@coDq`b@mvDuhEifNe}dAl_AykM}sMy`Zw{J_rr@`}UmchAj|Ksfu@gjDw_FqcEshXc_AmzTeeH{gMwsBitTkmLqo^pcBwnEkwCghB",
+        "crossings": [
+          {
+            "kind": "train",
+            "distanceMeters": 59241,
+            "durationSeconds": 2089.4,
+            "name": "Le Shuttle"
+          }
+        ]
       }
     }
   ]

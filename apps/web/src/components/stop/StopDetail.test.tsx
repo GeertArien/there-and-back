@@ -30,7 +30,7 @@ function withIdeas(): ItineraryView {
     position: 1,
     arrivalDate: "2027-07-05",
     departureDate: "2027-07-08",
-    reason: "Roman baths and Georgian crescents.",
+    description: "Roman baths and Georgian crescents.",
     ideas: [
       { id: "d1", title: "Roman Baths", note: "Go at opening time.", link: "https://www.romanbaths.co.uk/visit", bookAhead: true, position: 0 },
       { id: "d2", title: "Royal Crescent walk", note: "", link: null, bookAhead: false, position: 1 },
@@ -39,8 +39,8 @@ function withIdeas(): ItineraryView {
   it.summary = {
     ...it.summary,
     bookAhead: [
-      { stopId: "s2", placeName: "Bath", ideaId: "d1", title: "Roman Baths", link: "https://www.romanbaths.co.uk/visit" },
-      { stopId: "s1", placeName: "Canterbury", ideaId: "d3", title: "Cathedral rooftop tour", link: null },
+      { stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "d1", title: "Roman Baths", link: "https://www.romanbaths.co.uk/visit" },
+      { stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "d3", title: "Cathedral rooftop tour", link: null },
     ],
   };
   return it;
@@ -62,12 +62,15 @@ function mount(it: ItineraryView, stopId: string) {
 const text = () => container.textContent!.replace(/\s+/g, " ");
 
 describe("the stop detail", () => {
-  it("shows the place, its itinerary, nights and dates, and why", () => {
+  it("shows the place, its itinerary, nights and dates, and its description", () => {
     mount(withIdeas(), "s2");
     expect(container.querySelector("h2")!.textContent).toBe("Bath");
     expect(text()).toContain("In “Slow South” · 3 nights");
     expect(text()).toContain(`${shortDate("2027-07-05")} to ${shortDate("2027-07-08")}`);
     expect(text()).toContain("Roman baths and Georgian crescents.");
+    expect(container.querySelector('[aria-label="Description"]')).not.toBeNull();
+    expect(text()).toContain("Edit name and description");
+    expect(text()).not.toMatch(/reason/i);
     expect(container.querySelector('[aria-label="Map of Bath."]')).not.toBeNull();
   });
 

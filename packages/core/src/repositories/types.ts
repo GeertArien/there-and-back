@@ -30,7 +30,7 @@ export interface TripRecord extends TripFields {
 
 export interface IdeaRecord {
   id: string;
-  stopId: string;
+  placeId: string;
   title: string;
   note: string;
   link: string | null;
@@ -39,21 +39,64 @@ export interface IdeaRecord {
   createdAt: Date;
 }
 
-export interface StopRecord {
+export interface CommentRecord {
   id: string;
-  itineraryId: string;
-  placeName: string;
-  lat: number;
-  lon: number;
-  nights: number;
-  position: number;
-  reason: string;
+  placeId: string;
+  authorKind: CreatedBy;
+  authorLabel: string;
+  text: string;
   createdAt: Date;
-  /** Ordered by position. */
-  ideas: IdeaRecord[];
+  updatedAt: Date;
 }
 
-export interface ItineraryRecord {
+/** What a place's own row holds besides its ids and timestamps. */
+export interface PlaceFields {
+  name: string;
+  /** Rounded to 5 decimals. */
+  lat: number;
+  lon: number;
+  description: string;
+  starred: boolean;
+}
+
+export interface PlaceRow extends PlaceFields {
+  id: string;
+  tripId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** A place with everything attached to it. */
+export interface PlaceRecord extends PlaceRow {
+  /** Ordered by position. */
+  ideas: IdeaRecord[];
+  /** Oldest first. */
+  comments: CommentRecord[];
+}
+
+/** A place as a stop carries it: the ideas, but only the number of comments. */
+export interface StopPlace extends PlaceRow {
+  /** Ordered by position. */
+  ideas: IdeaRecord[];
+  commentsCount: number;
+}
+
+/** A stop's own row. */
+export interface StopRow {
+  id: string;
+  itineraryId: string;
+  placeId: string;
+  nights: number;
+  position: number;
+  createdAt: Date;
+}
+
+export interface StopRecord extends StopRow {
+  place: StopPlace;
+}
+
+/** An itinerary's own row. */
+export interface ItineraryRow {
   id: string;
   tripId: string;
   name: string;
@@ -63,8 +106,27 @@ export interface ItineraryRecord {
   createdBy: CreatedBy;
   position: number;
   createdAt: Date;
+}
+
+export interface ItineraryRecord extends ItineraryRow {
   /** Ordered by position. */
   stops: StopRecord[];
+}
+
+/** An itinerary and its stop rows, as undo writes them back. */
+export interface ItineraryWithStopRows extends ItineraryRow {
+  stops: StopRow[];
+}
+
+/** One stop that uses a place, and the itinerary it is in. */
+export interface PlaceUse {
+  placeId: string;
+  stopId: string;
+  nights: number;
+  stopPosition: number;
+  itineraryId: string;
+  itineraryName: string;
+  itineraryPosition: number;
 }
 
 export interface NewIdea {
@@ -74,13 +136,23 @@ export interface NewIdea {
   bookAhead?: boolean;
 }
 
-export interface NewStop {
-  placeName: string;
+export interface NewPlace {
+  name: string;
   lat: number;
   lon: number;
+  description?: string;
+}
+
+export interface NewComment {
+  authorKind: CreatedBy;
+  authorLabel: string;
+  text: string;
+}
+
+export interface NewStop {
+  /** A place of the same trip. */
+  placeId: string;
   nights: number;
-  reason?: string;
-  ideas?: NewIdea[];
 }
 
 export interface NewItinerary {
@@ -92,6 +164,7 @@ export interface NewItinerary {
   /** In order; positions are given from 0. */
   stops: NewStop[];
 }
+
 
 export interface ChangeRecord {
   id: string;
@@ -126,11 +199,10 @@ export interface TripRepository {
 }
 
 export interface ItineraryRepository {
-  /** The trip's itineraries in position order, with stops and ideas. */
+  /** The trip's itineraries in position order, with stops and their places. */
   listByTrip(tripId: string): Promise<ItineraryRecord[]>;
   findById(id: string): Promise<ItineraryRecord | null>;
   findStop(id: string): Promise<StopRecord | null>;
-  findIdea(id: string): Promise<IdeaRecord | null>;
   /** One past the highest itinerary position in the trip. */
   nextPosition(tripId: string): Promise<number>;
   create(data: NewItinerary & { position: number }): Promise<ItineraryRecord>;
@@ -138,34 +210,60 @@ export interface ItineraryRepository {
   delete(id: string): Promise<void>;
 
   createStop(itineraryId: string, data: NewStop & { position: number }): Promise<StopRecord>;
-  updateStop(
-    id: string,
-    data: { placeName?: string; lat?: number; lon?: number; nights?: number; reason?: string },
-  ): Promise<void>;
+  updateStop(id: string, data: { placeId?: string; nights?: number }): Promise<void>;
   /**
    * Puts exactly these stops, in this order, into the itinerary with
    * positions 0..n-1. A stop from another itinerary moves here on its own
-   * row, so its id and ideas stay.
+   * row, so its id stays.
    */
   placeStops(itineraryId: string, orderedStopIds: string[]): Promise<void>;
   deleteStop(id: string): Promise<void>;
 
-  createIdea(stopId: string, data: NewIdea & { position: number }): Promise<IdeaRecord>;
+  /**
+   * Puts itineraries back exactly as given, with their original ids: a null
+   * entry means the itinerary did not exist and is deleted; any other entry
+   * replaces the current itinerary row and its stops. The places the stops
+   * point at must exist.
+   */
+  restore(entries: Array<{ id: string; itinerary: ItineraryWithStopRows | null }>): Promise<void>;
+}
+
+export interface PlaceRepository {
+  /** The trip's places with their ideas and comments, in no particular order. */
+  listByTrip(tripId: string): Promise<PlaceRecord[]>;
+  findById(id: string): Promise<PlaceRecord | null>;
+  /** The trip's places at exactly these (rounded) coordinates. */
+  findAt(tripId: string, lat: number, lon: number): Promise<PlaceRow[]>;
+  /** The stops that use these places, with their itineraries. */
+  uses(placeIds: string[]): Promise<PlaceUse[]>;
+  create(tripId: string, data: NewPlace): Promise<PlaceRecord>;
+  update(id: string, data: Partial<PlaceFields>): Promise<void>;
+  /** Deletes the place with its ideas and comments. No stop may use it. */
+  delete(id: string): Promise<void>;
+
+  findIdea(id: string): Promise<IdeaRecord | null>;
+  createIdea(placeId: string, data: NewIdea & { position: number }): Promise<IdeaRecord>;
   updateIdea(
     id: string,
     data: { title?: string; note?: string; link?: string | null; bookAhead?: boolean },
   ): Promise<void>;
   /** Positions 0..n-1 in this order. */
-  placeIdeas(stopId: string, orderedIdeaIds: string[]): Promise<void>;
+  placeIdeas(placeId: string, orderedIdeaIds: string[]): Promise<void>;
   deleteIdea(id: string): Promise<void>;
 
+  findComment(id: string): Promise<CommentRecord | null>;
+  createComment(placeId: string, data: NewComment): Promise<CommentRecord>;
+  updateComment(id: string, text: string): Promise<void>;
+  deleteComment(id: string): Promise<void>;
+
   /**
-   * Puts itineraries back exactly as given, with their original ids: a null
-   * entry means the itinerary did not exist and is deleted; any other entry
-   * replaces the current itinerary row, its stops and their ideas.
+   * Puts places back exactly as given, with their original ids: the row is
+   * created or overwritten, and its ideas and comments replaced. Deleting a
+   * place that did not exist is `delete`, after the stops are restored.
    */
-  restore(entries: Array<{ id: string; itinerary: ItineraryRecord | null }>): Promise<void>;
+  restore(places: PlaceRecord[]): Promise<void>;
 }
+
 
 /** The few fields of a change the live feed needs, without the snapshots. */
 export interface ChangeMark {
@@ -208,6 +306,7 @@ export interface ChangeRepository {
 export interface Repositories {
   trips: TripRepository;
   itineraries: ItineraryRepository;
+  places: PlaceRepository;
   changes: ChangeRepository;
 }
 

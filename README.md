@@ -121,11 +121,12 @@ itinerary and a page per stop:
   home and back, the drive between each pair, nights, dates and totals. Tap
   a stop for its page, a drive for the leg's page. **Edit stops** adds a
   handle to drag a stop up or down (its menu has Move up and Move down),
-  − and + for nights, Remove, Edit name and reason, and **Add a stop**.
+  − and + for nights, Remove, Edit name and description, and **Add a stop**.
   Every change shows a notice with Undo. Mixing stops from two itineraries
   is the assistant's job (**Mix options**), not a screen.
-- **A stop's page**: why it is there, a map, its ideas with links, and what in
-  the itinerary has to be booked ahead.
+- **A stop's page**: its place's description, a map, the place's ideas with
+  links, and what in the itinerary has to be booked ahead. A place (and so
+  its description and ideas) is shared by every itinerary that uses it.
 - **A leg's page**: from where to where, travel time, distance and a map of
   that drive.
 
@@ -197,7 +198,11 @@ The start-up log has one `geo:` line saying which ones are in use.
 - **none**: the app still works; legs then report "routing unavailable" and
   stops need coordinates.
 
-Durations include ferry and shuttle time, as the routing services report it.
+Each leg reports its ferries and car shuttle trains (the Channel Tunnel) as
+crossings, apart from the driving: "driving" figures and the longest-drive
+rule leave them out, and totals show both. With openrouteservice and OSRM
+this comes from the route itself; a leg cached before this was added is
+fetched again once.
 
 ### The assistant
 
@@ -397,32 +402,44 @@ Three prompts (flows) guide a conversation; each takes a `tripId`:
 
 ### Tools
 
-The same 22 tools are the REST API (see `/docs`).
+The same 30 tools are the REST API (see `/docs`).
+
+A stop is a place with a number of nights. Places belong to the trip and are
+shared by its itineraries: a place's description, star, ideas and comments
+show in every itinerary that uses it.
 
 | Tool | What it does |
 | --- | --- |
 | `list_trips` | Lists all trips, newest first. |
 | `create_trip` | Creates a trip with a title and any brief fields known so far. |
-| `get_trip` | Returns a trip's brief and a compact list of its itineraries. |
+| `get_trip` | Returns a trip's brief, a compact list of its itineraries and a compact list of its places. |
 | `update_brief` | Changes any of the trip's brief fields (dates, origin, nights, max drive per leg, pace, interests, constraints). |
 | `list_itineraries` | Lists a trip's itineraries, compact or in full. |
-| `get_itinerary` | Returns an itinerary with its stops and dates, a summary (legs, totals, longest leg, book-ahead ideas) and violations. |
-| `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop is a new place (`placeName`) or a copy of a stop of the same trip (`copyFromStopId`, with its ideas). |
+| `get_itinerary` | Returns an itinerary with its stops (each with its place: name, description, star, ideas, number of comments) and dates, a summary (legs and totals split into driving and crossings, longest leg by driving, book-ahead ideas) and violations. |
+| `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop's place is one of the trip's places (`placeId`), a name (`placeName`: the trip's place of that name is reused, otherwise it is added) or the place of another stop (`copyFromStopId`). |
 | `update_itinerary` | Changes an itinerary's name or theme. |
-| `copy_itinerary` | Copies an itinerary with its stops and ideas, to change the copy and keep the original. |
+| `copy_itinerary` | Copies an itinerary with its stops (at the same places), to change the copy and keep the original. |
 | `choose_itinerary` | Marks the itinerary you will travel. |
-| `delete_itinerary` | Deletes an itinerary with its stops and ideas. |
-| `add_stop` | Adds an overnight stop, at the end or at a position: a new place, or a copy of another stop (`copyFromStopId`). |
-| `update_stop` | Changes a stop's place, nights or reason. |
+| `delete_itinerary` | Deletes an itinerary with its stops; their places stay. |
+| `add_stop` | Adds an overnight stop, at the end or at a position, at a place given like in `create_itinerary`. |
+| `update_stop` | Changes a stop's nights, or puts it at another place. |
 | `move_stop` | Moves a stop within its itinerary or into another one of the same trip. |
-| `remove_stop` | Removes a stop and its ideas. |
-| `add_idea` | Adds something to do or see at a stop. |
+| `remove_stop` | Removes a stop; its place stays. |
+| `list_places` | Lists the trip's places (used now, used before, or collected), starred first, with where each is used. |
+| `get_place` | Returns a place with its ideas, its comments and where it is used. |
+| `create_place` | Adds a place to the trip without putting it in an itinerary. |
+| `update_place` | Changes a place's name, coordinates, description or star, in every itinerary that uses it. |
+| `delete_place` | Deletes a place that no itinerary uses. |
+| `add_place_comment` | Adds a comment to a place, with who wrote it. |
+| `update_place_comment` | Changes a comment's text. |
+| `remove_place_comment` | Removes a comment. |
+| `add_idea` | Adds something to do or see at a place (or at a stop's place). |
 | `update_idea` | Changes an idea's title, note, link or book-ahead flag. |
-| `remove_idea` | Removes an idea from its stop. |
+| `remove_idea` | Removes an idea from its place. |
 | `list_changes` | Lists a trip's recent changes, newest first. |
 | `undo_last_change` | Undoes the newest change (or a given one), putting back the exact earlier state. |
-| `find_place` | Looks a place name up and returns the matches, best first. |
-| `web_search` | Searches the web (SearXNG) for stops and ideas; the results are untrusted text. |
+| `find_place` | Looks a place name up in the world and returns the matches, best first (it does not list the trip's places). |
+| `web_search` | Searches the web (SearXNG) for places and ideas; the results are untrusted text. |
 
 ## Development
 

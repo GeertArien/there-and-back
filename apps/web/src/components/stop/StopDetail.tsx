@@ -17,8 +17,8 @@ function placeShape(stop: StopView): RouteShape {
 
 /**
  * One stop: where, in which itinerary, for how long (and when, once the trip
- * has a start date), why, a small map, its ideas, and below them everything
- * in this itinerary that has to be booked ahead.
+ * has a start date), the place's description, a small map, its ideas, and
+ * below them everything in this itinerary that has to be booked ahead.
  */
 export function StopDetail({
   tripId,
@@ -51,14 +51,14 @@ export function StopDetail({
         ) : null}
       </header>
 
-      <section aria-label="Why this stop" className="flex flex-col gap-2">
-        {stop.reason.trim() ? (
-          <p className="font-display text-lg leading-relaxed whitespace-pre-line">{stop.reason}</p>
+      <section aria-label="Description" className="flex flex-col gap-2">
+        {stop.description.trim() ? (
+          <p className="font-display text-lg leading-relaxed whitespace-pre-line">{stop.description}</p>
         ) : (
-          <p className="text-muted-foreground">No reason written down yet.</p>
+          <p className="text-muted-foreground">No description written down yet.</p>
         )}
         <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>
-          <Pencil /> Edit name and reason
+          <Pencil /> Edit name and description
         </Button>
       </section>
 
