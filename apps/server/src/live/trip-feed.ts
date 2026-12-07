@@ -12,6 +12,8 @@ export interface FeedEvent {
   action: string;
   summary: string;
   actor: Actor;
+  /** A sharing change: whose access it granted or revoked (decision 51). */
+  access?: { userId: string; change: "granted" | "revoked" };
 }
 
 export type FeedListener = (event: FeedEvent) => void;
@@ -155,7 +157,15 @@ export class TripFeed {
     const w = this.watches.get(e.tripId);
     if (!w) return;
     (e.action === "undo" ? w.seenUndos : w.seenChanges).set(e.changeId, Date.now());
-    this.emit(w, { tripId: e.tripId, seq: e.seq, changeId: e.changeId, action: e.action, summary: e.summary, actor: e.actor });
+    this.emit(w, {
+      tripId: e.tripId,
+      seq: e.seq,
+      changeId: e.changeId,
+      action: e.action,
+      summary: e.summary,
+      actor: e.actor,
+      ...(e.access ? { access: e.access } : {}),
+    });
   }
 
   /** The changes in `changes` that no in-process event reported. */

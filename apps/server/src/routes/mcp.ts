@@ -16,6 +16,8 @@ export interface McpRouteOptions {
 }
 
 interface Session {
+  /** The user whose personal token opened it (sign-in mode); only they can use it. */
+  userId: string | null;
   transport: StreamableHTTPServerTransport;
   server: McpServer;
   lastUsed: number;
@@ -51,7 +53,10 @@ export function clientLabel(body: unknown): string | undefined {
  * - **Plain JSON answers** (`enableJsonResponse`) and no long-lived GET
  *   stream (405): every tool answers at once and the server sends nothing of
  *   its own, so a reverse proxy needs no streaming settings.
- * - **The same token rule as the REST API** (`requireAuth`).
+ * - **The same token rule as the REST API** (`requireAuth`), except that in
+ *   sign-in mode only a personal access token works here, never the
+ *   browser's session cookie; a session acts for the token's user and only
+ *   that user can use it.
  * - **No `Origin`:** a request that carries one is refused (403). Clients
  *   connect from a server or a local program; a browser page never needs
  *   this, and refusing it shuts out DNS rebinding.
@@ -91,7 +96,14 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
     }
   }
 
-  const preHandler = [noOrigin, fastify.requireAuth];
+  /** Sign-in mode: MCP clients use a personal token, not a browser session. */
+  async function bearerOnly(req: FastifyRequest, reply: FastifyReply) {
+    if (req.authVia === "session") {
+      return reply.code(401).send({ error: "Use a personal access token (Settings) for MCP clients." });
+    }
+  }
+
+  const preHandler = [noOrigin, fastify.requireAuth, bearerOnly];
   const hide = { hide: true } as const; // not part of the REST API's OpenAPI document
 
   async function handle(req: FastifyRequest, reply: FastifyReply, session: Session) {
@@ -100,7 +112,7 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
     await session.transport.handleRequest(req.raw, reply.raw, req.body);
   }
 
-  async function newSession(actorLabel: string | undefined): Promise<Session> {
+  async function newSession(actorLabel: string | undefined, userId: string | null): Promise<Session> {
     // Room for one more: close the session idle the longest.
     if (sessions.size >= maxSessions) {
       const oldest = [...sessions.entries()].sort((a, b) => a[1].lastUsed - b[1].lastUsed)[0];
@@ -111,9 +123,11 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
       services: options.services,
       prompts: options.prompts ?? [],
       ...(actorLabel ? { actorLabel } : {}),
+      ...(userId ? { userId } : {}),
       onError: (tool, err) => fastify.log.error({ tool, err }, "MCP tool failed"),
     });
     const session: Session = {
+      userId,
       server,
       lastUsed: Date.now(),
       transport: new StreamableHTTPServerTransport({
@@ -134,7 +148,9 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
     const id = req.headers[SESSION_HEADER];
     if (typeof id === "string") {
       const session = sessions.get(id);
-      if (!session) return rpcError(reply, 404, -32001, "Session not found: connect again.");
+      if (!session || session.userId !== (req.user?.id ?? null)) {
+        return rpcError(reply, 404, -32001, "Session not found: connect again.");
+      }
       return handle(req, reply, session);
     }
     // No session yet: only `initialize` starts one. Anything else (a newer
@@ -143,7 +159,7 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
     if (!isInitializeRequest(req.body)) {
       return rpcError(reply, 400, -32000, "No session: start with initialize.");
     }
-    const session = await newSession(clientLabel(req.body));
+    const session = await newSession(clientLabel(req.body), req.user?.id ?? null);
     await handle(req, reply, session);
     // The transport refused the initialize (a wrong Accept header, say): no
     // session came of it, so close what was built for it.
@@ -160,7 +176,9 @@ export async function mcpRoutes(fastify: FastifyInstance, options: McpRouteOptio
 
   fastify.delete("/mcp", { preHandler, schema: hide }, async (req, reply) => {
     const id = req.headers[SESSION_HEADER];
-    if (typeof id !== "string" || !sessions.has(id)) return rpcError(reply, 404, -32001, "Session not found.");
+    if (typeof id !== "string" || sessions.get(id)?.userId !== (req.user?.id ?? null)) {
+      return rpcError(reply, 404, -32001, "Session not found.");
+    }
     await end(id);
     return reply.code(200).send();
   });

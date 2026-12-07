@@ -137,6 +137,11 @@ export class AccountService {
     return this.store.users.findById(id);
   }
 
+  /** For the stdio MCP program's `--user`. */
+  async findUserByUsername(username: string): Promise<UserRecord | null> {
+    return this.store.users.findByUsername(username.trim());
+  }
+
   // --- Sessions --------------------------------------------------------------
 
   /** A new session; `cookie` is the value for the session cookie, stored only as its hash. */

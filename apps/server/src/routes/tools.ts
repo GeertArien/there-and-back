@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { runTool, type Actor, type Services, type ToolDef, type ToolErrorCode } from "@there-and-back/core";
+import { actorFor } from "../plugins/auth.js";
 
 export interface ToolRouteOptions {
   /** The tool registry: every entry becomes one route under the prefix. */
@@ -12,6 +13,7 @@ export interface ToolRouteOptions {
 const STATUS: Record<ToolErrorCode, number> = {
   invalid_input: 400,
   not_found: 404,
+  forbidden: 403,
   conflict: 409,
   unavailable: 503,
   internal: 500,
@@ -99,7 +101,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  *   disagree with what MCP and the assistant get). Query and path values
  *   therefore reach zod as strings; a tool that takes a number there uses
  *   `z.coerce`.
- * - Errors: `{ error: { code, message, details? } }` with 400, 404, 409, 503
+ * - Errors: `{ error: { code, message, details? } }` with 400, 403, 404, 409, 503
  *   or 500. A 500's error is logged with its stack (never the input); the
  *   client gets a generic message.
  */
@@ -117,7 +119,8 @@ export async function registerToolRoutes(fastify: FastifyInstance, options: Tool
 
     const outcome = await runTool(tools, tool.name, input, {
       services,
-      actor: actorFromHeader(req.headers[ACTOR_HEADER]),
+      // Signed in: the user, under their own name (X-Actor is ignored).
+      actor: actorFor(req, "person", () => actorFromHeader(req.headers[ACTOR_HEADER]).label),
       // The real error goes to the log; the client only sees a generic 500.
       onError: (name, err) => req.log.error({ tool: name, err }, "tool failed"),
     });

@@ -29,6 +29,13 @@ export interface McpServerOptions {
    */
   actorLabel?: string;
   /**
+   * The signed-in user the client acts for (sign-in mode, decision 51): the
+   * owner of the personal token over /api/mcp, or `--user` for the stdio
+   * program. It sees and changes only that user's trips. Absent in
+   * single-user mode.
+   */
+  userId?: string;
+  /**
    * Told about unexpected errors in a tool (see core's `ToolContext`), which
    * the client only sees as a generic `internal` error. The stdio program
    * must log to stderr here: stdout carries the protocol.
@@ -61,7 +68,11 @@ function text(value: unknown, isError = false) {
  */
 export function buildMcpServer(options: McpServerOptions): McpServer {
   const server = new McpServer({ name: "there-and-back", version: "0.0.0" });
-  const actor: Actor = { kind: "ai", label: options.actorLabel ?? "MCP client" };
+  const actor: Actor = {
+    kind: "ai",
+    label: options.actorLabel ?? "MCP client",
+    ...(options.userId ? { userId: options.userId } : {}),
+  };
 
   for (const tool of options.tools) {
     server.registerTool(
