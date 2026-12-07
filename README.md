@@ -104,20 +104,27 @@ The server serves the web app at `/`, made for a phone first. On first use it
 asks for your name (it goes with every change you make) and, when the server
 has one, the access token; both stay on that device.
 
-A trip has one view for now, **Route**, with three sections and a page per
-stop:
+A trip has one view for now, **Route**, with two sections, a page per
+itinerary and a page per stop:
 
 - **Brief**: what you want from the trip (origin, nights, longest drive per
   leg, pace, interests), to read or edit.
-- **Compare**: the itineraries one above the other, each with its stops and
-  dates, total distance and driving time, the longest leg, a small map and
-  what is wrong with it in plain sentences. Copy, rename, delete, or choose
-  the one you will travel.
-- **Mix**: the itineraries side by side. Drag a stop by its handle within an
-  itinerary or into another one (its menu has the same moves), change nights
-  with − and +, add, edit or remove stops; legs and totals follow each change.
+- **Options**: the itineraries one above the other, each a read-only summary
+  with its stops and dates, total distance and driving time, the longest
+  leg, a small map and what is wrong with it in plain sentences. Copy,
+  rename, delete, or choose the one you will travel.
+- **An itinerary's page** (tap its name, or **Edit stops**): the detailed
+  overview of one option, with a larger map and its stops as one list from
+  home and back, the drive between each pair, nights, dates and totals. Tap
+  a stop for its page, a drive for the leg's page. **Edit stops** adds a
+  handle to drag a stop up or down (its menu has Move up and Move down),
+  − and + for nights, Remove, Edit name and reason, and **Add a stop**.
+  Every change shows a notice with Undo. Mixing stops from two itineraries
+  is the assistant's job (**Mix options**), not a screen.
 - **A stop's page**: why it is there, a map, its ideas with links, and what in
   the itinerary has to be booked ahead.
+- **A leg's page**: from where to where, travel time, distance and a map of
+  that drive.
 
 The **Assistant** button in the header opens the chat. It starts the brief
 interview, generates options or mixes them, and answers anything else about
@@ -442,9 +449,10 @@ with the fixture providers; CI runs it against the built image.
 ### Browser tests
 
 `e2e/` drives the built app in Chromium at phone size with Playwright: the
-whole flow from the first run through the brief interview, the options, a
-mix, choosing and the assistant's ideas, plus dragging, live updates between
-two people and the notices. They run against the build, so build first:
+whole flow from the first run through the brief interview, the options, the
+assistant's mix, adjusting a copy by hand, choosing and the assistant's
+ideas, plus editing an itinerary's page (dragging, Move up and down, nights,
+adding and removing), live updates between two people and the notices. They run against the build, so build first:
 
 ```bash
 pnpm build && pnpm e2e

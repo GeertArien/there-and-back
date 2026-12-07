@@ -358,6 +358,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
     scrolls sideways and snaps; each column takes about 80% of a phone's width
     so the next one peeks in. Only a stop's handle starts a drag, so swiping
     elsewhere scrolls. Every move also exists in the stop's menu.
+    *Superseded by decision 45: the Mix screen is gone.*
 33. **Nights stepper.** Taps are collected for a moment and sent as one
     change, so three taps are one undoable change, not three.
 34. **Removing an idea asks no confirmation**; the notice offers Undo.
@@ -411,7 +412,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     source is read inside the change's transaction. The system prompt names
     mixing in one line so a plain request works without the flow. The Mix
     screen stays as the manual editing surface until the owner says
-    otherwise.
+    otherwise. *That note is superseded by decision 45: the owner said
+    otherwise; editing by hand is on an itinerary's own page.*
 43. **AI providers are configured in the app, Settings → AI** (the owner's
     request, "like clock-compass"; replaces decision 9). Ported from
     clock-compass and cut down to one job, the assistant:
@@ -461,3 +463,39 @@ them as prompts; the in-app chat as starting actions (decision 42).
     config, because its `proxy.conf` sets the same directives. The app's
     `X-Accel-Buffering: no` header and 25-second pings are enough, so the
     README now gives one ordinary `location /` block.
+45. **Mix is gone; one itinerary is edited by hand on its own page.** The
+    owner's feedback: mixing itineraries is what the assistant does (Mix
+    options, decision 42), not a UI feature; the Mix screen "looks
+    horrible" and should go; but reordering, removing and adding stops
+    must still be possible by hand. So:
+    - **Removed:** the Mix section, its side-by-side columns, the "Shown"
+      toggles and `?hide=`, and every manual move of a stop into another
+      itinerary (drag between lists, "Move to…"). `/route/mix` redirects.
+      `move_stop` keeps its between-itineraries ability in core for the
+      assistant; the web app only reorders within one itinerary.
+    - **Options** is the new name of Compare ("it is more a list of
+      options"): the tab, back links and docs; `/route/options`, with
+      `/route/compare` redirecting. Its cards stay read-only summaries; the
+      name and a quiet "Edit stops" link open the itinerary's page.
+    - **The itinerary's page** (`/route/itineraries/:id`) is the detailed
+      overview of one option: header (chosen, name, theme, the card's menu,
+      Choose, To book ahead), a larger map, the stops as one full-width
+      list from the origin and back with the leg between each pair, nights,
+      dates and violations, then the totals. It reads as an itinerary;
+      **Edit stops** turns on the controls (a handle, a − / + stepper where
+      "2 nights" was, a menu with Move up / Move down / Edit / Remove, and
+      Add a stop) and Done turns them off. The mode is kept in the page's
+      history entry, so a reload or coming back keeps it. Rejected: controls
+      always shown (what made Mix busy) and nights in a per-stop sheet (one
+      tap more for the most frequent change).
+    - **dnd-kit stays** for the one list: it gives touch, mouse and keyboard
+      dragging with screen-reader announcements and auto-scroll; a
+      hand-made version would not be noticeably simpler.
+    - **Dates per stop** on the page are worked out in the browser from the
+      trip's start date and the nights shown, so they follow a stepper tap
+      or a dropped stop at once; the server's dates are the same rule.
+    - **Legs are links** while reading, to a leg page
+      (`/route/itineraries/:id/legs/:index`) with from and to, time,
+      distance and a map of that leg, a placeholder until the server
+      reports what a leg consists of (driving, ferry). While editing they
+      are plain lines.
