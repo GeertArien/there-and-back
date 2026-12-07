@@ -106,7 +106,6 @@ describe("after a change to a place", () => {
     vi.spyOn(toast, "info").mockImplementation(() => 0);
     liveHandler(client, "t1")(
       { type: "change", tripId: "t1", seq: 9, changeId: "c10", action: "add_place_comment", summary: "Ben commented on Bath", actor: { kind: "person", label: "Ben" } },
-      false,
     );
     await vi.waitFor(() =>
       expect(sent.map((r) => `${r.method} ${r.url}`)).toEqual(expect.arrayContaining(["GET /api/trips/t1/places", "GET /api/places/p-bath"])),
