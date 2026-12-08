@@ -99,6 +99,28 @@ describe("an itinerary's page, read", () => {
     expect(totals).toContain("Driving13 h 55 · 1,032 km1 crossing35 min · 58 kmDoor to door14 h 30 · 1,090 km");
   });
 
+  it("shows the route's pictures in a strip, each named and leading to its stop, and a small one per stop while reading", () => {
+    const image = { url: "https://x/l.jpg", thumbUrl: "https://x/t.jpg", width: 1280, height: 853, credit: "Ann", license: "CC BY 4.0", sourcePageUrl: "https://x/p" };
+    const it0 = itinerary({ images: [{ ...image, placeId: "p-s2", placeName: "Bath" }] });
+    it0.stops[1] = { ...it0.stops[1]!, image };
+    mount(it0);
+    const strip = container.querySelector('[aria-label="Pictures of the places in Slow South"]')!;
+    const tile = strip.querySelector("li")!;
+    expect(tile.textContent).toBe("Bath");
+    expect(tile.querySelector("a")!.getAttribute("href")).toBe("/trips/t1/route/stops/s2");
+    expect(tile.querySelector("img")!.getAttribute("src")).toBe("https://x/t.jpg");
+    const stops = container.querySelector('[aria-label="Stops of Slow South"]')!;
+    expect(stops.querySelectorAll("img")).toHaveLength(1);
+    // Without pictures: no strip at all.
+    mount(itinerary());
+    expect(container.querySelector('[aria-label="Pictures of the places in Slow South"]')).toBeNull();
+    // Editing: the rows keep their room for the handles and steppers.
+    act(() => root.unmount());
+    root = createRoot(container);
+    mount(it0, { edit: true });
+    expect(container.querySelector('[aria-label="Stops of Slow South"]')!.querySelectorAll("img")).toHaveLength(0);
+  });
+
   it("has no controls on the stops until Edit stops", () => {
     mount(itinerary());
     expect(container.querySelector('[aria-label="Drag Bath"]')).toBeNull();

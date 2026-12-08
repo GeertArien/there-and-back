@@ -32,8 +32,8 @@ export interface RouteMapProps {
   interactive?: boolean;
   /** Each marker's name next to it (the two ends of a leg). */
   labels?: boolean;
-  /** The marker shown highlighted, by key; linked with a list next to the map. */
-  highlight?: string | null;
+  /** The markers shown highlighted, by key (one, or a group of the Places list); linked with a list next to the map. */
+  highlight?: string | readonly string[] | null;
   /** The pointer or focus is on a marker (its key), or left it (null). */
   onHighlight?: (key: string | null) => void;
   /** A marker was clicked or chosen with the keyboard. */
@@ -253,7 +253,7 @@ export default function RouteMap({
   useEffect(() => {
     for (const [key, layer] of markersRef.current) {
       if (!(layer instanceof L.Marker)) continue;
-      const hot = key === highlight;
+      const hot = typeof highlight === "string" ? key === highlight : (highlight?.includes(key) ?? false);
       layer.getElement()?.classList.toggle("is-hot", hot);
       layer.setZIndexOffset(hot ? 1000 : 0);
     }
@@ -327,6 +327,19 @@ const FitControl = L.Control.extend({
 function popupContent(popup: MapPopup, onNavigate: (href: string) => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "map-popup";
+  if (popup.image) {
+    // Fixed in size (CSS), so the popup opens at its final size and does not jump when the picture arrives.
+    const img = document.createElement("img");
+    img.className = "map-popup-image";
+    img.src = popup.image.src;
+    img.alt = "";
+    img.title = popup.image.credit;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => img.remove());
+    root.append(img);
+  }
   const title = document.createElement("p");
   title.className = "map-popup-title";
   title.textContent = popup.title;

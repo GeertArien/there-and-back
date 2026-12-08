@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadState } from "@/components/LoadState";
+import { Collage } from "@/components/pictures/Collage";
 import { nights, shortDate } from "@/lib/format";
 import { createTripMutation, tripsQuery } from "@/lib/queries/trips";
 import { SETTINGS_PATH } from "@/lib/settings-nav";
@@ -72,6 +73,8 @@ export function TripsScreen({ redirectSingle = false }: { redirectSingle?: boole
                     to={tripPath(trip.id)}
                     className="flex min-h-11 flex-col gap-0.5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
+                    {/* The trip's places in a band of pictures; a trip without any looks as before. */}
+                    <Collage images={trip.cover} className="mb-2.5 h-24 md:h-28" />
                     <span className="font-display text-xl">{trip.title}</span>
                     <span className="text-sm text-muted-foreground">{tripLine(trip)}</span>
                     {sharingLine(trip) ? <span className="text-sm text-muted-foreground">{sharingLine(trip)}</span> : null}

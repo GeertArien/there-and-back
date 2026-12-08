@@ -6,10 +6,22 @@ import { ORIGIN_KEY, type MapPopup, type RouteShape } from "@/lib/route-shape";
 import { legText, type TransportMode } from "@/lib/travel";
 import type { ItineraryView, Leg, StopView } from "@/lib/types";
 
-/** "2. Oxford", "3 nights · 5–8 Jul", and a link to the stop's page. */
-export function stopPopup(stop: Pick<StopView, "placeName" | "nights" | "arrivalDate" | "departureDate">, number: number, href: string): MapPopup {
+/** "2. Oxford", "3 nights · 5–8 Jul", a link to the stop's page, and the place's cover when it has one. */
+export function stopPopup(
+  stop: Pick<StopView, "placeName" | "nights" | "arrivalDate" | "departureDate"> & { image?: StopView["image"] },
+  number: number,
+  href: string,
+): MapPopup {
   const stay = stop.arrivalDate && stop.departureDate ? ` · ${shortRange(stop.arrivalDate, stop.departureDate)}` : "";
-  return { title: `${number}. ${stop.placeName}`, detail: [`${nights(stop.nights)}${stay}`], link: { href, label: "Open stop" } };
+  const popup: MapPopup = { title: `${number}. ${stop.placeName}`, detail: [`${nights(stop.nights)}${stay}`], link: { href, label: "Open stop" } };
+  const image = stop.image;
+  if (image) {
+    popup.image = {
+      src: image.thumbUrl,
+      credit: [image.credit.trim() || "Unknown author", image.license].filter(Boolean).join(", "),
+    };
+  }
+  return popup;
 }
 
 /** The origin: where the route starts and ends; nothing to open. */

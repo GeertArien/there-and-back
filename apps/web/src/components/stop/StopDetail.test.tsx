@@ -83,12 +83,12 @@ describe("the stop detail", () => {
     expect(text()).toContain("Shared by every itinerary that goes to Bath");
   });
 
-  it("says how many comments the place has, and shows a star for a starred place", () => {
+  it("says how many comments the place has, and shows its stars quietly", () => {
     const it = withIdeas();
-    it.stops[1] = { ...it.stops[1]!, commentsCount: 2, starred: true };
+    it.stops[1] = { ...it.stops[1]!, commentsCount: 2, stars: 3, starred: true };
     mount(it, "s2");
     expect(text()).toContain("2 comments, on the place's page.");
-    expect(container.querySelector("h2")!.textContent).toBe("Bath(starred)");
+    expect(container.querySelector("h2")!.textContent).toBe("Bath(3 stars: must see)");
     mount(withIdeas(), "s1");
     expect(text()).toContain("No comments yet.");
   });

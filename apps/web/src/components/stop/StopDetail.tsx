@@ -7,7 +7,8 @@ import { LegLine } from "@/components/itinerary/LegLine";
 import { IdeaList } from "@/components/place/IdeaList";
 import { SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
 import { pointShape } from "@/lib/route-shape";
-import { StarMark } from "@/components/place/StarMark";
+import { StarMark } from "@/components/place/Stars";
+import { Gallery } from "@/components/pictures/Gallery";
 import { nights, shortDate } from "@/lib/format";
 import { legPath, placePath, type FromState } from "@/lib/stop-paths";
 import type { TransportMode } from "@/lib/travel";
@@ -54,10 +55,12 @@ export function StopDetail({
     // Wide: the stop and its place on the left, the map beside them; on a phone the map comes before the place.
     <article className={cn(SPLIT, "gap-8")}>
       <div className={cn(SPLIT_MAIN, "flex flex-col gap-8")}>
+        {/* The place's cover; the rest of its pictures are on the place's page. */}
+        {stop.image ? <Gallery placeName={stop.placeName} images={[stop.image]} className="-mb-2" /> : null}
         <header className="flex flex-col gap-1">
           <h2 className="flex items-baseline gap-2 font-display text-3xl leading-tight wrap-anywhere">
             {stop.placeName}
-            <StarMark starred={stop.starred} className="[&>svg]:size-5" />
+            <StarMark stars={stop.stars} className="[&>svg]:size-4" />
           </h2>
           <p className="text-muted-foreground">
             Stop {position + 1} of {itinerary.stops.length} in &ldquo;{itinerary.name}&rdquo; · {nights(stop.nights)}

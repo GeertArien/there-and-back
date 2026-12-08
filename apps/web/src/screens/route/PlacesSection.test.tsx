@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@/lib/query-client";
 import { queryKeys } from "@/lib/queries/keys";
+import { PLACES_VIEW_KEY } from "@/lib/place-groups";
 import { place } from "@/lib/testing/fixtures";
 import type { PlaceSummary } from "@/lib/types";
 import { countsText, PlacesSection, usedInText } from "./PlacesSection";
@@ -18,6 +19,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  window.localStorage.removeItem(PLACES_VIEW_KEY);
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -43,26 +45,84 @@ function mount(places: PlaceSummary[]) {
 }
 
 const summary = (extra: Partial<PlaceSummary>): PlaceSummary => {
-  const { ideas: _ideas, comments: _comments, ...rest } = place(extra);
+  const { ideas: _ideas, comments: _comments, images: _images, hiddenImages: _hidden, coverImageUrl: _cover, ...rest } = place(extra);
   return rest;
 };
 
+const rows = () => [...container.querySelectorAll('[aria-label="Places of the trip"] li[aria-label]')];
+const names = () => rows().map((li) => li.getAttribute("aria-label"));
+const headings = () => [...container.querySelectorAll("h3")].map((h) => h.textContent);
+const checked = (li: Element) => li.querySelector('[role="radio"][aria-checked="true"]')?.getAttribute("aria-label") ?? null;
+const button = (label: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === label)!;
+
 describe("the Places list", () => {
-  it("lists the places in the server's order, each with its star, where it is used and quiet counts", () => {
+  it("lists the places, each with its stars, where it is used and quiet counts", () => {
     mount([
-      summary({ id: "p1", name: "Bath", starred: true }),
+      summary({ id: "p1", name: "Bath", stars: 2 }),
       summary({ id: "p2", name: "Whitby", ideasCount: 0, commentsCount: 0, usedIn: [] }),
     ]);
-    const rows = [...container.querySelectorAll('[aria-label="Places of the trip"] > li')];
-    expect(rows.map((li) => li.getAttribute("aria-label"))).toEqual(["Bath", "Whitby"]);
-    expect(rows[0]!.querySelector("a")!.getAttribute("href")).toBe("/trips/t1/route/places/p1");
-    expect(rows[0]!.textContent).toContain("In “Slow South” and “West Country”");
-    expect(rows[0]!.textContent).toContain("1 idea · 1 comment");
-    expect(rows[0]!.querySelector('button[aria-label="Star Bath"]')!.getAttribute("aria-pressed")).toBe("true");
+    const [bath, whitby] = rows();
+    expect(names()).toEqual(["Bath", "Whitby"]);
+    expect(bath!.querySelector("a")!.getAttribute("href")).toBe("/trips/t1/route/places/p1");
+    expect(bath!.textContent).toContain("In “Slow South” and “West Country”");
+    expect(bath!.textContent).toContain("1 idea · 1 comment");
+    expect(checked(bath!)).toBe("2 stars: want to");
     // An unused place stays listed, without counts it does not have.
-    expect(rows[1]!.textContent).toBe("WhitbyNot used in an itinerary");
-    expect(rows[1]!.querySelector('button[aria-label="Star Whitby"]')!.getAttribute("aria-pressed")).toBe("false");
+    expect(whitby!.textContent).toBe("WhitbyNot used in an itinerary");
+    expect(checked(whitby!)).toBeNull();
+    expect(container.textContent).toContain("3 stars: must see · 2: want to · 1: maybe");
     expect(container.textContent).toContain("Add a place");
+  });
+
+  it("groups by region, most stars first in each group, the places without a region last", () => {
+    mount([
+      summary({ id: "p1", name: "Tenby", region: "Wales", stars: 1 }),
+      summary({ id: "p2", name: "Conwy", region: "Wales", stars: 3 }),
+      summary({ id: "p3", name: "Oban", region: "Scotland" }),
+      summary({ id: "p4", name: "Bath", region: "", country: "" }),
+      summary({ id: "p5", name: "Betws-y-Coed", region: "Wales", stars: 1 }),
+    ]);
+    // One country: the regions alone, without the country after them.
+    expect(headings()).toEqual(["Scotland", "Wales", "Elsewhere"]);
+    expect(names()).toEqual(["Oban", "Conwy", "Betws-y-Coed", "Tenby", "Bath"]);
+    expect(container.querySelector('ul[aria-label="Places in Wales"]')!.children).toHaveLength(3);
+  });
+
+  it("by stars: one list, the must-sees first; the choice is remembered on this device", () => {
+    mount([
+      summary({ id: "p1", name: "Tenby", region: "Wales", stars: 1 }),
+      summary({ id: "p2", name: "Oban", region: "Scotland", stars: 3 }),
+      summary({ id: "p3", name: "Conwy", region: "Wales" }),
+    ]);
+    expect(button("By region").getAttribute("aria-pressed")).toBe("true");
+    act(() => button("By stars").click());
+    expect(headings()).toEqual([]);
+    expect(names()).toEqual(["Oban", "Tenby", "Conwy"]);
+    expect(window.localStorage.getItem(PLACES_VIEW_KEY)).toBe("stars");
+
+    // Back later: still by stars.
+    act(() => root.unmount());
+    root = createRoot(container);
+    mount([summary({ id: "p1", name: "Tenby", region: "Wales", stars: 1 })]);
+    expect(button("By stars").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("without regions in one country there is nothing to group: no headings and no choice", () => {
+    mount([summary({ id: "p1", name: "Bath", region: "" }), summary({ id: "p2", name: "Wells", region: "", stars: 1 })]);
+    expect(headings()).toEqual([]);
+    expect(names()).toEqual(["Wells", "Bath"]);
+    expect(container.textContent).not.toContain("By region");
+  });
+
+  it("shows each place's cover as a small picture, keeping the room for those without", () => {
+    const image = { url: "https://x/l.jpg", thumbUrl: "https://x/t.jpg", width: 1280, height: 853, credit: "Ann", license: "CC BY 4.0", sourcePageUrl: "https://x/p" };
+    mount([summary({ id: "p1", name: "Bath", image }), summary({ id: "p2", name: "Wells" })]);
+    const [bath, wells] = rows();
+    const img = bath!.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe("https://x/t.jpg");
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(img.getAttribute("referrerpolicy")).toBe("no-referrer");
+    expect(wells!.querySelector("img")).toBeNull();
   });
 
   it("says what the list is for while it is empty", () => {

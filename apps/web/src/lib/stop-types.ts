@@ -75,7 +75,15 @@ export interface PlacePatch {
   lat?: number;
   lon?: number;
   description?: string;
-  starred?: boolean;
+  /** 0 to 3: 3 must see, 2 want to, 1 maybe (decision 56). */
+  stars?: number;
+  /** Typed by a person, it stays until the place moves; null has it looked up again. */
+  region?: string | null;
+  country?: string | null;
+  /** One of the place's pictures to show first; null goes back to the first. */
+  coverImageUrl?: string | null;
+  /** The whole list of hidden pictures. */
+  hiddenImageUrls?: string[];
 }
 
 /** The `add_idea` input, less the place. */

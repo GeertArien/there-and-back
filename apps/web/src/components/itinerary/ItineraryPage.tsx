@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { PromptDialog } from "@/components/PromptDialog";
+import { PictureStrip } from "@/components/pictures/Collage";
 import { AddStopSheet } from "@/components/stop/AddStopSheet";
 import { EditPlaceSheet } from "@/components/place/EditPlaceSheet";
 import { NightsBatcher } from "@/lib/nights-batcher";
@@ -175,6 +176,18 @@ export function ItineraryPage({
           onRename: () => show({ kind: "rename" }),
           onDelete: () => show({ kind: "delete" }),
         }}
+      />
+
+      {/* The route's places in pictures, over both columns on a wide page, so the map beside the list keeps its height. */}
+      <PictureStrip
+        images={itinerary.images}
+        label={`Pictures of the places in ${itinerary.name}`}
+        hrefOf={(image) => {
+          const stop = itinerary.stops.find((s) => s.placeId === image.placeId);
+          return stop ? stopPath(tripId, stop.id) : undefined;
+        }}
+        linkState={linkState}
+        className="-mt-2 -mb-1"
       />
 
       {/* On a phone the map comes first, then the list; on a wide page the list is on the left and the map stays in view on the right. */}

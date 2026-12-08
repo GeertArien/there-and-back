@@ -5,12 +5,15 @@ import {
   deletePlace,
   getPlace,
   listPlaces,
+  refreshPlaceImages,
   removePlaceComment,
   updatePlace,
   updatePlaceComment,
 } from "@/lib/api";
-import type { PlaceInput } from "@/lib/stop-types";
-import { queryKeys } from "./keys";
+import { starsNotice } from "@/lib/stars";
+import type { PlaceInput, PlacePatch } from "@/lib/stop-types";
+import { toast } from "@/lib/stores/toast";
+import { invalidateTrip, queryKeys } from "./keys";
 import { done } from "./stops";
 
 // The trip's places (decision 48) and their comments. Their ideas use the
@@ -21,7 +24,7 @@ interface Trip {
   tripId: string;
 }
 
-/** list_places: starred first, then by name, as the server sorts them. */
+/** list_places: most stars first, then by name; the Places list groups them itself (lib/place-groups.ts). */
 export const placesListQuery = (tripId: string) =>
   queryOptions({
     queryKey: queryKeys.places(tripId),
@@ -46,12 +49,82 @@ export const createPlaceMutation = mutationOptions({
   onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, `Added ${result.place.name} to Places.`, result.changeId),
 });
 
-/** update_place with only the star, from the list or the place's page. Errors are a toast. */
-export const starPlaceMutation = mutationOptions({
-  mutationKey: ["update_place", "starred"],
-  mutationFn: ({ placeId, starred }: Trip & { placeId: string; name: string; starred: boolean }) => updatePlace(placeId, { starred }),
+/** update_place with only the stars (0 to 3), from the list or the place's page. Errors are a toast. */
+export const starsMutation = mutationOptions({
+  mutationKey: ["update_place", "stars"],
+  // One after the other, so quick taps land on the server in the order they were made.
+  scope: { id: "place-stars" },
+  mutationFn: ({ placeId, stars }: Trip & { placeId: string; name: string; stars: number }) => updatePlace(placeId, { stars }),
+  onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, starsNotice(vars.name, vars.stars), result.changeId),
+});
+
+/**
+ * update_place with only the region: typed text stays until the place
+ * moves; null has the region and country looked up again. Errors show in
+ * the form.
+ */
+export const regionMutation = mutationOptions({
+  mutationKey: ["update_place", "region"],
+  mutationFn: ({ placeId, region }: Trip & { placeId: string; name: string; region: string | null }) =>
+    updatePlace(placeId, { region }),
+  meta: { inlineErrors: true },
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(client, vars.tripId, vars.starred ? `Starred ${vars.name}.` : `${vars.name} is no longer starred.`, result.changeId),
+    done(
+      client,
+      vars.tripId,
+      vars.region === null ? `${vars.name}'s region will be looked up again.` : `${vars.name} is now listed under ${vars.region}.`,
+      result.changeId,
+    ),
+});
+
+/** What a person does with one of a place's pictures. */
+export type PictureChange =
+  | { kind: "cover"; url: string }
+  | { kind: "hide"; url: string; hidden: string[]; cover: string | null }
+  | { kind: "show"; url: string; hidden: string[] };
+
+/** The update_place patch for a picture change; hidden pictures go as the whole list, as the tool takes them. */
+export function picturePatch(change: PictureChange): PlacePatch {
+  switch (change.kind) {
+    case "cover":
+      return { coverImageUrl: change.url };
+    case "hide":
+      // A hidden picture cannot stay the cover; the next one takes its place.
+      return {
+        hiddenImageUrls: [...new Set([...change.hidden, change.url])],
+        ...(change.cover === change.url ? { coverImageUrl: null } : {}),
+      };
+    case "show":
+      return { hiddenImageUrls: change.hidden.filter((u) => u !== change.url) };
+  }
+}
+
+const PICTURE_NOTICE: Record<PictureChange["kind"], (name: string) => string> = {
+  cover: (name) => `New cover picture for ${name}.`,
+  hide: (name) => `Hid a picture of ${name}.`,
+  show: (name) => `Showing a hidden picture of ${name} again.`,
+};
+
+/** update_place with a picture: the cover, or which are hidden. Errors are a toast. */
+export const pictureMutation = mutationOptions({
+  mutationKey: ["update_place", "pictures"],
+  mutationFn: ({ placeId, change }: Trip & { placeId: string; name: string; change: PictureChange }) =>
+    updatePlace(placeId, picturePatch(change)),
+  onSuccess: (result, vars, _ctx, { client }) => done(client, vars.tripId, PICTURE_NOTICE[vars.change.kind](vars.name), result.changeId),
+});
+
+/**
+ * refresh_place_images: the place's pictures are looked up again in the
+ * background. It changes no plan, so there is nothing to undo; the pictures
+ * arrive with the live refresh that follows.
+ */
+export const refreshPicturesMutation = mutationOptions({
+  mutationKey: ["refresh_place_images"],
+  mutationFn: ({ placeId }: Trip & { placeId: string; name: string }) => refreshPlaceImages(placeId),
+  onSuccess: async (_result, vars, _ctx, { client }) => {
+    await invalidateTrip(client, vars.tripId);
+    toast.info(`Looking for pictures of ${vars.name} again.`);
+  },
 });
 
 /** delete_place, after the screen has asked; only a place no itinerary uses. */

@@ -77,6 +77,27 @@ describe("the trips list", () => {
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
 
+  it("shows a band of the trip's pictures, up to four; a trip without pictures looks as before", () => {
+    const cover = [1, 2, 3, 4].map((n) => ({
+      url: `https://x/l${n}.jpg`,
+      thumbUrl: `https://x/t${n}.jpg`,
+      width: 1280,
+      height: 853,
+      credit: "Ann",
+      license: "CC BY 4.0",
+      sourcePageUrl: `https://x/p${n}`,
+      placeId: `p${n}`,
+      placeName: `Place ${n}`,
+    }));
+    mount([item({ id: "t1", cover }), item({ id: "t2", title: "Bare" })]);
+    const [pictured, bare] = [...container.querySelectorAll('ul[aria-label="Trips"] > li')];
+    const imgs = [...pictured!.querySelectorAll("img")];
+    expect(imgs.map((i) => i.getAttribute("src"))).toEqual(["https://x/t1.jpg", "https://x/t2.jpg", "https://x/t3.jpg", "https://x/t4.jpg"]);
+    expect(imgs.map((i) => i.getAttribute("alt"))).toEqual(["Place 1", "Place 2", "Place 3", "Place 4"]);
+    expect(bare!.querySelector("img")).toBeNull();
+    expect(rows()).toEqual(["UK road tripNothing planned yet", "BareNothing planned yet"]);
+  });
+
   it("shows the sentence it was sent here with", () => {
     mount([], { notice: 'Ann stopped sharing "UK road trip" with you.' });
     expect(container.querySelector('[role="status"]')!.textContent).toBe('Ann stopped sharing "UK road trip" with you.');

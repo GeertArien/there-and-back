@@ -39,11 +39,13 @@ const text = () => container.textContent!.replace(/\s+/g, " ");
 const button = (label: string) => [...container.querySelectorAll("button")].find((b) => b.textContent?.includes(label));
 
 describe("a place's page", () => {
-  it("shows the name, the star as a toggle, and the shared description, saying it is shared", () => {
-    mount(place({ starred: true }));
+  it("shows the name, the stars as a control with their meaning, and the shared description, saying it is shared", () => {
+    mount(place({ stars: 2, starred: true }));
     expect(container.querySelector("h2")!.textContent).toBe("Bath");
-    const star = container.querySelector('button[aria-label="Star Bath"]')!;
-    expect(star.getAttribute("aria-pressed")).toBe("true");
+    const stars = container.querySelector('[role="radiogroup"][aria-label="Stars for Bath"]')!;
+    expect(stars.querySelector('[aria-checked="true"]')!.getAttribute("aria-label")).toBe("2 stars: want to");
+    expect(text()).toContain("Want to");
+    expect(text()).toContain("England · United Kingdom");
     expect(text()).toContain("In 2 itineraries");
     expect(text()).toContain("Roman baths and Georgian crescents.");
     expect(text()).toContain("Shared by every itinerary that goes to Bath.");

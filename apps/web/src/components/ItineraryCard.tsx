@@ -10,7 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
-import { StarMark } from "@/components/place/StarMark";
+import { StarMark } from "@/components/place/Stars";
+import { Picture, altText, creditLine } from "@/components/pictures/Picture";
 import { RouteTotals } from "@/components/RouteTotals";
 import { nights, shortDate } from "@/lib/format";
 import { routeShape, type OriginPoint, type RouteShape } from "@/lib/route-shape";
@@ -126,11 +127,31 @@ export function ItineraryCard({
         </DropdownMenu>
       </header>
 
-      {links ? (
-        <CardMap shape={shape} label={mapLabel} to={links.itinerary} state={links.state} />
-      ) : (
-        <LazyRouteMap shape={shape} label={mapLabel} className="h-44 w-full" />
-      )}
+      {/* The map, and beside it up to three of the route's pictures: the options look different at a glance, the card no taller. */}
+      <div className="flex gap-1.5">
+        <div className="min-w-0 flex-1">
+          {links ? (
+            <CardMap shape={shape} label={mapLabel} to={links.itinerary} state={links.state} />
+          ) : (
+            <LazyRouteMap shape={shape} label={mapLabel} className="h-44 w-full" />
+          )}
+        </div>
+        {itinerary.images.length > 0 ? (
+          <div className="flex h-44 w-[30%] max-w-28 shrink-0 flex-col gap-1.5" aria-label={`Pictures of ${itinerary.name}`} role="group">
+            {itinerary.images.slice(0, 3).map((image) => (
+              <Picture
+                key={`${image.placeId}-${image.url}`}
+                src={image.thumbUrl}
+                alt={altText(image.placeName)}
+                title={`${image.placeName}. ${creditLine(image)}`}
+                width={image.width}
+                height={image.height}
+                frameClassName="min-h-0 w-full flex-1 rounded-md"
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       <section aria-label="Stops" className="flex flex-col">
         <ol className="flex flex-col divide-y divide-border">
@@ -148,7 +169,7 @@ export function ItineraryCard({
                   ) : (
                     <span className="min-w-0 font-medium wrap-anywhere">{stop.placeName}</span>
                   )}
-                  <StarMark starred={stop.starred} />
+                  <StarMark stars={stop.stars} />
                 </span>
                 <span className="shrink-0 text-sm text-muted-foreground">{nights(stop.nights)}</span>
               </div>

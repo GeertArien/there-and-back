@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { LoadState } from "@/components/LoadState";
 import { TEXT_LINK } from "@/components/ItineraryCard";
 import { AddPlaceSheet } from "@/components/place/AddPlaceSheet";
-import { StarToggle } from "@/components/place/StarMark";
-import { placesListQuery, starPlaceMutation } from "@/lib/queries/places";
+import { StarPicker } from "@/components/place/Stars";
+import { Thumb } from "@/components/pictures/Picture";
+import { placesListQuery, starsMutation } from "@/lib/queries/places";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { ASIDE_MAP_HEIGHT, SPLIT, SPLIT_ASIDE, SPLIT_MAIN } from "@/lib/layout";
+import { canGroup, groupPlaces, readPlacesView, writePlacesView, type PlaceGroup, type PlacesView } from "@/lib/place-groups";
 import { placesShape } from "@/lib/route-shape";
 import { placePath, type FromState } from "@/lib/stop-paths";
 import { toast } from "@/lib/stores/toast";
@@ -35,31 +37,39 @@ export function countsText(place: Pick<PlaceSummary, "ideasCount" | "commentsCou
 
 /**
  * Places: every location the trip's itineraries use now or used before, and
- * places collected for later, starred first and then by name (as the server
- * sorts them). Each row opens the place's page; the star works straight
- * from the list. A place no itinerary uses any more stays listed.
+ * places collected for later. By region (decision 57) they are grouped under
+ * quiet headings, most stars first within each; by stars they are one list,
+ * the must-sees on top. The choice is remembered on this device. Each row
+ * opens the place's page; the stars work straight from the list. A place no
+ * itinerary uses any more stays listed.
  */
 export function PlacesSection() {
   const { tripId = "" } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const places = useQuery(placesListQuery(tripId));
-  const star = useMutation(starPlaceMutation);
+  const stars = useMutation(starsMutation);
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<PlacesView>(() => readPlacesView());
   const linkState: FromState = { from: location.pathname };
-  // The map beside the list on a wide page; the row under the pointer or focus and its dot are highlighted together.
+  // The map beside the list on a wide page: the row (or group heading) under the pointer or focus and its dots are highlighted together.
   const [hot, setHot] = useState<string | null>(null);
+  const [hotGroup, setHotGroup] = useState<string[] | null>(null);
   const shape = useMemo(() => placesShape(places.data ?? [], (id) => placePath(tripId, id)), [places.data, tripId]);
+  const groups = useMemo(() => groupPlaces(places.data ?? [], view), [places.data, view]);
 
   if (!places.data) return <LoadState query={places} what="the places" />;
   const list = places.data;
   const open = (placeId: string) => void navigate(placePath(tripId, placeId), { state: linkState });
-  const hotProps = (id: string) => ({
-    onMouseEnter: () => setHot(id),
-    onMouseLeave: () => setHot(null),
-    onFocus: () => setHot(id),
-    onBlur: () => setHot(null),
-  });
+  const choose = (next: PlacesView) => {
+    setView(next);
+    writePlacesView(next);
+  };
+  // With some pictures, the rows without one keep the room, so the names stay in line.
+  const anyPicture = list.some((p) => p.image);
+  // The stars show their new number at once; the list re-sorts when the server answers.
+  const starsOf = (place: PlaceSummary) =>
+    stars.isPending && stars.variables?.placeId === place.id ? stars.variables.stars : place.stars;
 
   return (
     <section aria-labelledby="places-heading" className={SPLIT}>
@@ -76,7 +86,7 @@ export function PlacesSection() {
             label={`Map of the trip's places: ${list.map((p) => p.name).join(", ")}.`}
             className={cn("w-full", ASIDE_MAP_HEIGHT)}
             interactive
-            highlight={hot}
+            highlight={hotGroup ?? hot}
             onHighlight={setHot}
             onNavigate={(href) => void navigate(href, { state: linkState })}
           />
@@ -89,43 +99,58 @@ export function PlacesSection() {
             No places yet. Every place an itinerary goes to is listed here, and you can add one to keep for later.
           </p>
         ) : (
-          <ul aria-label="Places of the trip" className="flex flex-col divide-y divide-border border-y @3xl:-mx-2">
-            {list.map((place) => {
-              const counts = countsText(place);
-              // The star shows its new state at once; the list re-sorts when the server answers.
-              const starred = star.isPending && star.variables?.placeId === place.id ? star.variables.starred : place.starred;
-              return (
-                <li
-                  key={place.id}
-                  aria-label={place.name}
-                  data-hot={hot === place.id || undefined}
-                  className={cn("flex items-start gap-2 py-2 transition-colors @3xl:px-2", hot === place.id && "bg-tint-soft")}
-                  {...hotProps(place.id)}
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
-                    <Link
-                      to={placePath(tripId, place.id)}
-                      state={linkState}
-                      className={cn(TEXT_LINK, "self-start text-[17px] leading-snug")}
+          <>
+            <div className="-mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {/* What the stars mean, said once, here where they are set. */}
+              <p className="text-sm text-muted-foreground">3 stars: must see · 2: want to · 1: maybe</p>
+              {canGroup(list) ? <ViewChoice view={view} onChange={choose} /> : null}
+            </div>
+            <div role="group" aria-label="Places of the trip" className="flex flex-col gap-6">
+              {groups.map((group) => (
+                <PlaceGroupList
+                  key={group.key}
+                  group={group}
+                  onHotGroup={setHotGroup}
+                  renderRow={(place) => (
+                    <li
+                      key={place.id}
+                      aria-label={place.name}
+                      data-hot={hot === place.id || hotGroup?.includes(place.id) || undefined}
+                      className={cn(
+                        "flex items-start gap-3 py-2 transition-colors @3xl:px-2",
+                        (hot === place.id || hotGroup?.includes(place.id)) && "bg-tint-soft",
+                      )}
+                      onMouseEnter={() => setHot(place.id)}
+                      onMouseLeave={() => setHot(null)}
+                      onFocus={() => setHot(place.id)}
+                      onBlur={() => setHot(null)}
                     >
-                      {place.name}
-                    </Link>
-                    <p className={cn("text-sm text-pretty", place.usedIn.length === 0 ? "text-muted-foreground italic" : "text-muted-foreground")}>
-                      {usedInText(place)}
-                    </p>
-                    {counts ? <p className="text-sm text-muted-foreground">{counts}</p> : null}
-                  </div>
-                  <StarToggle
-                    name={place.name}
-                    starred={starred}
-                    disabled={star.isPending && star.variables?.placeId === place.id}
-                    onToggle={() => star.mutate({ tripId, placeId: place.id, name: place.name, starred: !place.starred })}
-                    className="-mr-2"
-                  />
-                </li>
-              );
-            })}
-          </ul>
+                      {anyPicture ? <Thumb image={place.image} placeName={place.name} keepRoom className="mt-1 size-14" /> : null}
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
+                        <Link
+                          to={placePath(tripId, place.id)}
+                          state={linkState}
+                          className={cn(TEXT_LINK, "self-start text-[17px] leading-snug")}
+                        >
+                          {place.name}
+                        </Link>
+                        <p className={cn("text-sm text-pretty text-muted-foreground", place.usedIn.length === 0 && "italic")}>
+                          {usedInText(place)}
+                        </p>
+                        {countsText(place) ? <p className="text-sm text-muted-foreground">{countsText(place)}</p> : null}
+                      </div>
+                      <StarPicker
+                        name={place.name}
+                        stars={starsOf(place)}
+                        onChange={(n) => stars.mutate({ tripId, placeId: place.id, name: place.name, stars: n })}
+                        className="-mr-2"
+                      />
+                    </li>
+                  )}
+                />
+              ))}
+            </div>
+          </>
         )}
 
         <Button variant="outline" className="self-start" onClick={() => setAdding(true)}>
@@ -148,6 +173,63 @@ export function PlacesSection() {
           open(placeId);
         }}
       />
+    </section>
+  );
+}
+
+/** "By region" or "By stars": two quiet buttons, the chosen one pressed. */
+function ViewChoice({ view, onChange }: { view: PlacesView; onChange: (view: PlacesView) => void }) {
+  const option = (value: PlacesView, label: string) => (
+    <button
+      type="button"
+      aria-pressed={view === value}
+      onClick={() => onChange(value)}
+      className={cn(
+        "min-h-9 rounded-md px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+        view === value ? "bg-card font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div role="group" aria-label="Show the places" className="ml-auto flex rounded-lg bg-muted p-0.5">
+      {option("region", "By region")}
+      {option("stars", "By stars")}
+    </div>
+  );
+}
+
+/** One group of the list: its quiet heading (none in a flat list) and its rows. */
+function PlaceGroupList({
+  group,
+  renderRow,
+  onHotGroup,
+}: {
+  group: PlaceGroup<PlaceSummary>;
+  renderRow: (place: PlaceSummary) => ReactNode;
+  onHotGroup: (ids: string[] | null) => void;
+}) {
+  const headingId = useId();
+  const ids = group.places.map((p) => p.id);
+  const label = group.title ? `Places in ${group.title}${group.country ? `, ${group.country}` : ""}` : "Places";
+  return (
+    <section aria-labelledby={group.title ? headingId : undefined} className="flex flex-col gap-1">
+      {group.title ? (
+        // Pointing at a heading lights up its places on the map beside the list.
+        <h3
+          id={headingId}
+          className="flex items-baseline gap-2 text-sm font-medium tracking-wide text-muted-foreground uppercase"
+          onMouseEnter={() => onHotGroup(ids)}
+          onMouseLeave={() => onHotGroup(null)}
+        >
+          <span>{group.title}</span>
+          {group.country ? <span className="font-normal tracking-normal normal-case">{group.country}</span> : null}
+        </h3>
+      ) : null}
+      <ul aria-label={label} className="flex flex-col divide-y divide-border border-y @3xl:-mx-2">
+        {group.places.map(renderRow)}
+      </ul>
     </section>
   );
 }

@@ -12,8 +12,11 @@ import {
   deletePlaceMutation,
   placeQuery,
   placesListQuery,
+  pictureMutation,
+  refreshPicturesMutation,
+  regionMutation,
   removeCommentMutation,
-  starPlaceMutation,
+  starsMutation,
   updateCommentMutation,
 } from "./places";
 import { addStopMutation } from "./stops";
@@ -53,10 +56,58 @@ describe("place and comment mutations send what the tools take", () => {
       { method: "POST", url: "/api/trips/t1/places", body: { name: "Whitby", country: "GB" } },
     ],
     [
-      "star",
-      starPlaceMutation,
-      { tripId: "t1", placeId: "p-bath", name: "Bath", starred: true },
-      { method: "PATCH", url: "/api/places/p-bath", body: { starred: true } },
+      "stars",
+      starsMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", stars: 2 },
+      { method: "PATCH", url: "/api/places/p-bath", body: { stars: 2 } },
+    ],
+    [
+      "no stars",
+      starsMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", stars: 0 },
+      { method: "PATCH", url: "/api/places/p-bath", body: { stars: 0 } },
+    ],
+    [
+      "a typed region",
+      regionMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", region: "Cotswolds" },
+      { method: "PATCH", url: "/api/places/p-bath", body: { region: "Cotswolds" } },
+    ],
+    [
+      "the region looked up again",
+      regionMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", region: null },
+      { method: "PATCH", url: "/api/places/p-bath", body: { region: null } },
+    ],
+    [
+      "a cover",
+      pictureMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", change: { kind: "cover", url: "https://x/b.jpg" } },
+      { method: "PATCH", url: "/api/places/p-bath", body: { coverImageUrl: "https://x/b.jpg" } },
+    ],
+    [
+      "a hidden picture, the whole list",
+      pictureMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", change: { kind: "hide", url: "https://x/b.jpg", hidden: ["https://x/a.jpg"], cover: null } },
+      { method: "PATCH", url: "/api/places/p-bath", body: { hiddenImageUrls: ["https://x/a.jpg", "https://x/b.jpg"] } },
+    ],
+    [
+      "the cover hidden: the next one becomes the cover",
+      pictureMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", change: { kind: "hide", url: "https://x/b.jpg", hidden: [], cover: "https://x/b.jpg" } },
+      { method: "PATCH", url: "/api/places/p-bath", body: { hiddenImageUrls: ["https://x/b.jpg"], coverImageUrl: null } },
+    ],
+    [
+      "a hidden picture shown again",
+      pictureMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath", change: { kind: "show", url: "https://x/b.jpg", hidden: ["https://x/a.jpg", "https://x/b.jpg"] } },
+      { method: "PATCH", url: "/api/places/p-bath", body: { hiddenImageUrls: ["https://x/a.jpg"] } },
+    ],
+    [
+      "look for pictures again",
+      refreshPicturesMutation,
+      { tripId: "t1", placeId: "p-bath", name: "Bath" },
+      { method: "POST", url: "/api/places/p-bath/images/refresh", body: {} },
     ],
     ["delete", deletePlaceMutation, { tripId: "t1", placeId: "p-bath", name: "Bath" }, { method: "DELETE", url: "/api/places/p-bath", body: undefined }],
     [
@@ -82,12 +133,25 @@ describe("place and comment mutations send what the tools take", () => {
 
 describe("after a change to a place", () => {
   it("the notice offers Undo for exactly that change", async () => {
-    const { sent } = server((req) => (req.url === "/api/trips/t1/undo" ? json(200, { undone: { summary: "Starred Bath" }, itineraries: [] }) : null));
+    const { sent } = server((req) => (req.url === "/api/trips/t1/undo" ? json(200, { undone: { summary: "Gave Bath 2 stars" }, itineraries: [] }) : null));
     const info = vi.spyOn(toast, "info");
-    await run(client, starPlaceMutation, { tripId: "t1", placeId: "p-bath", name: "Bath", starred: true });
-    expect(info).toHaveBeenCalledWith("Starred Bath.", expect.objectContaining({ label: "Undo" }));
+    await run(client, starsMutation, { tripId: "t1", placeId: "p-bath", name: "Bath", stars: 2 });
+    expect(info).toHaveBeenCalledWith("Gave Bath 2 stars.", expect.objectContaining({ label: "Undo" }));
     info.mock.calls[0]![1]!.run();
     await vi.waitFor(() => expect(sent.find((r) => r.url === "/api/trips/t1/undo")?.body).toEqual({ changeId: "c9" }));
+  });
+
+  it("says stars, pictures and regions in plain words; looking for pictures again has nothing to undo", async () => {
+    server();
+    const info = vi.spyOn(toast, "info");
+    await run(client, starsMutation, { tripId: "t1", placeId: "p-bath", name: "Bath", stars: 0 });
+    expect(info).toHaveBeenLastCalledWith("Removed Bath's stars.", expect.objectContaining({ label: "Undo" }));
+    await run(client, pictureMutation, { tripId: "t1", placeId: "p-bath", name: "Bath", change: { kind: "cover", url: "https://x/b.jpg" } });
+    expect(info).toHaveBeenLastCalledWith("New cover picture for Bath.", expect.objectContaining({ label: "Undo" }));
+    await run(client, regionMutation, { tripId: "t1", placeId: "p-bath", name: "Bath", region: "Cotswolds" });
+    expect(info).toHaveBeenLastCalledWith("Bath is now listed under Cotswolds.", expect.objectContaining({ label: "Undo" }));
+    await run(client, refreshPicturesMutation, { tripId: "t1", placeId: "p-bath", name: "Bath" });
+    expect(info).toHaveBeenLastCalledWith("Looking for pictures of Bath again.");
   });
 
   it("refetches the shown Places list and place page, also on someone else's live change", async () => {

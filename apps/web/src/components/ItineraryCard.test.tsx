@@ -117,6 +117,30 @@ describe("the itinerary card on Itineraries", () => {
     expect(chosen.text).not.toContain("Choose this route");
   });
 
+  it("shows up to three of the route's pictures beside the map, and the stops' stars quietly", () => {
+    const pic = (n: number) => ({
+      url: `https://x/l${n}.jpg`,
+      thumbUrl: `https://x/t${n}.jpg`,
+      width: 1280,
+      height: 853,
+      credit: "Ann",
+      license: "CC BY 4.0",
+      sourcePageUrl: `https://x/p${n}`,
+      placeId: `p${n}`,
+      placeName: `Place ${n}`,
+    });
+    const it = itinerary({ images: [pic(1), pic(2), pic(3), pic(4)] });
+    it.stops[1] = { ...it.stops[1]!, stars: 2, starred: true };
+    const { html, text } = render(it);
+    expect(html).toContain('aria-label="Pictures of Slow South"');
+    expect(html.match(/<img /g)).toHaveLength(3);
+    expect(html).toContain('src="https://x/t3.jpg"');
+    expect(html).not.toContain("https://x/t4.jpg");
+    expect(text).toContain("Bath (2 stars: want to)");
+    // None: the map alone, as before.
+    expect(render(itinerary()).html).not.toContain("<img");
+  });
+
   it("labels the menu and the map for screen readers", () => {
     const { html } = render(itinerary());
     expect(html).toContain('aria-label="Actions for Slow South"');

@@ -437,7 +437,7 @@ export const moveStop = (stopId: string, input: { position: number }) =>
 /** remove_stop */
 export const removeStop = (stopId: string) => call<ItineraryMutationResult>("DELETE", `/stops/${seg(stopId)}`);
 
-/** list_places: starred first, then by name, each with where it is used. */
+/** list_places: most stars first, then by name, each with where it is used and its cover picture. */
 export const listPlaces = (tripId: string, signal?: AbortSignal) =>
   call<{ places: PlaceSummary[] }>("GET", `/trips/${seg(tripId)}/places`, { signal }).then((r) => r.places);
 
@@ -448,9 +448,12 @@ export const getPlace = (placeId: string, signal?: AbortSignal) => call<PlaceDet
 export const createPlace = (tripId: string, input: PlaceInput) =>
   call<PlaceMutationResult>("POST", `/trips/${seg(tripId)}/places`, { body: input });
 
-/** update_place: the place's name, coordinates, description or star, in every itinerary that uses it. */
+/** update_place: the place's name, coordinates, description, stars, region or pictures, in every itinerary that uses it. */
 export const updatePlace = (placeId: string, patch: PlacePatch) =>
   call<PlaceMutationResult>("PATCH", `/places/${seg(placeId)}`, { body: patch });
+
+/** refresh_place_images: forgets the place's pictures and looks again; a refresh event follows when they land. */
+export const refreshPlaceImages = (placeId: string) => call<PlaceDetail>("POST", `/places/${seg(placeId)}/images/refresh`);
 
 /** delete_place: only a place no itinerary uses (else conflict). */
 export const deletePlace = (placeId: string) => call<DeletePlaceResult>("DELETE", `/places/${seg(placeId)}`);
