@@ -51,11 +51,12 @@ env; tests for services and API.
 | --- | --- |
 | Trip | id, title, brief (text), startDate? (plain date, UTC midnight), originName?, originLat?, originLon?, transportMode (`car` \| `bicycle`), totalNights?, maxDriveHoursPerLeg?, paceRules (text), interests (JSON string[]), constraints (JSON string[]) |
 | Itinerary | id, tripId, name, theme, chosen, copiedFromId? (plain column, no FK), createdBy (`person` \| `ai`), position |
-| Place | id, tripId, name, lat, lon, description (text), starred, createdAt, updatedAt (decision 48) |
+| Place | id, tripId, name, lat, lon, description (text), stars (0–3), region, country, regionSource (`""` \| `lookup` \| `manual`), coverImageUrl?, hiddenImageUrls (JSON text, string[]), createdAt, updatedAt (decisions 48, 55) |
 | PlaceComment | id, placeId, authorKind (`person` \| `ai`), authorLabel, text, createdAt, updatedAt |
 | Stop | id, itineraryId, placeId (FK, no delete while used), nights (≥ 1), position |
 | Idea | id, placeId, title, note, link?, bookAhead, position |
 | LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt, crossings? (JSON), detail |
+| PlaceImageCache | provider + nameKey + lat + lon rounded to 3 decimals (unique), version, images (JSON, PlaceImage[]; [] = none found), fetchedAt (decision 55) |
 | Change | id, seq (autoincrement), tripId, actorKind, actorLabel, actorUserId? (sign-in mode), action, summary, before (JSON), after (JSON), undoneAt? |
 | User | id, issuer + subject (unique), username (unique), displayName, email?, isAdmin, createdAt, lastSeenAt (decision 51) |
 | TripMember | id, tripId, userId (unique together), role (`owner` \| `member`), createdAt |
@@ -66,7 +67,7 @@ env; tests for services and API.
   itineraries) updates `itineraryId`/`position` on the same row.
 - Coordinates are rounded to 5 decimals on write.
 - A stop is a place with a number of nights at a position: its name,
-  coordinates, description, star, ideas and comments are its place's, shared
+  coordinates, description, stars, region, pictures, ideas and comments are its place's, shared
   by every itinerary that uses the place. A place stays when no itinerary
   uses it any more, and can only be deleted then. The same place may appear
   more than once in one itinerary. See decision 48.
@@ -83,11 +84,18 @@ env; tests for services and API.
 ```ts
 export interface LatLon { lat: number; lon: number }
 export type RouteProfile = "driving" | "cycling";
-export interface Place { name: string; label: string; lat: number; lon: number; country?: string }
+export interface Place {
+  name: string; label: string; lat: number; lon: number;
+  country?: string;      // ISO code, e.g. "GB"
+  region?: string;       // decision 55: e.g. "Wales", "Auvergne-Rhône-Alpes"
+  countryName?: string;  // e.g. "United Kingdom"
+}
 export interface Geocoder {
   readonly id: string;
   /** Best matches first; an empty array when nothing matches. */
   search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
+  /** The town or area at a point, in English; null when there is none (the sea). */
+  reverse(lat: number, lon: number): Promise<Place | null>;
 }
 export interface Crossing {            // a car ferry or car shuttle train (decision 47)
   kind: "ferry" | "train";
@@ -119,6 +127,33 @@ export class GeoUnavailableError extends Error {}
 Providers: `openrouteservice` (routing + geocoding, API key), `osrm` (routing,
 base URL), `nominatim` (geocoding, base URL), `fixture` (recorded answers, for
 tests and CI). Chosen with env; see decision 5.
+
+### Pictures (`packages/core/src/images/types.ts`, decision 55)
+
+```ts
+export interface PlaceImageQuery { name: string; lat: number; lon: number; country?: string }
+export interface PlaceImage {
+  url: string;          // large (about 1280 px wide)
+  thumbUrl: string;     // about 330 px wide
+  width: number; height: number;   // of url
+  title: string;
+  credit: string;       // the author, plain text
+  license: string;      // e.g. "CC BY-SA 4.0"
+  licenseUrl: string | null;
+  sourcePageUrl: string;           // the file page: attribution and the full licence
+}
+export interface PlaceImageProvider {
+  readonly id: string;             // "wikimedia" | "fixture"
+  readonly version: number;        // bump when answers change shape or quality
+  /** Up to 6 photos, best first; [] = none. Throws ImagesUnavailableError on failure. */
+  find(q: PlaceImageQuery): Promise<PlaceImage[]>;
+}
+export class ImagesUnavailableError extends Error {}
+```
+
+Providers: `wikimedia` (Wikipedia and Commons, public API), `fixture`
+(generated data URLs, for tests and CI), `none`. Chosen with
+`IMAGES_PROVIDER`; by default they follow the geocoder.
 
 ### Tool contracts (`packages/core/src/tools/types.ts`)
 
@@ -187,6 +222,7 @@ for a member asking for something only the owner may do.
 | get_place | GET /places/:placeId |
 | update_place | PATCH /places/:placeId |
 | delete_place | DELETE /places/:placeId |
+| refresh_place_images | POST /places/:placeId/images/refresh |
 | add_place_comment | POST /places/:placeId/comments |
 | update_place_comment | PATCH /comments/:commentId |
 | remove_place_comment | DELETE /comments/:commentId |
@@ -205,7 +241,9 @@ for a member asking for something only the owner may do.
 `list_trips` and `get_trip` add `role` (`owner` \| `member`, null in
 single-user mode) and `members: Array<{ userId, username, displayName, role }>`
 (empty in single-user mode). The five sharing tools answer `unavailable` in
-single-user mode.
+single-user mode. Both also add `cover`: up to 4 `PlaceImageRef` (see Places),
+from the chosen itinerary's places in route order, else the places with stars,
+else any.
 
 A stop's place, in `create_itinerary.stops[]`, `add_stop` and `update_stop`,
 is exactly one of `placeId` (a place of the trip), `placeName` (with
@@ -222,11 +260,16 @@ violations. A stop:
 
 ```ts
 { id, itineraryId, placeId, nights, position,
-  placeName, lat, lon, description, starred, commentsCount,   // from its place
+  placeName, lat, lon, description, stars, starred, region, country,
+  commentsCount, image: ImageRef | null, imagesPending,      // from its place
   reason,                                // deprecated: the same text as description
   arrivalDate: string | null, departureDate: string | null,   // with a start date
   ideas: Array<{ id, title, note, link, bookAhead, position }> }  // the place's
 ```
+
+The itinerary adds `images: PlaceImageRef[]`: each place's cover once, in
+route order. A compact itinerary (`list_itineraries`, `get_trip`) adds
+`images`: the first 3 of those.
 
 Mutations of an itinerary answer `{ changeId, itinerary, notices? }`;
 `notices` (sentences) is there only when a place was reused in a way worth
@@ -271,26 +314,45 @@ own validator to the list without touching the existing ones.
 ### Places
 
 ```ts
-// list_places → { places: PlaceSummary[] }, starred first, then by name
+// list_places → { places: PlaceSummary[] }, most stars first, then by name
 interface PlaceSummary {
   id: string; tripId: string; name: string; lat: number; lon: number;
-  description: string; starred: boolean; ideasCount: number; commentsCount: number;
+  description: string;
+  stars: number;          // 0–3: 3 must see, 2 want to, 1 maybe (decision 55)
+  starred: boolean;       // deprecated: stars > 0, for one release
+  region: string; country: string;   // "" when unknown
+  ideasCount: number; commentsCount: number;
   usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
+  image: ImageRef | null; // the cover
+  imagesPending: boolean; // a lookup is to come; an SSE refresh follows
   createdAt: string; updatedAt: string;
 }
+interface ImageRef { url; thumbUrl; width; height; credit; license; sourcePageUrl }
+interface PlaceImageRef extends ImageRef { placeId: string; placeName: string }
 // get_place → PlaceDetail
 interface PlaceDetail extends PlaceSummary {
   ideas: Array<{ id; title; note; link; bookAhead; position }>;
   comments: Array<{ id: string; author: { kind: "person" | "ai"; label: string };
                     text: string; createdAt: string; updatedAt: string }>;   // oldest first
+  images: PlaceImage[];        // shown, the cover first
+  hiddenImages: PlaceImage[];  // hidden by a person
+  coverImageUrl: string | null;
 }
-// get_trip adds: places: Array<{ id; name; starred; usedInCount }>  (itineraries using it)
+// get_trip adds: places: Array<{ id; name; stars; starred; region; usedInCount }>
 // and each compact itinerary stop is { stopId, placeId, placeName, nights }.
 ```
 
 Place, comment and idea mutations answer `{ changeId, place: PlaceDetail }`
 (`add_place_comment` adds `commentId`, `add_idea` `ideaId`); `delete_place`
 answers `{ changeId, tripId, deletedPlaceId }`.
+
+`update_place` takes `name`, `lat` + `lon`, `description`, `stars` (0–3),
+`starred` (deprecated: true gives 1 star when there are none, false removes
+them; `stars` wins), `region` and `country` (text, or null to look them up
+again), `coverImageUrl` (one of the offered pictures, or null) and
+`hiddenImageUrls` (the whole list). `refresh_place_images {placeId}` answers
+the `PlaceDetail` without a changeId: it changes the picture cache, not the
+trip.
 
 ### Change log and undo
 
@@ -322,6 +384,11 @@ Core has an in-process `TripEvents` emitter; the mutation helper emits
 (stage 2) forwards them, and also polls the highest `Change.seq` every two
 seconds so that a writer in another process (the stdio MCP program) is seen
 too.
+
+A second channel, `emitRefresh({ tripId, reason: "place-details" })`, says
+that background data of a trip arrived (a place's region or pictures,
+decision 55). It is not a change: no log row, no undo, no notice. The SSE
+route sends it as `event: refresh`; clients refetch quietly.
 
 ### Flows
 
@@ -1102,3 +1169,127 @@ them as prompts; the in-app chat as starting actions (decision 42).
       feature-request test for its own run, so the other tests see the
       tools they saw before. The real tool names and argument shapes of the
       owner's gateway were not available to check against.
+55. **Places get stars, a region and pictures** (the owner's request).
+    Stars say how much a place is wanted, regions group the places list,
+    and pictures make a place recognisable at a glance. Taken on the
+    owner's behalf where the request left it open:
+    - **Stars:** `Place.starred` becomes `Place.stars`, 0 to 3 (3 must see,
+      2 want to, 1 maybe). The migration makes a starred place 3 (a star
+      meant "favourite") and the rest 0. `update_place {stars}`; for one
+      release it still takes `starred`: true gives 1 star when there are
+      none and keeps the stars otherwise, false removes them; with both,
+      `stars` wins. Every result that had `starred` keeps it as
+      `stars > 0`. `list_places` sorts by stars, then name. Summaries:
+      "Gave Bath 2 stars", "Removed Bath's stars". Change-log snapshots
+      keep format `v: 2`; an old place snapshot with `starred` is read as 3
+      or 0, so changes from before still undo.
+    - **Region and country** (`Place.region`, `Place.country`, "" when
+      unknown) come from the geocoder: Nominatim's address details, where
+      the region is `state` (England, Scotland, Wales, Northern Ireland in
+      the UK; a French région), else province, region or state district
+      (for Belgium the recorded answers give the province, "Antwerp"); openrouteservice's `macroregion`, else `region`; the
+      fixture's recorded values. A new `Geocoder.reverse(lat, lon)` (zoom
+      10, in English) serves places given by coordinates. A failed or empty
+      lookup never fails a mutation; the place stays "" and is retried.
+    - **The rule for typed values:** `Place.regionSource` says where they
+      came from: "" (not looked up yet), `lookup` or `manual`. A person's
+      `update_place {region, country}` makes them `manual`, and a lookup
+      never writes over `manual`. Moving the place (new lat/lon) starts
+      over at "" unless the same call types a region. `null` for either
+      asks for a lookup again. A typed value is plain text up to 80
+      characters, no list of allowed names: "Cotswolds" is a fine group.
+    - **The background fill, an exception to "every mutation goes through
+      the change log".** After the server listens it reads every place
+      once, and after each change the places of that trip, and queues a
+      reverse lookup for each place with `regionSource` "". One queue, one
+      job at a time, Nominatim's 1 request a second (its limiter), never
+      blocking the start. The write only lands when the place is still at
+      the same coordinates and still "" (`fillRegion`), and keeps
+      `updatedAt`. It writes no `Change` row and sends no change event: it
+      is a data fill like a migration, done for nobody; logging it would
+      fill the change list with lines nobody made and give undo steps that
+      would only throw the data away. Clients still learn about it: core
+      emits a separate refresh (`TripEvents.emitRefresh`), the SSE route
+      sends `event: refresh`, and the web app refetches without a notice.
+      A lookup that failed is tried again at the next start. The stdio MCP
+      program does not run the queue; the server fills in what it wrote.
+      Undo puts back a snapshot's region only when it came from a lookup
+      or a person; a snapshot taken before the fill keeps the place's
+      current values while it is at the same spot.
+    - **Pictures** come from a `PlaceImageProvider` (contract above):
+      `wikimedia`, `fixture` (generated SVG data URLs, never the network)
+      or `none`, chosen with `IMAGES_PROVIDER`. Without it the pictures
+      follow the geocoder: Nominatim or openrouteservice → wikimedia, the
+      fixture → fixture, none → none; so tests and CI never go online and
+      no place name goes to a new service unless places are already
+      looked up online. `IMAGES_TIMEOUT_MS` (default 15 s). The start-up
+      log names the provider and its hosts.
+    - **The Wikimedia query:** the MediaWiki Action API (no key), at most
+      three requests per place, 500 ms apart, `maxlag=5`, with the
+      User-Agent `there-and-back/<version> (self-hosted holiday planner;
+      https://github.com/GeertArien/there-and-back)` as Wikimedia's policy
+      asks (no personal details). 1) English Wikipedia full-text search for
+      the name (10 results, with coordinates, disambiguation flag and lead
+      image), keeping articles within 25 km of the place and not
+      disambiguation pages, preferring a title that is the name ("Bath",
+      "Bath, Somerset", "Bath (city)"), else the best ranked; with none,
+      the articles within 10 km of the point whose title is the name.
+      2) The article's images with `imageinfo` (url, size, mime,
+      extmetadata), lead image first, then the largest. 3) Under 6, Commons
+      photos geotagged within 3 km, nearest first. **Kept:** files on
+      Commons only (Wikipedia's local files are mostly non-free), JPEG, PNG
+      or WebP, not marked NonFree, with a licence name, at least 640×400,
+      aspect between 1:2 and 3:1, URLs on `upload.wikimedia.org` and a file
+      page on Commons or Wikipedia, and a file name without words such as
+      map, locator, flag, coat of arms, seal, emblem, logo, icon, symbol,
+      diagram, plan or banner (some photos are lost to this; there are
+      enough others). Stored: the 1280 px and 330 px thumbnails (Wikimedia's
+      standard widths), size, title, author (HTML stripped), licence and
+      its URL, and the file page, which the web app links as the
+      attribution its licences ask for. **Unverified:** Wikimedia could not
+      be reached from where this was built (en.wikipedia.org,
+      commons.wikimedia.org and upload.wikimedia.org were blocked), so the
+      parser is written and tested against answers shaped after the API
+      documentation, not recorded ones. The first real run should be
+      checked; the browser needs `upload.wikimedia.org`.
+    - **The cache** (`PlaceImageCache`) is keyed like the leg cache:
+      provider, place name (lower case) and coordinates rounded to 3
+      decimals, so a place in two trips is looked up once and a rename or
+      move looks again. It is global, not per trip, and holds only what the
+      provider said about a public place name; the access checks of
+      decision 51 still apply to every tool that reads it. Kept 90 days, an
+      empty answer 7 days, and a provider `version` bump makes every entry
+      old. A failure is not cached. Nothing about it is in the change log.
+    - **Reads never wait.** A read shows what the cache has, says
+      `imagesPending: true` for a place with no or old pictures, and queues
+      the lookup on the same background queue as the regions; when it
+      lands, every trip that waited gets a refresh event.
+      `refresh_place_images {placeId}` forgets the cached answer and looks
+      again (a REST POST, so `mutates`, but no change: it changes the
+      cache, not the trip).
+    - **The stored choice** is per place and goes through the change log:
+      `update_place {coverImageUrl, hiddenImageUrls}`. Each URL must be one
+      the cache offered for that place (or one already hidden); a hidden
+      picture cannot be the cover. So the assistant, or a page it read,
+      cannot put an arbitrary URL in front of the people's browser: it can
+      only pick among the provider's answers.
+    - **Where pictures appear** (derived, never stored): `get_place.images`
+      (shown, cover first) and `hiddenImages`; `list_places[].image`; per
+      stop `image` and per itinerary `images` (each place once, route
+      order) in `get_itinerary`; 3 of those in a compact itinerary; and a
+      trip's `cover` in `list_trips` and `get_trip` (up to 4: the chosen
+      itinerary's places, else the places with stars, else any).
+    - **Assistant:** the tool descriptions give the star scale in one line
+      and ask to group places by region (and country when there are
+      several) when listing them; the flows prefer places with the most
+      stars and name the ones with stars that were left out. The in-app
+      assistant reads results without the picture fields (`image`,
+      `images`, `cover`, `hiddenImages`), except from `get_place`,
+      `update_place` and `refresh_place_images`: with real Wikimedia URLs a
+      13-stop `get_itinerary` grew from about 10 000 to 26 000 characters,
+      past the 20 000 the assistant is shown, for nothing the model uses.
+      REST and MCP clients get the whole result.
+    - **Background writes** (the region fill, the picture cache) go through
+      the store's transaction queue like every other write: a write beside
+      an open SQLite transaction can deadlock with it until Prisma's
+      timeout, which the browser tests showed.
