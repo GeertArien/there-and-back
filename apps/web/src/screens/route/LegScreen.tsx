@@ -11,6 +11,7 @@ import { legShape } from "@/lib/route-shape";
 import { itinerariesPath, itineraryPath, legPath } from "@/lib/stop-paths";
 import { legLimit, legParts, travelWord, type LegParts } from "@/lib/travel";
 import type { ItineraryView, TripDetail } from "@/lib/types";
+import { ASIDE_MAP_HEIGHT, SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { BackLink } from "@/screens/stop/BackLink";
 
@@ -82,39 +83,50 @@ function LegDetail({ tripId, trip, itinerary, index }: { tripId: string; trip: T
         </h2>
       </header>
 
-      <section aria-label="What the leg consists of" className="flex flex-col gap-3">
-        <Breakdown parts={parts} word={travelWord(trip.transportMode)} />
-        {limit ? <p className={cn("text-[15px] leading-snug", limit.over ? "text-attention" : "text-muted-foreground")}>{limit.text}</p> : null}
-        <Sentences violations={violations} context={{ legs, mode: trip.transportMode }} />
-      </section>
+      {/* Wide: the breakdown and the other legs on the left, the map beside them. */}
+      <div className={SPLIT}>
+        <section aria-label="What the leg consists of" className={cn(SPLIT_MAIN, "flex flex-col gap-3")}>
+          <Breakdown parts={parts} word={travelWord(trip.transportMode)} />
+          {limit ? <p className={cn("text-[15px] leading-snug", limit.over ? "text-attention" : "text-muted-foreground")}>{limit.text}</p> : null}
+          <Sentences violations={violations} context={{ legs, mode: trip.transportMode }} />
+        </section>
 
-      {shape ? (
-        <LazyRouteMap shape={shape} label={`Map of the leg from ${leg.fromName} to ${leg.toName}.`} className="h-64 w-full" />
-      ) : null}
-
-      <nav aria-label="Other legs" className="grid grid-cols-2 gap-4 border-t pt-2">
-        {prev ? (
-          <Link {...step(index - 1)} className={cn(TEXT_LINK, "flex min-h-11 flex-col justify-center py-1 font-normal no-underline")}>
-            <span className="underline decoration-border underline-offset-4">Previous leg</span>
-            <span className="text-sm text-muted-foreground">
-              {prev.fromName} to {prev.toName}
-            </span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next ? (
-          <Link
-            {...step(index + 1)}
-            className={cn(TEXT_LINK, "flex min-h-11 flex-col items-end justify-center py-1 text-right font-normal no-underline")}
-          >
-            <span className="underline decoration-border underline-offset-4">Next leg</span>
-            <span className="text-sm text-muted-foreground">
-              {next.fromName} to {next.toName}
-            </span>
-          </Link>
+        {shape ? (
+          <div className={SPLIT_ASIDE}>
+            <LazyRouteMap
+              shape={shape}
+              label={`Map of the leg from ${leg.fromName} to ${leg.toName}.`}
+              className={cn("h-64 w-full", ASIDE_MAP_HEIGHT)}
+              interactive
+              labels
+            />
+          </div>
         ) : null}
-      </nav>
+
+        <nav aria-label="Other legs" className={cn(SPLIT_REST, "grid grid-cols-2 gap-4 border-t pt-2")}>
+          {prev ? (
+            <Link {...step(index - 1)} className={cn(TEXT_LINK, "flex min-h-11 flex-col justify-center py-1 font-normal no-underline")}>
+              <span className="underline decoration-border underline-offset-4">Previous leg</span>
+              <span className="text-sm text-muted-foreground">
+                {prev.fromName} to {prev.toName}
+              </span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          {next ? (
+            <Link
+              {...step(index + 1)}
+              className={cn(TEXT_LINK, "flex min-h-11 flex-col items-end justify-center py-1 text-right font-normal no-underline")}
+            >
+              <span className="underline decoration-border underline-offset-4">Next leg</span>
+              <span className="text-sm text-muted-foreground">
+                {next.fromName} to {next.toName}
+              </span>
+            </Link>
+          ) : null}
+        </nav>
+      </div>
     </article>
   );
 }

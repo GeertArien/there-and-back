@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LoadState } from "@/components/LoadState";
 import { useStore } from "@/lib/stores/store";
+import { useMediaQuery, WIDE_QUERY } from "@/lib/use-media";
 import { chatSession } from "./chat-session";
 import { assistantStatusQuery } from "./queries";
 import { useVisualViewport, isTouchFirst } from "./use-viewport";
@@ -18,9 +19,10 @@ const ChatThread = lazy(() => import("./ChatThread").then((m) => ({ default: m.C
 
 /**
  * The assistant's chat over the trip: a full-height page on a phone, a
- * panel on the right from `sm` up. A Radix dialog, so focus stays inside
- * while it is open, Escape closes it, and focus goes back to the header
- * button. Closing it keeps the conversation (it lives in the trip's
+ * panel over the page on the right from `sm` up, and from `lg` up a panel
+ * docked beside the page. A Radix dialog: over the page it keeps focus
+ * inside while open; docked it does not, so the page next to it stays
+ * usable. Escape closes it and focus goes back to the header button. Closing it keeps the conversation (it lives in the trip's
  * ChatSession), and a run goes on while it is closed.
  */
 export function AssistantPanel({
@@ -39,17 +41,34 @@ export function AssistantPanel({
   const session = chatSession(tripId);
   const hasThread = useStore(session, (s) => s.items.length > 0 || s.running);
   const available = status.data?.available === true;
+  // From lg up the panel sits beside the page (which makes room, TripShell)
+  // instead of over it, so the itinerary stays in view and in reach while
+  // talking about it: not modal, and a click on the page does not close it.
+  const docked = useMediaQuery(WIDE_QUERY);
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={!docked}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 max-sm:hidden" />
+        {docked ? null : (
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 max-sm:hidden" />
+        )}
         <DialogPrimitive.Content
           ref={content}
           aria-describedby={undefined}
           // The visible viewport, so the on-screen keyboard never covers the input.
           style={viewport ? { height: viewport.height, top: viewport.top } : undefined}
-          className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-background outline-none duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 max-sm:data-[state=open]:slide-in-from-bottom-4 sm:left-auto sm:w-[28rem] sm:border-l sm:shadow-xl sm:data-[state=open]:slide-in-from-right-8"
+          className={cn(
+            "fixed inset-x-0 top-0 flex h-dvh flex-col bg-background outline-none duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 max-sm:data-[state=open]:slide-in-from-bottom-4 sm:left-auto sm:w-[28rem] sm:border-l sm:data-[state=open]:slide-in-from-right-8",
+            // Docked: under dialogs and menus the page opens (z-50), with the width the page leaves for it.
+            docked ? "z-40 lg:w-[26rem]" : "z-50 sm:shadow-xl",
+          )}
+          onInteractOutside={(e) => {
+            if (docked) e.preventDefault();
+          }}
+          onEscapeKeyDown={(e) => {
+            // Docked, Escape on the page belongs to the page; it closes the panel only from inside it.
+            if (docked && !content.current?.contains(document.activeElement)) e.preventDefault();
+          }}
           onOpenAutoFocus={(e) => {
             // On a phone, focusing the message box would raise the keyboard
             // over the starting actions; the panel itself takes focus instead.

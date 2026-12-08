@@ -60,9 +60,10 @@ describe("an itinerary's page, read", () => {
     expect(text()).toContain("Cathedral towns and hot springs.");
     expect(rows()).toEqual(["Canterbury", "Bath"]);
     const [jul3, jul5, jul8] = ["2027-07-03", "2027-07-05", "2027-07-08"].map((d) => shortDate(d));
+    // Each stop with its number on the map before its name.
     expect(text()).toContain(
-      `From Antwerp ${jul3} → Drive from Antwerp to Canterbury: 3 h 20 driving · 250 km Canterbury ${jul3} to ${jul5} 2 nights ` +
-        `→ Drive from Canterbury to Bath: 4 h 10 driving · 300 km Bath ${jul5} to ${jul8} 3 nights ` +
+      `From Antwerp ${jul3} → Drive from Antwerp to Canterbury: 3 h 20 driving · 250 km 1 Canterbury ${jul3} to ${jul5} 2 nights ` +
+        `→ Drive from Canterbury to Bath: 4 h 10 driving · 300 km 2 Bath ${jul5} to ${jul8} 3 nights ` +
         `→ Drive from Bath to Antwerp: 7 h driving · 540 km Back to Antwerp ${jul8}`,
     );
     expect(container.querySelector('a[href="/trips/t1/route/stops/s2"]')!.textContent).toBe("Bath");

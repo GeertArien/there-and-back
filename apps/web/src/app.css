@@ -137,3 +137,159 @@
     filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.85) saturate(0.4);
   }
 }
+
+/* The interactive maps' markers (RouteMap): a numbered pin per stop in the
+   accent colour, a hollow ring for the origin, a small dot for a place. The
+   inner span is what grows when highlighted: Leaflet positions the outer
+   element with a transform of its own. */
+:root .leaflet-container .map-marker {
+  background: none;
+  border: 0;
+  border-radius: 9999px;
+  outline: none;
+}
+.map-pin {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.map-pin-stop {
+  background: var(--tint);
+  color: var(--card);
+  border: 2px solid var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.map-pin-origin {
+  background: var(--card);
+  border: 3px solid var(--map-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.map-pin-place {
+  background: var(--tint);
+  border: 2px solid var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.map-marker[role="button"] {
+  cursor: pointer;
+}
+.map-marker.is-hot .map-pin,
+.map-marker[role="button"]:hover .map-pin {
+  transform: scale(1.2);
+}
+.map-marker.is-hot .map-pin {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 30%, transparent);
+}
+.map-marker:focus-visible .map-pin {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--ring);
+}
+
+/* Popups and labels in the app's type and colours. */
+:root .leaflet-container .leaflet-popup-content-wrapper,
+:root .leaflet-container .leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+:root .leaflet-container .leaflet-popup-content-wrapper {
+  border-radius: 10px;
+}
+:root .leaflet-container .leaflet-popup-content {
+  margin: 12px 34px 12px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+:root .leaflet-container a.leaflet-popup-close-button {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--muted-foreground);
+}
+:root .leaflet-container .map-popup-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+:root .leaflet-container .map-popup-detail {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+}
+:root .leaflet-container a.map-popup-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  margin-top: 2px;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 4px;
+}
+:root .leaflet-container a.map-popup-link:hover {
+  text-decoration-color: var(--foreground);
+}
+:root .leaflet-container .map-label {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  font-size: 13px;
+  padding: 2px 8px;
+}
+:root .leaflet-container .map-label::before {
+  display: none;
+}
+
+/* Zoom and "Fit the route": Leaflet's bar, in the theme, at a size a finger can hit. */
+:root .leaflet-container .leaflet-bar {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+}
+:root .leaflet-container .leaflet-bar a,
+:root .leaflet-container .leaflet-bar button {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--card);
+  color: var(--foreground);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  font: 600 18px/1 var(--font-sans);
+  cursor: pointer;
+}
+:root .leaflet-container .leaflet-bar a:last-child,
+:root .leaflet-container .leaflet-bar button:last-child {
+  border-bottom: 0;
+}
+:root .leaflet-container .leaflet-bar a:hover,
+:root .leaflet-container .leaflet-bar button:hover {
+  background: var(--accent);
+}
+:root .leaflet-container .leaflet-bar a:focus-visible,
+:root .leaflet-container .leaflet-bar button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+:root .leaflet-container .leaflet-bar a.leaflet-disabled {
+  color: var(--muted-foreground);
+  opacity: 0.5;
+}

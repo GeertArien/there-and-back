@@ -43,6 +43,11 @@ export interface StopListProps {
   /** The page of the leg between two points (null = the origin); undefined where the server has no such leg (yet). */
   legHref?: (fromStopId: string | null, toStopId: string | null) => string | undefined;
   linkState: unknown;
+  /** The stop highlighted here and on the map next to the list (the pointer or focus is on it in one of them). */
+  hotStopId?: string | null;
+  onHotStop?: (stopId: string | null) => void;
+  /** "Show on map" for a stop, where the map is not beside the list (a phone). */
+  onShowOnMap?: (stopId: string) => void;
   onStep: (stop: StopView, delta: 1 | -1) => void;
   /** A move to show at once (the order after it) and send. */
   onMove: (move: StopMove, order: string[]) => void;
@@ -171,6 +176,11 @@ export function StopList(props: StopListProps) {
                   nightsPending={n.pending}
                   href={props.stopHref(stop.id)}
                   linkState={props.linkState}
+                  // The map's numbers are the server's order; while a stop is held or a move is on its way they would not match.
+                  number={drag === null && props.violations !== null ? index + 1 : null}
+                  hot={!editing && props.hotStopId === stop.id}
+                  onHot={props.onHotStop ? (on) => props.onHotStop?.(on ? stop.id : null) : undefined}
+                  onShowOnMap={props.onShowOnMap && !editing ? () => props.onShowOnMap?.(stop.id) : undefined}
                   actions={{
                     onStep: (delta) => props.onStep(stop, delta),
                     onMoveUp: () => step(stop.id, -1),

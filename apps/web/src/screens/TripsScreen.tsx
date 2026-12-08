@@ -39,7 +39,7 @@ export function TripsScreen({ redirectSingle = false }: { redirectSingle?: boole
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-5 pt-10 pb-24">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-5 pt-10 pb-24 md:max-w-2xl md:px-8 md:pt-14">
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="font-display text-3xl">There &amp; Back</h1>

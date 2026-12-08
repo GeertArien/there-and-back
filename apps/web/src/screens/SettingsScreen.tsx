@@ -79,14 +79,14 @@ export function SettingsScreen({ section }: { section?: "ai" | "tools" }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2 md:max-w-2xl md:px-5">
           <a href={backTo} onClick={back} aria-label="Back" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "text-muted-foreground")}>
             <ChevronLeft className="size-5" />
           </a>
           <h1 className="min-w-0 flex-1 truncate font-display text-xl">Settings</h1>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-5 pt-8 pb-24">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-5 pt-8 pb-24 md:max-w-2xl md:px-8">
         {signedIn ? (
           <>
             <SignedInSection />
