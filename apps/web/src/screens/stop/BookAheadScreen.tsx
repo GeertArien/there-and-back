@@ -22,7 +22,7 @@ export function BookAheadScreen() {
   const linkState: FromState = { from: location.pathname };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full max-w-2xl flex-col gap-4">
       <BackLink tripId={tripId} />
       {itinerary ? (
         <section aria-labelledby="book-ahead-heading" className="flex flex-col gap-4">
