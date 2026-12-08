@@ -267,6 +267,9 @@ test("a personal access token made in Settings works against the API until it is
   await expect(row).toContainText("last used");
   await row.getByRole("button", { name: "Revoke e2e script" }).click();
   await ann.page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
+  // Wait for the server's answer, not for the row: while the confirm dialog is
+  // open the list behind it is hidden from roles, so the row "is gone" at once.
+  await expect(ann.page.getByText('"e2e script" is revoked')).toBeVisible();
   await expect(row).toHaveCount(0);
   expect((await script.get("/api/trips", { headers: asAnn })).status()).toBe(401);
 
