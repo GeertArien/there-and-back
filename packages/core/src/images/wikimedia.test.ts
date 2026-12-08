@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fakeClock, fakeFetch } from "../geo/test-helpers.js";
+import { fakeClock, fakeFetch, type FakeAnswer } from "../geo/test-helpers.js";
 import { ImagesUnavailableError } from "./types.js";
 import {
   WikimediaImages,
+  articleFiles,
   articleImages,
+  candidateFiles,
+  cleanUploadUrl,
   commonsImages,
   parseQueryPages,
   pickArticle,
@@ -11,94 +15,45 @@ import {
   thumbnailUrl,
   titleMatches,
   toImage,
+  type FilePage,
 } from "./wikimedia.js";
 
-// Wikimedia could not be reached from where this was written, so these
-// answers are built from the MediaWiki API documentation (formatversion=2),
-// not recorded. The provider is marked unverified in decision 56 until it
-// has been run against the live service.
+// The answers are real: recorded from the live API by
+// scripts/record-image-fixtures.ts (Commons' nearby photos cut to eight).
+// The two "not now" answers that cannot be asked for (HTTP 429 from the
+// edge, "search is too busy") were saved from live answers by hand.
 
-const BATH = { name: "Bath", lat: 51.38139, lon: -2.3597 };
-const UPLOAD = "https://upload.wikimedia.org/wikipedia/commons";
+function sample(name: string): string {
+  return readFileSync(new URL(`./fixtures/samples/${name}`, import.meta.url), "utf8");
+}
+const ok = (name: string): FakeAnswer => ({ status: 200, text: sample(name) });
+const pagesOf = (name: string) => parseQueryPages(sample(name));
+const filesOf = (name: string) => pagesOf(name) as FilePage[];
 
-/** One file page as generator=images / generator=geosearch with prop=imageinfo answers it. */
-function file(name: string, extra: { width?: number; height?: number; mime?: string; repo?: string; index?: number; meta?: Record<string, unknown> } = {}) {
-  const width = extra.width ?? 4000;
-  const height = extra.height ?? 3000;
-  const enc = name.replace(/ /g, "_");
+/** A saved "not now" answer, as the fake fetch replays it. */
+function busy(name: string): FakeAnswer {
+  const s = JSON.parse(sample(name)) as { status: number; retryAfter: string | null; body?: unknown; text?: string; contentType?: string };
   return {
-    ns: 6,
-    title: `File:${name}`,
-    ...(extra.index !== undefined ? { index: extra.index } : {}),
-    imagerepository: extra.repo ?? "shared",
-    imageinfo: [
-      {
-        url: `${UPLOAD}/a/ab/${enc}`,
-        descriptionurl: `https://commons.wikimedia.org/wiki/File:${enc}`,
-        descriptionshorturl: "https://commons.wikimedia.org/w/index.php?curid=1",
-        width,
-        height,
-        size: 1_000_000,
-        mime: extra.mime ?? "image/jpeg",
-        ...(width > 1280
-          ? { thumburl: `${UPLOAD}/thumb/a/ab/${enc}/1280px-${enc}`, thumbwidth: 1280, thumbheight: Math.round((1280 * height) / width) }
-          : {}),
-        extmetadata: {
-          Artist: { value: '<a href="//commons.wikimedia.org/wiki/User:Someone" title="User:Someone">Some&#32;One</a>', source: "commons-desc-page" },
-          LicenseShortName: { value: "CC BY-SA 4.0", source: "commons-desc-page", hidden: "" },
-          LicenseUrl: { value: "https://creativecommons.org/licenses/by-sa/4.0", source: "commons-desc-page", hidden: "" },
-          ObjectName: { value: name.replace(/\.\w+$/, ""), source: "description" },
-          ...extra.meta,
-        },
-      },
-    ],
+    status: s.status,
+    ...(s.body !== undefined ? { body: s.body } : { text: s.text ?? "" }),
+    headers: {
+      "content-type": s.contentType ?? "application/json; charset=utf-8",
+      ...(s.retryAfter ? { "retry-after": s.retryAfter } : {}),
+    },
   };
 }
 
-const searchAnswer = {
-  batchcomplete: true,
-  query: {
-    pages: [
-      // Bath, Maine is ranked first here on purpose: it is too far away.
-      { pageid: 1, ns: 0, title: "Bath, Maine", index: 1, coordinates: [{ lat: 43.91, lon: -69.82, primary: true, globe: "earth" }], pageimage: "Bath_Maine.jpg" },
-      { pageid: 2, ns: 0, title: "Bath", index: 2, pageprops: { disambiguation: "" } },
-      { pageid: 3, ns: 0, title: "Bath Abbey", index: 3, coordinates: [{ lat: 51.3815, lon: -2.3587, primary: true, globe: "earth" }], pageimage: "Bath_Abbey.jpg" },
-      { pageid: 4, ns: 0, title: "Bath, Somerset", index: 4, coordinates: [{ lat: 51.38, lon: -2.36, primary: true, globe: "earth" }], pageimage: "Royal_Crescent_Bath.jpg" },
-    ],
-  },
-};
+const BATH = { name: "Bath", lat: 51.38139, lon: -2.3597 };
+const EDINBURGH = { name: "Edinburgh", lat: 55.95335, lon: -3.18837 };
+const ST_IVES_CORNWALL = { name: "St Ives", lat: 50.21491, lon: -5.47951 };
+const ST_IVES_CAMBS = { name: "St Ives", lat: 52.3337, lon: -0.0753 };
+const KYOTO = { name: "Kyoto", lat: 35.0116, lon: 135.7681 };
+const COTTAGE = { name: "Holiday cottage", lat: 51.3787, lon: -2.3456 };
+const UPLOAD = "https://upload.wikimedia.org/wikipedia/commons";
 
-const articleImagesAnswer = {
-  batchcomplete: true,
-  query: {
-    pages: [
-      file("Roman Baths in Bath Spa, England - July 2006.jpg", { width: 3000, height: 2000 }),
-      file("Royal Crescent Bath.jpg", { width: 5000, height: 2500 }),
-      file("Bath UK locator map.svg", { mime: "image/svg+xml" }),
-      file("Flag of England.png", { mime: "image/png" }),
-      file("Coat of arms of Bath.jpg"),
-      file("Bath Abbey tiny.jpg", { width: 300, height: 200 }),
-      file("Bath panorama.jpg", { width: 9000, height: 1500 }),
-      file("Some local fair use.jpg", { repo: "local" }),
-      file("Non free poster.jpg", { meta: { NonFree: { value: "true" } } }),
-      file("No licence.jpg", { meta: { LicenseShortName: { value: "" } } }),
-    ],
-  },
-};
+const BATH_ANSWERS = [ok("bath-search.json"), ok("bath-files.json"), ok("bath-file-info.json")];
 
-const commonsAnswer = {
-  batchcomplete: true,
-  query: {
-    pages: [
-      file("Pulteney Bridge at dusk.jpg", { index: 2, width: 1024, height: 768 }),
-      file("Bath Abbey west front.jpg", { index: 1 }),
-      // Already in the article's pictures: not twice.
-      file("Royal Crescent Bath.jpg", { index: 3, width: 5000, height: 2500 }),
-    ],
-  },
-};
-
-function provider(answers: Parameters<typeof fakeFetch>[0]) {
+function provider(answers: FakeAnswer[], options: { busyRetries?: number } = {}) {
   const fetch = fakeFetch(answers);
   const clock = fakeClock();
   const images = new WikimediaImages({
@@ -107,120 +62,181 @@ function provider(answers: Parameters<typeof fakeFetch>[0]) {
     commonsApi: "https://commons.example.test/w/api.php",
     fetch,
     ...clock,
+    ...options,
   });
   return { images, fetch, clock };
 }
 
-describe("WikimediaImages.find", () => {
-  it("searches the article, takes its photos (lead image first), then fills up from Commons nearby", async () => {
-    const { images, fetch, clock } = provider([
-      { status: 200, body: searchAnswer },
-      { status: 200, body: articleImagesAnswer },
-      { status: 200, body: commonsAnswer },
-    ]);
-    const found = await images.find({ ...BATH, country: "United Kingdom" });
+describe("WikimediaImages.find, on recorded answers", () => {
+  it("Bath: the Somerset article, its lead image first, five more of its photos", async () => {
+    const { images, fetch, clock } = provider(BATH_ANSWERS);
+    const found = await images.find(BATH);
     expect(found.map((i) => i.title)).toEqual([
-      "Royal Crescent Bath", // the lead image
-      "Roman Baths in Bath Spa, England - July 2006",
-      "Bath Abbey west front", // Commons, nearest first
-      "Pulteney Bridge at dusk",
+      "Roman Baths in Bath Spa, England - July 2006", // the lead image
+      "Bath Abbey Nave Fan Vaulting, Somerset, UK - Diliff",
+      "Bath Abbey Exterior, Somerset, UK - Diliff",
+      "Bath Abbey 2024 01",
+      "Galería de Arte Victoria, Bath, Inglaterra, 2014-08-12, DD 54",
+      "Bathwick Hill, Bath, Somerset, UK - Diliff",
     ]);
+    // The original is 2638 × 2296: stored as Wikimedia's standard 1280 and 330 px thumbnails,
+    // on upload.wikimedia.org, without the tracking query the API adds to the original's URL.
     expect(found[0]).toEqual({
-      url: `${UPLOAD}/thumb/a/ab/Royal_Crescent_Bath.jpg/1280px-Royal_Crescent_Bath.jpg`,
-      thumbUrl: `${UPLOAD}/thumb/a/ab/Royal_Crescent_Bath.jpg/330px-Royal_Crescent_Bath.jpg`,
+      url: `${UPLOAD}/thumb/0/08/Roman_Baths_in_Bath_Spa%2C_England_-_July_2006.jpg/1280px-Roman_Baths_in_Bath_Spa%2C_England_-_July_2006.jpg`,
+      thumbUrl: `${UPLOAD}/thumb/0/08/Roman_Baths_in_Bath_Spa%2C_England_-_July_2006.jpg/330px-Roman_Baths_in_Bath_Spa%2C_England_-_July_2006.jpg`,
       width: 1280,
-      height: 640,
-      title: "Royal Crescent Bath",
-      credit: "Some One",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Royal_Crescent_Bath.jpg",
+      height: 1114,
+      title: "Roman Baths in Bath Spa, England - July 2006",
+      credit: "Diliff",
+      license: "CC BY 2.5",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.5",
+      sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Roman_Baths_in_Bath_Spa,_England_-_July_2006.jpg",
     });
-    // A picture smaller than the large width keeps its original.
-    expect(found[3]).toMatchObject({ url: `${UPLOAD}/a/ab/Pulteney_Bridge_at_dusk.jpg`, width: 1024, height: 768 });
 
+    // Three requests: the search, the article's files, the details of the likeliest.
     expect(fetch.calls).toHaveLength(3);
-    const [search, imgs, commons] = fetch.calls.map((c) => new URL(c.url));
-    for (const u of [search!, imgs!, commons!]) {
+    const [search, files, info] = fetch.calls.map((c) => new URL(c.url));
+    for (const u of [search!, files!, info!]) {
+      expect(u.host).toBe("wiki.example.test");
       expect(u.searchParams.get("action")).toBe("query");
-      expect(u.searchParams.get("format")).toBe("json");
       expect(u.searchParams.get("formatversion")).toBe("2");
       expect(u.searchParams.get("maxlag")).toBe("5");
     }
-    expect(search!.host).toBe("wiki.example.test");
     expect(search!.searchParams.get("generator")).toBe("search");
     expect(search!.searchParams.get("gsrsearch")).toBe("Bath");
-    expect(imgs!.searchParams.get("generator")).toBe("images");
-    expect(imgs!.searchParams.get("titles")).toBe("Bath, Somerset");
-    expect(imgs!.searchParams.get("iiurlwidth")).toBe("1280");
-    expect(commons!.host).toBe("commons.example.test");
-    expect(commons!.searchParams.get("generator")).toBe("geosearch");
-    expect(commons!.searchParams.get("ggsnamespace")).toBe("6");
-    expect(commons!.searchParams.get("ggscoord")).toBe("51.38139|-2.3597");
+    expect(files!.searchParams.get("titles")).toBe("Bath, Somerset");
+    expect(files!.searchParams.get("prop")).toBe("images");
+    expect(files!.searchParams.get("imlimit")).toBe("max");
+    const asked = info!.searchParams.get("titles")!.split("|");
+    expect(asked[0]).toBe("File:Roman Baths in Bath Spa, England - July 2006.jpg");
+    expect(asked.length).toBeLessThanOrEqual(20);
+    expect(info!.searchParams.get("prop")).toBe("imageinfo");
     // The User-Agent names the app, as Wikimedia asks; requests are spaced.
-    const headers = new Headers(fetch.calls[0]!.init?.headers);
-    expect(headers.get("user-agent")).toBe("there-and-back/test (self-hosted holiday planner; https://example.test)");
+    expect(new Headers(fetch.calls[0]!.init?.headers).get("user-agent")).toBe(
+      "there-and-back/test (self-hosted holiday planner; https://example.test)",
+    );
     expect(clock.sleeps.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("falls back to the articles around the coordinates whose title is the name", async () => {
-    const { images, fetch } = provider([
-      { status: 200, body: { batchcomplete: true } }, // the search found nothing
-      {
-        status: 200,
-        body: {
-          query: {
-            pages: [
-              { title: "The Crown, Bath", index: 1, coordinates: [{ lat: 51.38, lon: -2.36 }] },
-              { title: "Bath (city)", index: 2, coordinates: [{ lat: 51.38, lon: -2.36 }], pageimage: "Royal_Crescent_Bath.jpg" },
-            ],
-          },
-        },
-      },
-      { status: 200, body: articleImagesAnswer },
-      { status: 200, body: { batchcomplete: true } },
-    ]);
-    const found = await images.find(BATH);
+  it("Edinburgh: the lead image is found although the article lists 92 files and it comes 76th", async () => {
+    const files = articleFiles(pagesOf("edinburgh-files.json"));
+    expect(files).toHaveLength(92);
+    expect(files.indexOf("File:Skyline of Edinburgh.jpg")).toBeGreaterThan(50);
+    const { images } = provider([ok("edinburgh-search.json"), ok("edinburgh-files.json"), ok("edinburgh-file-info.json")]);
+    const found = await images.find(EDINBURGH);
+    expect(found).toHaveLength(6);
+    expect(found[0]).toMatchObject({ title: "Skyline of Edinburgh", license: "CC BY 2.0" });
+  });
+
+  it("St Ives: the coordinates choose Cornwall's although the search ranks Cambridgeshire's higher", async () => {
+    const pages = pagesOf("st-ives-search.json");
+    expect(pickArticle(pages, ST_IVES_CORNWALL)).toEqual({ title: "St Ives, Cornwall", pageimage: "Stives1.jpg" });
+    expect(pickArticle(pages, ST_IVES_CAMBS)?.title).toBe("St Ives, Cambridgeshire");
+    const { images, fetch } = provider([ok("st-ives-search.json"), ok("st-ives-files.json"), ok("st-ives-file-info.json")]);
+    const found = await images.find(ST_IVES_CORNWALL);
+    expect(new URL(fetch.calls[1]!.url).searchParams.get("titles")).toBe("St Ives, Cornwall");
+    expect(found[0]).toMatchObject({ title: "Stives1", license: "Public domain" });
+    expect(found).toHaveLength(6);
+  });
+
+  it("Kyoto: an English article for a place with a Japanese name", async () => {
+    const { images } = provider([ok("kyoto-search.json"), ok("kyoto-files.json"), ok("kyoto-file-info.json")]);
+    const found = await images.find(KYOTO);
+    expect(found).toHaveLength(6);
+    expect(found[0]!.title).toBe("Kiyomizu-dera, Kyoto, November 2016 -02");
+  });
+
+  it("no article near the place: Commons photos around it, nearest first", async () => {
+    const { images, fetch } = provider([ok("cottage-search.json"), ok("cottage-articles-nearby.json"), ok("cottage-commons-nearby.json")]);
+    const found = await images.find(COTTAGE);
+    // The search finds an article called "Holiday cottage", but it is not about a place there.
+    expect(pickArticle(pagesOf("cottage-search.json"), COTTAGE)).toBeNull();
     expect(new URL(fetch.calls[1]!.url).searchParams.get("generator")).toBe("geosearch");
-    expect(new URL(fetch.calls[2]!.url).searchParams.get("titles")).toBe("Bath (city)");
-    expect(found.map((i) => i.title)).toEqual(["Royal Crescent Bath", "Roman Baths in Bath Spa, England - July 2006"]);
-  });
-
-  it("with no article, only Commons; with nothing at all, []", async () => {
-    const { images } = provider([{ status: 200, body: { batchcomplete: true } }]);
-    expect(await images.find({ name: "Nowhere", lat: 0, lon: 0 })).toEqual([]);
-  });
-
-  it("maxlag, other API errors and HTTP errors are 'unavailable' (not 'no pictures')", async () => {
-    const maxlag = { error: { code: "maxlag", info: "Waiting for a database server: 7 seconds lagged." } };
-    await expect(provider([{ status: 200, body: maxlag }]).images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
-    await expect(provider([{ status: 403, text: "forbidden" }]).images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
-    await expect(provider([{ throws: new TypeError("fetch failed") }]).images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
-    await expect(provider([{ status: 200, text: "<html>" }]).images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
+    const commons = new URL(fetch.calls[2]!.url);
+    expect(commons.host).toBe("commons.example.test");
+    expect(commons.searchParams.get("ggsnamespace")).toBe("6");
+    expect(commons.searchParams.get("ggscoord")).toBe("51.3787|-2.3456");
+    expect(found.map((i) => i.title)).toEqual([
+      "Bath Spa railway station from above - geograph.org.uk - 962024",
+      "Footpath Bathwick Hill - panoramio",
+      "Bath Skyline Walk (16652630674)",
+      "Bath, UK - panoramio (11)",
+      "Bath, UK - panoramio (31)",
+      "Bath, UK - panoramio (33)",
+    ]);
   });
 
   it("an empty name asks nothing", async () => {
-    const { images, fetch } = provider([{ status: 200, body: searchAnswer }]);
+    const { images, fetch } = provider(BATH_ANSWERS);
     expect(await images.find({ name: "  ", lat: 1, lon: 1 })).toEqual([]);
     expect(fetch.calls).toHaveLength(0);
   });
 });
 
+describe("'not now' answers", () => {
+  it("search too busy: waits and asks again (5 s, then 10 s)", async () => {
+    const { images, fetch, clock } = provider([busy("busy-search.json"), busy("busy-search.json"), ...BATH_ANSWERS]);
+    expect(await images.find(BATH)).toHaveLength(6);
+    expect(fetch.calls).toHaveLength(5);
+    expect(clock.sleeps).toEqual(expect.arrayContaining([5_000, 10_000]));
+  });
+
+  it("maxlag: waits the Retry-After the API sends", async () => {
+    const { images, clock } = provider([busy("busy-maxlag.json"), ...BATH_ANSWERS]);
+    expect(await images.find(BATH)).toHaveLength(6);
+    expect(clock.sleeps).toContain(5_000);
+  });
+
+  it("HTTP 429 from the edge: waits its Retry-After (23 s) and asks again", async () => {
+    const { images, clock } = provider([busy("busy-429.json"), ...BATH_ANSWERS]);
+    expect(await images.find(BATH)).toHaveLength(6);
+    expect(clock.sleeps).toContain(23_000);
+  });
+
+  it("still busy after the retries: unavailable (never 'no pictures')", async () => {
+    const { images, fetch, clock } = provider([busy("busy-search.json")], { busyRetries: 3 });
+    await expect(images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
+    expect(fetch.calls).toHaveLength(4);
+    expect(clock.sleeps).toEqual(expect.arrayContaining([5_000, 10_000, 20_000]));
+  });
+
+  it("a Retry-After over a minute is not waited for", async () => {
+    const answer = { status: 200, body: JSON.parse(sample("busy-maxlag.json")).body, headers: { "retry-after": "120" } };
+    const { images, fetch } = provider([answer]);
+    await expect(images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
+    expect(fetch.calls).toHaveLength(1);
+  });
+
+  it("other errors are unavailable at once", async () => {
+    const badValue = { error: { code: "badvalue", info: "Unrecognized value." } };
+    for (const answer of [
+      { status: 200, body: badValue },
+      { status: 403, text: "forbidden" },
+      { throws: new TypeError("fetch failed") },
+      { status: 200, text: "<html>" },
+    ] as FakeAnswer[]) {
+      const { images, fetch } = provider([answer]);
+      await expect(images.find(BATH)).rejects.toBeInstanceOf(ImagesUnavailableError);
+      if (!("throws" in answer)) expect(fetch.calls).toHaveLength(1);
+    }
+  });
+});
+
 describe("the parts", () => {
   it("parseQueryPages: pages, [] without query, errors throw", () => {
-    expect(parseQueryPages(JSON.stringify(searchAnswer))).toHaveLength(4);
+    expect(pagesOf("bath-search.json").length).toBeGreaterThan(5);
     expect(parseQueryPages('{"batchcomplete":true}')).toEqual([]);
-    expect(() => parseQueryPages('{"error":{"code":"maxlag","info":"lagged"}}')).toThrow(/error \(maxlag\)/);
+    expect(() => parseQueryPages(JSON.stringify(JSON.parse(sample("busy-maxlag.json")).body))).toThrow(/error \(maxlag\)/);
   });
 
   it("pickArticle: near, not a disambiguation page, the name's own title first", () => {
-    expect(pickArticle(searchAnswer.query.pages, BATH)).toEqual({ title: "Bath, Somerset", pageimage: "Royal_Crescent_Bath.jpg" });
-    // Without a title that is the name, the best-ranked near article; with titleMustMatch, none.
-    const pages = [searchAnswer.query.pages[2]];
-    expect(pickArticle(pages, BATH)).toEqual({ title: "Bath Abbey", pageimage: "Bath_Abbey.jpg" });
-    expect(pickArticle(pages, BATH, { titleMustMatch: true })).toBeNull();
-    // Only far away ones: none.
-    expect(pickArticle([searchAnswer.query.pages[0]], BATH)).toBeNull();
+    const pages = pagesOf("bath-search.json");
+    // "Bath" (a disambiguation page) is ranked first; "Order of the Bath" has no place.
+    expect(pickArticle(pages, BATH)).toEqual({ title: "Bath, Somerset", pageimage: "Roman_Baths_in_Bath_Spa,_England_-_July_2006.jpg" });
+    // Far from every result: none.
+    expect(pickArticle(pages, { name: "Bath", lat: 43.91, lon: -69.82 })).toBeNull();
+    // Geosearch answers every article around; only one whose title is the name will do.
+    expect(pickArticle(pagesOf("cottage-articles-nearby.json"), COTTAGE, { titleMustMatch: true })).toBeNull();
   });
 
   it("titleMatches ignores case, accents and a qualifier", () => {
@@ -230,37 +246,89 @@ describe("the parts", () => {
     expect(titleMatches("Nîmes", "Nimes")).toBe(true);
   });
 
-  it("toImage keeps photos and drops maps, flags, arms, svg, small, extreme, local and non-free files", () => {
-    const kept = articleImages(articleImagesAnswer.query.pages, "Royal_Crescent_Bath.jpg");
-    expect(kept.map((i) => i.title)).toEqual(["Royal Crescent Bath", "Roman Baths in Bath Spa, England - July 2006"]);
-    expect(toImage(file("Bath Abbey.webp", { mime: "image/webp" }))).not.toBeNull();
-    expect(toImage(file("Bath Abbey.gif", { mime: "image/gif" }))).toBeNull();
-    expect(toImage(file("Bath logo.jpg"))).toBeNull();
-    expect(toImage(file("Map of Somerset.jpg"))).toBeNull();
-    expect(toImage(file("Tall strip.jpg", { width: 800, height: 2000 }))).toBeNull();
-    // No author: still credited, as unknown.
-    expect(toImage(file("Bath Abbey.jpg", { meta: { Artist: { value: "" } } }))?.credit).toBe("Unknown author");
+  it("candidateFiles: photos only, the lead first, then those named for the place, at most 20", () => {
+    const files = articleFiles(pagesOf("edinburgh-files.json"));
+    const picked = candidateFiles(files, { lead: "Skyline_of_Edinburgh.jpg", name: "Edinburgh" });
+    expect(picked[0]).toBe("File:Skyline of Edinburgh.jpg");
+    expect(picked.length).toBe(20);
+    for (const f of picked) expect(f).toMatch(/\.(jpe?g|png|webp)$/i);
+    expect(picked.some((f) => /flag|map|coat of arms/i.test(f))).toBe(false);
+    expect(picked[1]).toMatch(/edinburgh/i);
+  });
+
+  it("the recorded URLs carry a tracking query; the stored ones do not", () => {
+    expect(sample("bath-file-info.json")).toMatch(/\?utm_source=en\.wikipedia\.org&utm_campaign=imageinfo/);
+    expect(sample("cottage-commons-nearby.json")).toMatch(/\?utm_source=commons\.wikimedia\.org/);
+    const all = [
+      ...articleImages(pagesOf("bath-file-info.json")),
+      ...articleImages(pagesOf("st-ives-file-info.json")),
+      ...commonsImages(pagesOf("cottage-commons-nearby.json")),
+    ];
+    expect(all.length).toBeGreaterThan(20);
+    for (const i of all) {
+      for (const u of [i.url, i.thumbUrl]) {
+        expect(u.startsWith("https://upload.wikimedia.org/wikipedia/commons/")).toBe(true);
+        expect(u).not.toContain("?");
+      }
+      expect(i.sourcePageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    }
+  });
+
+  it("a Commons file is 'shared' through Wikipedia and 'local' through Commons; the other one is not a Commons file", () => {
+    const viaWikipedia = filesOf("bath-file-info.json").find((f) => f.title === "File:Bath Abbey 2024 01.jpg")!;
+    const viaCommons = filesOf("cottage-commons-nearby.json")[1]!;
+    expect(toImage(viaWikipedia, "shared")).not.toBeNull();
+    expect(toImage(viaWikipedia, "local")).toBeNull();
+    expect(toImage(viaCommons, "local")).not.toBeNull();
+    expect(toImage(viaCommons, "shared")).toBeNull();
+  });
+
+  it("toImage drops maps, drawings, small, extreme and non-free files", () => {
+    const real = () => structuredClone(filesOf("bath-file-info.json").find((f) => f.title === "File:Bath Abbey 2024 01.jpg")!);
+    const info = (f: FilePage) => f.imageinfo![0]!;
+    expect(toImage(real(), "shared")).toMatchObject({ width: 1280, height: 870, license: "CC BY 4.0" });
+
+    const panorama = filesOf("bath-file-info.json").find((f) => f.title.startsWith("File:Royal Crescent in Bath"))!;
+    expect(toImage(panorama, "shared")).toBeNull(); // 7000 × 1095
+    const small = real();
+    info(small).width = 600;
+    expect(toImage(small, "shared")).toBeNull();
+    const svg = real();
+    info(svg).mime = "image/svg+xml";
+    expect(toImage(svg, "shared")).toBeNull();
+    const nonFree = real();
+    info(nonFree).extmetadata!.NonFree = { value: "true" };
+    expect(toImage(nonFree, "shared")).toBeNull();
+    const noLicence = real();
+    delete info(noLicence).extmetadata!.LicenseShortName;
+    expect(toImage(noLicence, "shared")).toBeNull();
+    for (const name of ["Map of Bath.jpg", "Flag of England.jpg", "Bath OpenBenches 1234.jpg", "Bath Abbey information board.jpg"]) {
+      const f = real();
+      f.title = `File:${name}`;
+      expect(toImage(f, "shared")).toBeNull();
+    }
+    const noAuthor = real();
+    delete info(noAuthor).extmetadata!.Artist;
+    delete info(noAuthor).extmetadata!.Credit;
+    expect(toImage(noAuthor, "shared")?.credit).toBe("Unknown author");
   });
 
   it("toImage only accepts Wikimedia's own URLs", () => {
-    const f = file("Bath Abbey.jpg");
-    f.imageinfo[0]!.url = "https://evil.example/a/ab/Bath_Abbey.jpg";
-    delete (f.imageinfo[0] as { thumburl?: string }).thumburl;
-    expect(toImage(f)).toBeNull();
-    const g = file("Bath Abbey.jpg");
-    g.imageinfo[0]!.descriptionurl = "https://evil.example/wiki/File:Bath_Abbey.jpg";
-    expect(toImage(g)).toBeNull();
+    const real = () => structuredClone(filesOf("bath-file-info.json").find((f) => f.title === "File:Bath Abbey 2024 01.jpg")!);
+    const f = real();
+    f.imageinfo![0]!.url = "https://evil.example/wikipedia/commons/2/2a/Bath_Abbey_2024_01.jpg";
+    expect(toImage(f, "shared")).toBeNull();
+    const g = real();
+    g.imageinfo![0]!.descriptionurl = "https://evil.example/wiki/File:Bath_Abbey_2024_01.jpg";
+    expect(toImage(g, "shared")).toBeNull();
   });
 
-  it("commonsImages: nearest first, without doubles", () => {
-    expect(commonsImages(commonsAnswer.query.pages).map((i) => i.title)).toEqual([
-      "Bath Abbey west front",
-      "Pulteney Bridge at dusk",
-      "Royal Crescent Bath",
-    ]);
-  });
-
-  it("thumbnailUrl builds Wikimedia's thumbnail path", () => {
+  it("cleanUploadUrl drops the query; thumbnailUrl builds Wikimedia's thumbnail path", () => {
+    expect(cleanUploadUrl(`${UPLOAD}/2/2a/Bath_Abbey_2024_01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo`)).toBe(
+      `${UPLOAD}/2/2a/Bath_Abbey_2024_01.jpg`,
+    );
+    expect(cleanUploadUrl("http://upload.wikimedia.org/x.jpg")).toBeNull();
+    expect(cleanUploadUrl("https://thumb.wikimedia.org/x.jpg")).toBeNull();
     expect(thumbnailUrl(`${UPLOAD}/a/ab/Bath.jpg`, 330)).toBe(`${UPLOAD}/thumb/a/ab/Bath.jpg/330px-Bath.jpg`);
     expect(thumbnailUrl("https://upload.wikimedia.org/wikipedia/en/4/4f/X.jpg", 330)).toBe(
       "https://upload.wikimedia.org/wikipedia/en/thumb/4/4f/X.jpg/330px-X.jpg",

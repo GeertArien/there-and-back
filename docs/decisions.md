@@ -1272,7 +1272,11 @@ them as prompts; the in-app chat as starting actions (decision 42).
       would only throw the data away. Clients still learn about it: core
       emits a separate refresh (`TripEvents.emitRefresh`), the SSE route
       sends `event: refresh`, and the web app refetches without a notice.
-      A lookup that failed is tried again at the next start. The stdio MCP
+      A lookup that failed (the service busy or down) is not repeated at
+      every read: it is due again after 10 minutes, then 20, 40 … up to 6
+      hours (`RetryLater`), and the server looks at every place again each
+      15 minutes for the ones that are due, so a quiet trip still gets
+      them. A success, or a refresh, forgets the failures. The stdio MCP
       program does not run the queue; the server fills in what it wrote.
       Undo puts back a snapshot's region only when it came from a lookup
       or a person; a snapshot taken before the fill keeps the place's
@@ -1285,8 +1289,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
       no place name goes to a new service unless places are already
       looked up online. `IMAGES_TIMEOUT_MS` (default 15 s). The start-up
       log names the provider and its hosts.
-    - **The Wikimedia query:** the MediaWiki Action API (no key), at most
-      three requests per place, 500 ms apart, `maxlag=5`, with the
+    - **The Wikimedia query:** the MediaWiki Action API (no key), three to
+      five requests per place, 500 ms apart, `maxlag=5`, with the
       User-Agent `there-and-back/<version> (self-hosted holiday planner;
       https://github.com/GeertArien/there-and-back)` as Wikimedia's policy
       asks (no personal details). 1) English Wikipedia full-text search for
@@ -1295,24 +1299,50 @@ them as prompts; the in-app chat as starting actions (decision 42).
       disambiguation pages, preferring a title that is the name ("Bath",
       "Bath, Somerset", "Bath (city)"), else the best ranked; with none,
       the articles within 10 km of the point whose title is the name.
-      2) The article's images with `imageinfo` (url, size, mime,
-      extmetadata), lead image first, then the largest. 3) Under 6, Commons
-      photos geotagged within 3 km, nearest first. **Kept:** files on
-      Commons only (Wikipedia's local files are mostly non-free), JPEG, PNG
-      or WebP, not marked NonFree, with a licence name, at least 640×400,
-      aspect between 1:2 and 3:1, URLs on `upload.wikimedia.org` and a file
-      page on Commons or Wikipedia, and a file name without words such as
-      map, locator, flag, coat of arms, seal, emblem, logo, icon, symbol,
-      diagram, plan or banner (some photos are lost to this; there are
-      enough others). Stored: the 1280 px and 330 px thumbnails (Wikimedia's
-      standard widths), size, title, author (HTML stripped), licence and
-      its URL, and the file page, which the web app links as the
-      attribution its licences ask for. **Unverified:** Wikimedia could not
-      be reached from where this was built (en.wikipedia.org,
-      commons.wikimedia.org and upload.wikimedia.org were blocked), so the
-      parser is written and tested against answers shaped after the API
-      documentation, not recorded ones. The first real run should be
-      checked; the browser needs `upload.wikimedia.org`.
+      2) The names of the files the article uses (`prop=images`), then the
+      details (`imageinfo`: url, size, mime, extmetadata) of the likeliest
+      20 by name: the lead image first, then files whose name names the
+      place. Shown in that order, then the largest. 3) With fewer than 3
+      from the article, Commons photos geotagged within 3 km, nearest
+      first. **Kept:** files on Commons only (an answer through Wikipedia
+      marks them `shared`, Wikipedia's own mostly non-free files `local`;
+      through Commons its files are `local`), JPEG, PNG or WebP, not marked
+      NonFree, with a licence name, at least 640×400, aspect between 1:2
+      and 3:1, URLs on `upload.wikimedia.org` and a file page on Commons or
+      Wikipedia, and a file name without words such as map, locator, flag,
+      coat of arms, seal, emblem, logo, icon, symbol, diagram, plan,
+      banner, information board, plaque or OpenBenches (some photos are
+      lost to this; there are enough others). Stored: the 1280 px and
+      330 px thumbnails (Wikimedia's standard widths; others answer 400),
+      built on `upload.wikimedia.org` from the original's URL without the
+      `?utm_source=…` query the API adds (the files load the same without
+      it, and a stored URL should not carry tracking); size, title, author
+      (HTML stripped), licence and its URL, and the file page, which the
+      web app links as the attribution its licences ask for. The browser
+      needs `upload.wikimedia.org`.
+    - **"Not now" from Wikimedia:** HTTP 429 from its edge (with
+      Retry-After, often 10 to 40 s for a shared address), `maxlag`, and
+      "search is too busy" (`cirrussearch-too-busy-error`, an HTTP 200
+      answer). A 429 is waited out as for the geocoders (up to 5 times,
+      after its Retry-After); the API's busy answers up to 3 times, after
+      the Retry-After it sends or 5, 10, 20 s. A Retry-After over about a
+      minute is not waited for. Still busy: the lookup fails as
+      unavailable, which is never cached as "no pictures" and is tried
+      again later, like a region lookup (10 minutes, doubling up to 6
+      hours, picked up by the 15-minute scan).
+    - **Checked against the live service** (December 2026). The first
+      version, written while Wikimedia was blocked from where it was
+      built, found nothing: 429s and "too busy" were not retried; Commons
+      files asked through Commons are `local`, so every nearby photo was
+      dropped; the original URLs now carry a `utm` query and `thumburl`
+      points at `thumb.wikimedia.org`, so every article picture failed the
+      URL check; and `generator=images` returns at most 50 files by name,
+      which loses the lead image of a long article (Edinburgh's is the 76th
+      of 92). The tests now read real answers recorded by
+      `scripts/record-image-fixtures.ts` (`pnpm --filter
+      @there-and-back/core images:record-fixtures`); the provider's
+      `version` is 2, so answers cached by the first one are looked up
+      again.
     - **The cache** (`PlaceImageCache`) is keyed like the leg cache:
       provider, place name (lower case) and coordinates rounded to 3
       decimals, so a place in two trips is looked up once and a rename or

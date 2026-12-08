@@ -78,3 +78,36 @@ export class BackgroundQueue {
     })();
   }
 }
+
+/**
+ * When to try a failed background lookup again: a service that was busy or
+ * down is asked again after 10 minutes, then 20, 40 … up to 6 hours, not at
+ * every read. A success forgets the failures.
+ */
+export class RetryLater {
+  private readonly failures = new Map<string, { attempts: number; at: number }>();
+
+  constructor(
+    private readonly now: () => number = Date.now,
+    private readonly firstMs = 10 * 60 * 1000,
+    private readonly maxMs = 6 * 60 * 60 * 1000,
+  ) {}
+
+  /** Whether the key failed and its next try is still to come. */
+  waiting(key: string): boolean {
+    const f = this.failures.get(key);
+    return f !== undefined && this.now() < f.at;
+  }
+
+  /** Records a failure; returns how long until the next try. */
+  failed(key: string): number {
+    const attempts = (this.failures.get(key)?.attempts ?? 0) + 1;
+    const wait = Math.min(this.firstMs * 2 ** (attempts - 1), this.maxMs);
+    this.failures.set(key, { attempts, at: this.now() + wait });
+    return wait;
+  }
+
+  forget(key: string): void {
+    this.failures.delete(key);
+  }
+}

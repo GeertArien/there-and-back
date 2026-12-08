@@ -6,7 +6,7 @@
 // lookup is to come, and the lookup runs on the background queue.
 import { imageCacheKey, keyString, type CachedImages, type ImageCacheKey, type ImageCacheRepository } from "../images/cache.js";
 import { ImagesUnavailableError, type PlaceImage, type PlaceImageProvider } from "../images/types.js";
-import type { BackgroundQueue } from "./background.js";
+import { RetryLater, type BackgroundQueue } from "./background.js";
 import type { TripEvents } from "./events.js";
 
 /** A picture as lists show it: enough to show it and credit it. */
@@ -119,15 +119,19 @@ export interface PlaceImageOptions {
   /** How long "nothing found" is kept, shorter so new pictures show up. Default 7 days. */
   emptyTtlMs?: number;
   now?: () => number;
-  /** Told about a failed lookup (once per place and start); the server logs it. */
+  /** Told about a failed lookup; the server logs it. */
   log?: (line: string) => void;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class PlaceImageService {
-  /** Lookups that failed since start: not pending, tried again at the next start or refresh. */
-  private readonly failed = new Set<string>();
+  /**
+   * Lookups that failed (the provider busy or down): not pending, and asked
+   * again only once their pause is over (from 10 minutes up to 6 hours), by
+   * the next read or the background's periodic scan, or at a refresh.
+   */
+  private readonly retry: RetryLater;
   /** Which trips wait for a lookup, to tell them when it lands. */
   private readonly waitingTrips = new Map<string, Set<string>>();
   private readonly ttlMs: number;
@@ -144,6 +148,7 @@ export class PlaceImageService {
     this.ttlMs = options.ttlMs ?? 90 * DAY_MS;
     this.emptyTtlMs = options.emptyTtlMs ?? 7 * DAY_MS;
     this.now = options.now ?? Date.now;
+    this.retry = new RetryLater(this.now);
   }
 
   /** The provider in use ("wikimedia", "fixture"), or null when pictures are off. */
@@ -183,7 +188,7 @@ export class PlaceImageService {
       const entry = entries.get(k);
       const usable = entry && entry.version === this.provider.version ? entry.images : [];
       const stale = !entry || !this.fresh(entry);
-      const pending = stale && !this.failed.has(k);
+      const pending = stale && !this.retry.waiting(k);
       if (pending) this.schedule(p);
       out.set(p.id, { ...arrange(usable, p), pending });
     }
@@ -209,7 +214,7 @@ export class PlaceImageService {
     const key = this.keyOf(place);
     if (!key) return;
     const k = keyString(key);
-    if (this.failed.has(k)) return;
+    if (this.retry.waiting(k)) return;
     const query = { name: place.name, lat: place.lat, lon: place.lon, ...(place.country ? { country: place.country } : {}) };
     const queued = this.queue.add(`images|${k}`, async () => {
       // Another read may have queued it while an earlier lookup was landing.
@@ -228,7 +233,7 @@ export class PlaceImageService {
     const key = this.keyOf(place);
     if (!key) return;
     await this.cache.delete(key);
-    this.failed.delete(keyString(key));
+    this.retry.forget(keyString(key));
     this.schedule(place);
   }
 
@@ -237,12 +242,14 @@ export class PlaceImageService {
     try {
       const images = await provider.find(query);
       await this.cache.put({ ...key, version: provider.version, images, fetchedAt: new Date(this.now()) });
+      this.retry.forget(k);
     } catch (err) {
       if (!(err instanceof ImagesUnavailableError)) throw err;
-      // Not cached: a failure is not "no pictures". Tried again at the next
-      // start, or when someone asks for a refresh.
-      this.failed.add(k);
-      this.options.log?.(`images: no pictures for "${query.name}" for now: ${err.message}`);
+      // Not cached: a failure is not "no pictures". Tried again later.
+      const wait = this.retry.failed(k);
+      this.options.log?.(
+        `images: no pictures for "${query.name}" for now (trying again in ${Math.round(wait / 60_000)} min): ${err.message}`,
+      );
     }
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeFetch } from "../geo/test-helpers.js";
-import { BackgroundQueue } from "../services/background.js";
+import { BackgroundQueue, RetryLater } from "../services/background.js";
 import { InMemoryImageCacheRepository, imageCacheKey, keyString } from "./cache.js";
 import { createImages, imagesUserAgent } from "./factory.js";
 import { FixtureImages } from "./fixture.js";
@@ -90,5 +90,25 @@ describe("BackgroundQueue", () => {
 
     queue.stop();
     expect(queue.add("d", job("d"))).toBe(false);
+  });
+});
+
+describe("RetryLater", () => {
+  it("pauses a failed key for 10 min, doubling up to 6 h; a success forgets it", () => {
+    let now = 0;
+    const retry = new RetryLater(() => now);
+    const MIN = 60 * 1000;
+    expect(retry.waiting("bath")).toBe(false);
+    expect(retry.failed("bath")).toBe(10 * MIN);
+    expect(retry.waiting("bath")).toBe(true);
+    expect(retry.waiting("york")).toBe(false);
+    now += 10 * MIN;
+    expect(retry.waiting("bath")).toBe(false);
+    expect(retry.failed("bath")).toBe(20 * MIN);
+    for (let i = 0; i < 10; i++) retry.failed("bath");
+    expect(retry.failed("bath")).toBe(6 * 60 * MIN);
+    retry.forget("bath");
+    expect(retry.waiting("bath")).toBe(false);
+    expect(retry.failed("bath")).toBe(10 * MIN);
   });
 });

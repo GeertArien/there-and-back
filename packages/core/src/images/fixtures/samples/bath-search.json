@@ -1,0 +1,114 @@
+{
+  "batchcomplete": true,
+  "continue": {
+    "gsroffset": 10,
+    "continue": "gsroffset||"
+  },
+  "query": {
+    "pages": [
+      {
+        "pageid": 41523,
+        "ns": 0,
+        "title": "Bath, Somerset",
+        "index": 2,
+        "coordinates": [
+          {
+            "lat": 51.3814,
+            "lon": -2.3597,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Roman_Baths_in_Bath_Spa,_England_-_July_2006.jpg"
+      },
+      {
+        "pageid": 70118,
+        "ns": 0,
+        "title": "Bath",
+        "index": 1,
+        "pageprops": {
+          "disambiguation": ""
+        }
+      },
+      {
+        "pageid": 153992,
+        "ns": 0,
+        "title": "University of Bath",
+        "index": 8,
+        "coordinates": [
+          {
+            "lat": 51.38,
+            "lon": -2.33,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Coat_of_Arms_of_the_University_of_Bath.svg"
+      },
+      {
+        "pageid": 311455,
+        "ns": 0,
+        "title": "Order of the Bath",
+        "index": 3,
+        "pageimage": "Order_of_bath_star.jpg"
+      },
+      {
+        "pageid": 321027,
+        "ns": 0,
+        "title": "Bath Rugby",
+        "index": 4
+      },
+      {
+        "pageid": 982387,
+        "ns": 0,
+        "title": "Water bath",
+        "index": 9,
+        "pageprops": {
+          "disambiguation": ""
+        }
+      },
+      {
+        "pageid": 1513486,
+        "ns": 0,
+        "title": "Acid Bath",
+        "index": 7
+      },
+      {
+        "pageid": 2671466,
+        "ns": 0,
+        "title": "Bath Spa",
+        "index": 6,
+        "pageprops": {
+          "disambiguation": ""
+        }
+      },
+      {
+        "pageid": 3080253,
+        "ns": 0,
+        "title": "The Bath",
+        "index": 5,
+        "pageprops": {
+          "disambiguation": ""
+        }
+      },
+      {
+        "pageid": 4482038,
+        "ns": 0,
+        "title": "Bath School disaster",
+        "index": 10,
+        "coordinates": [
+          {
+            "lat": 42.81666667,
+            "lon": -84.44916667,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_School_disaster_showing_front_of_school.png"
+      }
+    ]
+  },
+  "limits": {
+    "coordinates": 500
+  }
+}
