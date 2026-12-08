@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, GripVertical, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, MapPin, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -57,6 +57,10 @@ export function StopRow({
   nightsPending,
   href,
   linkState,
+  number = null,
+  hot = false,
+  onHot,
+  onShowOnMap,
   actions,
 }: {
   stop: StopView;
@@ -73,6 +77,14 @@ export function StopRow({
   nightsPending: boolean;
   href: string;
   linkState: unknown;
+  /** Its number on the map, shown while reading; null while the order shown is not the map's. */
+  number?: number | null;
+  /** Highlighted with its marker on the map. */
+  hot?: boolean;
+  /** The pointer or focus came onto the row (true) or left it (false). */
+  onHot?: (hot: boolean) => void;
+  /** Where the map is not beside the list: a quiet button that shows the stop on it. */
+  onShowOnMap?: () => void;
   actions: StopRowActions;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
@@ -84,20 +96,48 @@ export function StopRow({
   return (
     <li
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className="relative flex flex-col"
+      // Scrolled to from the map: clear of the sticky header.
+      className="relative flex scroll-mt-[calc(var(--trip-header-height)+1rem)] flex-col"
       aria-label={stop.placeName}
       data-stop-id={stop.id}
+      data-hot={hot || undefined}
+      onMouseEnter={onHot ? () => onHot(true) : undefined}
+      onMouseLeave={onHot ? () => onHot(false) : undefined}
+      onFocus={onHot ? () => onHot(true) : undefined}
+      onBlur={
+        onHot
+          ? (e) => {
+              if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) onHot(false);
+            }
+          : undefined
+      }
     >
       {leg}
       {/* The row, not the whole item, is what is measured: the lifted copy then lies exactly over it, not over the leg above. */}
       <div
         ref={setNodeRef}
         className={cn(
-          "flex items-start gap-1 rounded-lg",
+          "flex items-start gap-1 rounded-lg transition-colors",
+          // Reading: a little room on both sides for the highlight, taken back so nothing moves.
+          !editing && "-mx-2 px-2",
+          hot && "bg-tint-soft",
           // Where the dragged stop will land: an outline of it in the accent colour.
           isDragging && "bg-tint-soft outline-2 outline-tint outline-dashed [&>*]:invisible",
         )}
       >
+        {!editing && number !== null ? (
+          // The stop's number on the map, in the same quiet pin; the name says the rest.
+          <span
+            aria-hidden
+            data-map-number
+            className={cn(
+              "mt-2.5 mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors",
+              hot ? "bg-tint text-background" : "bg-tint/15 text-tint",
+            )}
+          >
+            {number}
+          </span>
+        ) : null}
         {editing ? (
           <button
             type="button"
@@ -146,9 +186,23 @@ export function StopRow({
             </DropdownMenu>
           </>
         ) : (
-          <p className="shrink-0 py-1.5 text-[15px] leading-[1.625rem] text-muted-foreground tabular-nums">
-            {nights(nightsValue)}
-          </p>
+          <>
+            <p className="shrink-0 py-1.5 text-[15px] leading-[1.625rem] text-muted-foreground tabular-nums">
+              {nights(nightsValue)}
+            </p>
+            {onShowOnMap ? (
+              // Only where the map is not beside the list; beside it, hovering or focusing the row does this.
+              <Button
+                variant="ghost"
+                size="icon"
+                className="-my-1 -mr-3 text-muted-foreground @3xl:hidden"
+                aria-label={`Show ${stop.placeName} on the map`}
+                onClick={onShowOnMap}
+              >
+                <MapPin className="size-4" />
+              </Button>
+            ) : null}
+          </>
         )}
       </div>
       {/* Under the whole row, aligned with the name: a sentence needs the width the controls would take. */}

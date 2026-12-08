@@ -12,6 +12,8 @@ import { NightsBatcher } from "@/lib/nights-batcher";
 import { chooseMutation, copyMutation, deleteMutation, renameMutation } from "@/lib/queries/itineraries";
 import { moveStopMutation, removeStopMutation, stopNightsMutation } from "@/lib/queries/stops";
 import { orderOf, sameOrder, shownOrder, stopsById, type Order, type StopMove } from "@/lib/reorder";
+import { ASIDE_MAP_HEIGHT, SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
+import { withPopups } from "@/lib/map-popups";
 import { routeShape } from "@/lib/route-shape";
 import { bookAheadPath, itinerariesPath, itineraryPath, legPath, stopPath, type ItineraryLinkState } from "@/lib/stop-paths";
 import type { ItineraryView, StopView, TripDetail } from "@/lib/types";
@@ -90,7 +92,39 @@ export function ItineraryPage({
   const stops = order.map((id) => byId.get(id)).filter((s): s is StopView => s !== undefined);
   const placed = useMemo(() => placeViolations(itinerary), [itinerary]);
   const current = sameOrder(order, server);
-  const shape = useMemo(() => routeShape(itinerary, trip.origin), [itinerary, trip.origin]);
+  const shape = useMemo(
+    () =>
+      withPopups(routeShape(itinerary, trip.origin), itinerary, {
+        mode: trip.transportMode,
+        stopHref: (stopId) => stopPath(tripId, stopId),
+        legHref: (index) => legPath(tripId, itinerary.id, index),
+      }),
+    [itinerary, trip.origin, trip.transportMode, tripId],
+  );
+  const hasCrossing = shape.lines.some((l) => l.crossing === "yes");
+
+  // The list and the map point at each other: the stop under the pointer or
+  // focus in one is highlighted in the other.
+  const [hot, setHot] = useState<string | null>(null);
+  const [mapRequest, setMapRequest] = useState<{ key: string } | null>(null);
+  const mapHolder = useRef<HTMLDivElement>(null);
+  const listHolder = useRef<HTMLDivElement>(null);
+  /** Side by side, the map sticks beside the list; on a phone it scrolls with the page above it. */
+  const sideBySide = () => mapHolder.current !== null && getComputedStyle(mapHolder.current).position === "sticky";
+  // A marker clicked beside the list brings its stop into view. On a phone
+  // the list is under the map, and jumping down would take the popup away.
+  const onMarkerSelect = (key: string) => {
+    if (!sideBySide()) return;
+    const rows = listHolder.current?.querySelectorAll<HTMLElement>("[data-stop-id]") ?? [];
+    const row = [...rows].find((r) => r.dataset.stopId === key);
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  // "Show on map" (a phone's row): up to the map, with the stop's popup open.
+  const showOnMap = (stopId: string) => {
+    if (!sideBySide()) mapHolder.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setHot(stopId);
+    setMapRequest({ key: stopId });
+  };
 
   /** Shows the move at once, sends it, and lets the server's answer replace it. */
   const commit = (m: StopMove, local: Order) => {
@@ -143,69 +177,95 @@ export function ItineraryPage({
         }}
       />
 
-      <LazyRouteMap shape={shape} label={mapLabel} className="h-60 w-full" />
-
-      <section aria-labelledby={stopsHeading} className="flex flex-col gap-1">
-        <div
-          className={cn(
-            "flex items-center justify-between gap-3",
-            // While editing, Done stays in reach on a long list: the bar sticks under the trip's header.
-            editing && "sticky top-(--trip-header-height) z-20 -mx-5 border-b bg-background/95 px-5 backdrop-blur supports-[backdrop-filter]:bg-background/85",
-          )}
-        >
-          <h3 id={stopsHeading} className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            Stops
-          </h3>
-          {editing ? (
-            <Button variant="ghost" className="-mr-3 text-tint hover:text-tint" onClick={() => setEditing(false)}>
-              <Check /> Done
-            </Button>
-          ) : (
-            <Button variant="ghost" className="-mr-3 text-muted-foreground" onClick={() => setEditing(true)}>
-              <Pencil /> Edit stops
-            </Button>
-          )}
+      {/* On a phone the map comes first, then the list; on a wide page the list is on the left and the map stays in view on the right. */}
+      <div className={SPLIT}>
+        <div ref={mapHolder} className={cn(SPLIT_ASIDE, "flex flex-col gap-2")}>
+          <LazyRouteMap
+            shape={shape}
+            label={mapLabel}
+            className={cn("h-72 w-full", ASIDE_MAP_HEIGHT)}
+            interactive
+            highlight={hot}
+            onHighlight={setHot}
+            onSelect={onMarkerSelect}
+            onNavigate={(href) => void navigate(href, { state: linkState })}
+            show={mapRequest}
+          />
+          {hasCrossing ? (
+            <p className="text-sm text-muted-foreground">
+              A dotted line is a leg that includes a ferry or car shuttle train.
+            </p>
+          ) : null}
         </div>
 
-        <StopList
-          itineraryName={itinerary.name}
-          stops={stops}
-          itineraries={itineraries}
-          origin={trip.origin}
-          startDate={trip.startDate}
-          transportMode={trip.transportMode}
-          editing={editing}
-          violations={current ? placed : null}
-          violationContext={{ legs: itinerary.summary.legs, mode: trip.transportMode }}
-          nightsOf={nightsOf}
-          stopHref={(stopId) => stopPath(tripId, stopId)}
-          legHref={(from, to) => {
-            // Only this itinerary's own legs, as the server has them: not while a move is on its way.
-            const leg = current ? itinerary.summary.legs.find((l) => l.fromStopId === from && l.toStopId === to) : undefined;
-            return leg ? legPath(tripId, itinerary.id, leg.index) : undefined;
-          }}
-          linkState={linkState}
-          onStep={(stop, delta) => batcher.step(stop.id, stop.nights, delta, stop.placeName)}
-          onMove={commit}
-          onEdit={(stop) => show({ kind: "edit-stop", stopId: stop.id })}
-          onRemove={(stop) => show({ kind: "remove-stop", stopId: stop.id })}
-        />
+        <section ref={listHolder} aria-labelledby={stopsHeading} className={cn(SPLIT_MAIN, "flex flex-col gap-1")}>
+          <div
+            className={cn(
+              "flex items-center justify-between gap-3",
+              // While editing, Done stays in reach on a long list: the bar sticks under the trip's header.
+              editing &&
+                "sticky top-(--trip-header-height) z-20 -mx-5 border-b bg-background/95 px-5 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:-mx-8 md:px-8 @3xl:mx-0 @3xl:px-0",
+            )}
+          >
+            <h3 id={stopsHeading} className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+              Stops
+            </h3>
+            {editing ? (
+              <Button variant="ghost" className="-mr-3 text-tint hover:text-tint" onClick={() => setEditing(false)}>
+                <Check /> Done
+              </Button>
+            ) : (
+              <Button variant="ghost" className="-mr-3 text-muted-foreground" onClick={() => setEditing(true)}>
+                <Pencil /> Edit stops
+              </Button>
+            )}
+          </div>
 
-        {editing ? (
-          <Button variant="ghost" className="mt-1 -ml-3 self-start text-muted-foreground" onClick={() => show({ kind: "add-stop" })}>
-            <Plus /> Add a stop
-          </Button>
-        ) : null}
-      </section>
+          <StopList
+            itineraryName={itinerary.name}
+            stops={stops}
+            itineraries={itineraries}
+            origin={trip.origin}
+            startDate={trip.startDate}
+            transportMode={trip.transportMode}
+            editing={editing}
+            violations={current ? placed : null}
+            violationContext={{ legs: itinerary.summary.legs, mode: trip.transportMode }}
+            nightsOf={nightsOf}
+            stopHref={(stopId) => stopPath(tripId, stopId)}
+            legHref={(from, to) => {
+              // Only this itinerary's own legs, as the server has them: not while a move is on its way.
+              const leg = current ? itinerary.summary.legs.find((l) => l.fromStopId === from && l.toStopId === to) : undefined;
+              return leg ? legPath(tripId, itinerary.id, leg.index) : undefined;
+            }}
+            linkState={linkState}
+            hotStopId={hot}
+            onHotStop={setHot}
+            onShowOnMap={showOnMap}
+            onStep={(stop, delta) => batcher.step(stop.id, stop.nights, delta, stop.placeName)}
+            onMove={commit}
+            onEdit={(stop) => show({ kind: "edit-stop", stopId: stop.id })}
+            onRemove={(stop) => show({ kind: "remove-stop", stopId: stop.id })}
+          />
 
-      <ItineraryTotals
-        summary={itinerary.summary}
-        nightsShown={nightsShown}
-        totalNights={trip.totalNights}
-        transportMode={trip.transportMode}
-        stopCount={stops.length}
-        violations={placed.general}
-      />
+          {editing ? (
+            <Button variant="ghost" className="mt-1 -ml-3 self-start text-muted-foreground" onClick={() => show({ kind: "add-stop" })}>
+              <Plus /> Add a stop
+            </Button>
+          ) : null}
+        </section>
+
+        <div className={SPLIT_REST}>
+          <ItineraryTotals
+            summary={itinerary.summary}
+            nightsShown={nightsShown}
+            totalNights={trip.totalNights}
+            transportMode={trip.transportMode}
+            stopCount={stops.length}
+            violations={placed.general}
+          />
+        </div>
+      </div>
 
       <EditPlaceSheet
         open={open && dialog?.kind === "edit-stop"}
