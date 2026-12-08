@@ -50,7 +50,7 @@ test("the assistant mixes two options into a new one and leaves them untouched",
 
   await test.step("through the API: the sources are unchanged and the copies have new ids", async () => {
     const after = await api.itineraries(tripId);
-    for (const it of before) expect(after.find((a) => a.id === it.id), it.name).toEqual(it);
+    for (const it of before) expect(withoutLookups(after.find((a) => a.id === it.id)), it.name).toEqual(withoutLookups(it));
     const mix = after.find((it) => it.name === "Coast and Wales")!;
     const sourceStops = before.flatMap((it) => it.stops);
     const sourceIds = new Set(sourceStops.map((s) => s.id));
@@ -66,3 +66,14 @@ test("the assistant mixes two options into a new one and leaves them untouched",
 
   await api.dispose();
 });
+
+/**
+ * An itinerary without what background lookups fill in later (a place's
+ * region and pictures): they may land between the two reads, and they are
+ * not changes to the itinerary.
+ */
+function withoutLookups<T>(itinerary: T): T {
+  return JSON.parse(JSON.stringify(itinerary ?? null, (key, value: unknown) =>
+    ["region", "country", "image", "images", "imagesPending"].includes(key) ? undefined : value,
+  )) as T;
+}

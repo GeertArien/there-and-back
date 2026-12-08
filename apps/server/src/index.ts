@@ -22,7 +22,7 @@ try {
   console.error((err as Error).message);
   process.exit(1);
 }
-const { geo, ai, toolServers, services, accounts } = wiring;
+const { geo, images, ai, toolServers, services, accounts } = wiring;
 // The AI settings and the tool servers live in the database (Settings → AI,
 // Settings → Tool servers). Warnings first: an old AI_* variable that is
 // still set, a missing SECRETS_KEY, saved keys that cannot be used. Then
@@ -32,6 +32,7 @@ const aiStart = await ai.start();
 const toolStart = await toolServers.start();
 for (const line of [...aiStart.warnings, ...toolStart.warnings]) console.warn(`warning: ${line}`);
 console.log(geo.describe());
+console.log(images.describe());
 console.log(aiStart.info);
 console.log(toolStart.info);
 console.log(describeAuth(config));
@@ -44,3 +45,10 @@ try {
   app.log.error(err);
   process.exit(1);
 }
+
+// Regions and pictures of places that are still missing (places from before
+// they existed, lookups that failed last time) are looked up in the
+// background, one polite request at a time; the server is already serving.
+void services.background.start().catch((err: unknown) => {
+  console.warn(`warning: places: the background lookups did not start: ${(err as Error).message}`);
+});

@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { BriefForm } from "@/components/BriefForm";
 import { BriefReadout } from "@/components/BriefReadout";
 import { LoadState } from "@/components/LoadState";
+import { Collage } from "@/components/pictures/Collage";
 import { tripQuery, updateBriefMutation } from "@/lib/queries/trips";
 import { sharingLine, sharingPath } from "@/lib/sharing";
 import type { TripDetail } from "@/lib/types";
@@ -52,7 +53,11 @@ export function BriefSection() {
           }}
         />
       ) : (
-        <BriefReadout trip={trip.data} />
+        <>
+          {/* The trip's places in pictures, larger than on the trips list, with who made them. */}
+          <Collage images={trip.data.cover} credits className="h-36 sm:h-44" />
+          <BriefReadout trip={trip.data} />
+        </>
       )}
     </section>
   );

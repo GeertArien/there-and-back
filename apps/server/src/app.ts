@@ -15,6 +15,7 @@ import {
   createPrismaStore,
   createAiSettings,
   createGeo,
+  createImages,
   createServices,
   createToolServerSettings,
   fixedAssistantAi,
@@ -22,7 +23,9 @@ import {
   type AiProvider,
   type AiSettings,
   type FetchFn,
+  type FetchLike,
   type Geo,
+  type Images,
   type PrismaClient,
   type Services,
   type ToolDef,
@@ -41,6 +44,7 @@ import { mcpRoutes } from "./routes/mcp.js";
 import { registerToolRoutes } from "./routes/tools.js";
 import { toolServerRoutes } from "./routes/tool-servers.js";
 import { SseStreams } from "./sse.js";
+import { shortVersion, versionFromEnv } from "./version.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -93,6 +97,8 @@ declare module "fastify" {
 
 export interface AppServices {
   geo: Geo;
+  /** Pictures of places (decision 56): the provider, from env. */
+  images: Images;
   /** Settings → AI and the assistant's live provider, from the database. */
   ai: AiSettings;
   /** Settings → Tool servers and the assistant's live tool servers, from the database. */
@@ -112,10 +118,16 @@ export interface AppServices {
  */
 export function createAppServices(
   env: NodeJS.ProcessEnv = process.env,
-  deps: { prisma?: PrismaClient; aiFetch?: FetchFn; toolFetch?: FetchFn } = {},
+  deps: { prisma?: PrismaClient; aiFetch?: FetchFn; toolFetch?: FetchFn; imagesFetch?: FetchLike } = {},
 ): AppServices {
   const db = deps.prisma ?? prisma;
   const geo = createGeo(env, { prisma: db });
+  const version = versionFromEnv(env);
+  const images = createImages(env, {
+    geocoderId: geo.geocoder?.id ?? null,
+    appVersion: version.tag ?? shortVersion(version),
+    ...(deps.imagesFetch ? { fetch: deps.imagesFetch } : {}),
+  });
   const ai = createAiSettings({ prisma: db, env, ...(deps.aiFetch ? { fetch: deps.aiFetch } : {}) });
   // Until the app's logger exists, what the tool servers say goes to stderr.
   const toolServers = createToolServerSettings({
@@ -131,9 +143,13 @@ export function createAppServices(
     store,
     legs: geo.legs,
     geocoder: geo.geocoder,
+    images: images.provider,
     events,
+    // The background lookups (regions, pictures) say why one failed; they
+    // run after the start, so this goes to stderr like the tool servers'.
+    log: (line) => console.warn(`warning: ${line}`),
   });
-  return { geo, ai, toolServers, events, services, accounts: new AccountService(store) };
+  return { geo, images, ai, toolServers, events, services, accounts: new AccountService(store) };
 }
 
 /**
@@ -227,6 +243,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const conversations = new ConversationStore();
   app.decorate("live", { feed, streams, conversations });
   app.addHook("preClose", async () => {
+    // The background lookups (decision 56) stop taking work; one running finishes on its own.
+    // Optional chaining: tests hand in partial services without it.
+    services.background?.stop();
     feed.close();
     conversations.close();
     streams.closeAll();

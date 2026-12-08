@@ -12,7 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sentences, TEXT_LINK } from "@/components/ItineraryCard";
-import { StarMark } from "@/components/place/StarMark";
+import { StarMark } from "@/components/place/Stars";
+import { Thumb } from "@/components/pictures/Picture";
 import { nights, shortDate, shortRange } from "@/lib/format";
 import type { StopView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function StopRow({
   href,
   linkState,
   number = null,
+  thumb = null,
   hot = false,
   onHot,
   onShowOnMap,
@@ -79,6 +81,8 @@ export function StopRow({
   linkState: unknown;
   /** Its number on the map, shown while reading; null while the order shown is not the map's. */
   number?: number | null;
+  /** The place's picture before its name: shown, an empty square to keep the names in line, or nothing. */
+  thumb?: "show" | "room" | null;
   /** Highlighted with its marker on the map. */
   hot?: boolean;
   /** The pointer or focus came onto the row (true) or left it (false). */
@@ -150,12 +154,13 @@ export function StopRow({
             <GripVertical className="size-5" />
           </button>
         ) : null}
+        {thumb ? <Thumb image={stop.image} placeName={stop.placeName} keepRoom className="mt-1.5 mr-2 size-11" /> : null}
         <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 py-1.5">
           <span className="flex min-w-0 items-baseline gap-1.5 self-start">
             <Link to={href} state={linkState} className={cn(TEXT_LINK, "text-[17px] leading-snug")}>
               {stop.placeName}
             </Link>
-            <StarMark starred={stop.starred} />
+            <StarMark stars={stop.stars} />
           </span>
           {stay ? <p className="text-sm text-muted-foreground">{stay}</p> : null}
         </div>

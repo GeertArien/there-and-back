@@ -16,21 +16,27 @@
           "label": "Antwerp, Flanders, Belgium",
           "lat": 51.22111,
           "lon": 4.39971,
-          "country": "BE"
+          "country": "BE",
+          "region": "Antwerp",
+          "countryName": "Belgium"
         },
         {
           "name": "Antwerp",
           "label": "Antwerp, Flanders, Belgium",
           "lat": 51.24774,
           "lon": 4.77658,
-          "country": "BE"
+          "country": "BE",
+          "region": "Antwerp",
+          "countryName": "Belgium"
         },
         {
           "name": "Antwerp",
           "label": "Antwerp, Flanders, Belgium",
           "lat": 51.27705,
           "lon": 4.5443,
-          "country": "BE"
+          "country": "BE",
+          "region": "Antwerp",
+          "countryName": "Belgium"
         }
       ]
     },
@@ -43,14 +49,18 @@
           "label": "Canterbury, Kent, England, CT1 2JA, United Kingdom",
           "lat": 51.28003,
           "lon": 1.08025,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Canterbury",
           "label": "Canterbury, Kent, England, United Kingdom",
           "lat": 51.27985,
           "lon": 1.10119,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -63,14 +73,18 @@
           "label": "Rye, Playden, Rother, East Sussex, England, United Kingdom",
           "lat": 50.95119,
           "lon": 0.73277,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Rye",
           "label": "Rye, Station Approach, The Strand, Rye, Playden, Rother, East Sussex, England, TN31 7AX, United Kingdom",
           "lat": 50.95263,
           "lon": 0.73102,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -83,7 +97,9 @@
           "label": "Brighton, Brighton and Hove, England, BN1 1HJ, United Kingdom",
           "lat": 50.82146,
           "lon": -0.14006,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -96,7 +112,9 @@
           "label": "Bath, Bath and North East Somerset, West of England, England, United Kingdom",
           "lat": 51.38139,
           "lon": -2.3597,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -109,7 +127,9 @@
           "label": "Wells, Somerset, England, United Kingdom",
           "lat": 51.20945,
           "lon": -2.64512,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -122,7 +142,9 @@
           "label": "Chipping Campden, Cotswold District, Gloucestershire, England, United Kingdom",
           "lat": 52.04967,
           "lon": -1.78139,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -135,7 +157,9 @@
           "label": "Oxford, Oxfordshire, England, United Kingdom",
           "lat": 51.75201,
           "lon": -1.25785,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -148,14 +172,18 @@
           "label": "Cambridge, Cambridgeshire, Cambridgeshire and Peterborough, England, United Kingdom",
           "lat": 52.19758,
           "lon": 0.13915,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Cambridge",
           "label": "Cambridge, Cambridgeshire, Cambridgeshire and Peterborough, England, CB2 3NR, United Kingdom",
           "lat": 52.20553,
           "lon": 0.11866,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -168,7 +196,9 @@
           "label": "Norwich, Norfolk, England, United Kingdom",
           "lat": 52.62856,
           "lon": 1.2924,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -181,14 +211,18 @@
           "label": "York, York and North Yorkshire, England, United Kingdom",
           "lat": 53.96566,
           "lon": -1.07431,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "York",
           "label": "York, York and North Yorkshire, England, YO1 8SG, United Kingdom",
           "lat": 53.95906,
           "lon": -1.08154,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -201,21 +235,27 @@
           "label": "Whitby, North Yorkshire, York and North Yorkshire, England, United Kingdom",
           "lat": 54.48662,
           "lon": -0.61359,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Whitby",
           "label": "Whitby, Windsor Terrace, Fishburn Park, Ruswarp, Whitby, North Yorkshire, York and North Yorkshire, England, YO21 1YW, United Kingdom",
           "lat": 54.48432,
           "lon": -0.61453,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Whitby",
           "label": "Whitby, Ellesmere Port, Cheshire West and Chester, England, CH65 9LW, United Kingdom",
           "lat": 53.27352,
           "lon": -2.90498,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -228,7 +268,9 @@
           "label": "Durham, County Durham, North East, England, DH1 3NG, United Kingdom",
           "lat": 54.77701,
           "lon": -1.57562,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -241,7 +283,9 @@
           "label": "Alnwick, Northumberland, North East, England, United Kingdom",
           "lat": 55.41334,
           "lon": -1.70724,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -254,7 +298,9 @@
           "label": "City of Edinburgh, Scotland, United Kingdom",
           "lat": 55.95335,
           "lon": -3.18837,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -267,14 +313,18 @@
           "label": "Pitlochry, Perth and Kinross, Scotland, PH16 5AB, United Kingdom",
           "lat": 56.70362,
           "lon": -3.73551,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Pitlochry",
           "label": "Pitlochry, Station Road, Pitlochry, Perth and Kinross, Scotland, PH16 5AN, United Kingdom",
           "lat": 56.70236,
           "lon": -3.73564,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -287,7 +337,9 @@
           "label": "Glencoe, Highland, Scotland, PH49 4HS, United Kingdom",
           "lat": 56.68276,
           "lon": -5.10146,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -300,14 +352,18 @@
           "label": "Fort William, Highland, Scotland, PH33 6AJ, United Kingdom",
           "lat": 56.81783,
           "lon": -5.11095,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Fort William",
           "label": "Fort William, Nevis Terrace, The Parade, An Àird, Fort William, Highland, Scotland, PH33 6TQ, United Kingdom",
           "lat": 56.82056,
           "lon": -5.10531,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -320,7 +376,9 @@
           "label": "Portree, Highland, Scotland, IV51 9EH, United Kingdom",
           "lat": 57.41305,
           "lon": -6.19445,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -333,14 +391,18 @@
           "label": "Keswick, Cumberland, England, United Kingdom",
           "lat": 54.60098,
           "lon": -3.13758,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Keswick",
           "label": "Keswick, South Norfolk, Norfolk, England, NR4 6TY, United Kingdom",
           "lat": 52.59217,
           "lon": 1.26301,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -353,7 +415,9 @@
           "label": "Windermere, Westmorland and Furness, England, LA23 1AB, United Kingdom",
           "lat": 54.37948,
           "lon": -2.9062,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -366,14 +430,18 @@
           "label": "Conwy, Wales, United Kingdom",
           "lat": 53.28118,
           "lon": -3.8287,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Conwy",
           "label": "Conwy, Town Walls, Conwy Marina Village, Conwy, Wales, LL32 8HT, United Kingdom",
           "lat": 53.28009,
           "lon": -3.8307,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -386,21 +454,27 @@
           "label": "Betws-y-coed, Conwy, Wales, United Kingdom",
           "lat": 53.09424,
           "lon": -3.82513,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Betws-y-Coed",
           "label": "Betws-y-Coed, Betws Y Coed Station Footbridge, Betws-y-coed, Conwy, Wales, LL24 0AE, United Kingdom",
           "lat": 53.09269,
           "lon": -3.80054,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Betws-y-coed",
           "label": "Betws-y-coed, Conwy, Wales, LL24 0AD, United Kingdom",
           "lat": 53.09145,
           "lon": -3.8028,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -413,7 +487,9 @@
           "label": "St Davids, Pembrokeshire, Wales, SA62 6SE, United Kingdom",
           "lat": 51.88106,
           "lon": -5.26585,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -426,14 +502,18 @@
           "label": "Tenby, Pembrokeshire, Wales, United Kingdom",
           "lat": 51.67261,
           "lon": -4.70504,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Tenby",
           "label": "Tenby, Clement Terrace, Tenby, Pembrokeshire, Wales, SA70 7LA, United Kingdom",
           "lat": 51.67297,
           "lon": -4.70674,
-          "country": "GB"
+          "country": "GB",
+          "region": "Wales",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -446,7 +526,9 @@
           "label": "St. Ives, Cornwall, England, United Kingdom",
           "lat": 50.21491,
           "lon": -5.47951,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -459,7 +541,9 @@
           "label": "Dartmouth, Devon, Devon and Torbay, England, United Kingdom",
           "lat": 50.35148,
           "lon": -3.58384,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -472,7 +556,9 @@
           "label": "Lyme Regis, Dorset, England, United Kingdom",
           "lat": 50.72529,
           "lon": -2.93456,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -485,14 +571,18 @@
           "label": "Stratford-upon-Avon, Stratford-on-Avon, Warwickshire, England, United Kingdom",
           "lat": 52.19278,
           "lon": -1.70634,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Stratford-upon-Avon",
           "label": "Stratford-upon-Avon, Stephenson Row, Stratford-upon-Avon, Stratford-on-Avon, Warwickshire, England, CV37 6EQ, United Kingdom",
           "lat": 52.19494,
           "lon": -1.7163,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -505,14 +595,18 @@
           "label": "Ludlow, Shropshire, England, United Kingdom",
           "lat": 52.36799,
           "lon": -2.71931,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Ludlow",
           "label": "Ludlow, Station Drive, Ludlow, Shropshire, England, SY8 2AB, United Kingdom",
           "lat": 52.3711,
           "lon": -2.71598,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -525,7 +619,9 @@
           "label": "Bakewell CP, Derbyshire Dales, Derbyshire, East Midlands, England, United Kingdom",
           "lat": 53.21484,
           "lon": -1.67586,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -538,14 +634,18 @@
           "label": "Oban, Argyll and Bute, Scotland, PA34 4AT, United Kingdom",
           "lat": 56.41202,
           "lon": -5.47237,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         },
         {
           "name": "Oban",
           "label": "Oban, Shore Street, Town Centre, Oban, Argyll and Bute, Scotland, PA34 4LW, United Kingdom",
           "lat": 56.41221,
           "lon": -5.47458,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -558,7 +658,9 @@
           "label": "Craignure, Argyll and Bute, Scotland, United Kingdom",
           "lat": 56.46841,
           "lon": -5.70117,
-          "country": "GB"
+          "country": "GB",
+          "region": "Scotland",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -571,7 +673,9 @@
           "label": "Portsmouth, England, United Kingdom",
           "lat": 50.80003,
           "lon": -1.0906,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     },
@@ -584,7 +688,9 @@
           "label": "Ryde, Isle of Wight, England, United Kingdom",
           "lat": 50.72999,
           "lon": -1.16037,
-          "country": "GB"
+          "country": "GB",
+          "region": "England",
+          "countryName": "United Kingdom"
         }
       ]
     }

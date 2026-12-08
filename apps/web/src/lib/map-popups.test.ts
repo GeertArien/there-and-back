@@ -47,6 +47,13 @@ describe("the itinerary map's popups", () => {
     expect(shape.lines.map((l) => l.popup?.link?.href)).toEqual(["/legs/0", "/legs/1", "/legs/2"]);
   });
 
+  it("a stop with a cover picture shows its small version, with who made it", () => {
+    const bath = itinerary().stops[1]!;
+    const image = { url: "https://x/l.jpg", thumbUrl: "https://x/t.jpg", width: 1280, height: 853, credit: "Ann", license: "CC BY 4.0", sourcePageUrl: "https://x/p" };
+    expect(stopPopup({ ...bath, image }, 2, "/s").image).toEqual({ src: "https://x/t.jpg", credit: "Ann, CC BY 4.0" });
+    expect(stopPopup(bath, 2, "/s").image).toBeUndefined();
+  });
+
   it("names markers for screen readers", () => {
     expect(markerLabel({ kind: "stop", name: "Bath", number: 2 }, 7, "3 nights")).toBe("Stop 2 of 7: Bath, 3 nights");
     expect(markerLabel({ kind: "origin", name: "Antwerp", number: null }, 7)).toBe("Antwerp, start and end of the route");

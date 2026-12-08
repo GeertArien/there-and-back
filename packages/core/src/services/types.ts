@@ -4,6 +4,8 @@ import type { TripEvents } from "./events.js";
 import type { GeocodingService } from "./geocoding.js";
 import type { ItineraryService } from "./itinerary-service.js";
 import type { MemberService } from "./member-service.js";
+import type { PlaceBackground } from "./place-background.js";
+import type { PlaceImageService } from "./place-images.js";
 import type { IdeaService, PlaceService } from "./place-service.js";
 import type { StopService } from "./stop-service.js";
 import type { TripService } from "./trip-service.js";
@@ -31,4 +33,11 @@ export interface Services {
   access: AccessService;
   /** Who a trip is shared with: list, share, unshare, leave, and the users to pick from. */
   members: MemberService;
+  /** Pictures of places from the cache (decision 56). */
+  placeImages: PlaceImageService;
+  /**
+   * The background lookups of regions and pictures (decision 56). Only the
+   * server starts it; until then nothing is looked up.
+   */
+  background: PlaceBackground;
 }

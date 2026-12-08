@@ -12,6 +12,7 @@ import type {
 } from "../repositories/types.js";
 import { ToolError } from "../tools/types.js";
 import { addDays, formatPlainDate } from "./dates.js";
+import { imageRef, routeImages, type ImageRef, type PlaceImageRef, type PlaceImageService } from "./place-images.js";
 import { ideaView, type IdeaView } from "./place-service.js";
 import { validate, type ItineraryValidator, type Leg, type Violation } from "./validation.js";
 
@@ -35,8 +36,16 @@ export interface StopView {
    * clients move over; places replaced the per-stop reason (decision 48).
    */
   reason: string;
+  /** The place's stars, 0 to 3. */
+  stars: number;
+  /** @deprecated `stars > 0`, for one release (decision 56). */
   starred: boolean;
+  region: string;
+  country: string;
   commentsCount: number;
+  /** The place's cover picture; null when it has none (yet). */
+  image: ImageRef | null;
+  imagesPending: boolean;
   nights: number;
   position: number;
   /** `YYYY-MM-DD`; null while the trip has no start date. */
@@ -83,6 +92,8 @@ export interface ItineraryView {
   position: number;
   createdAt: string;
   stops: StopView[];
+  /** One picture per place in route order, each place once (derived, decision 56). */
+  images: PlaceImageRef[];
   summary: ItinerarySummary;
   violations: Violation[];
 }
@@ -146,6 +157,7 @@ export class ItineraryViews {
     private readonly itineraries: ItineraryRepository,
     private readonly legService: LegService,
     private readonly validators: readonly ItineraryValidator[],
+    private readonly images: PlaceImageService,
   ) {}
 
   async get(itineraryId: string, options: ViewOptions = {}): Promise<ItineraryView> {
@@ -161,12 +173,14 @@ export class ItineraryViews {
   async build(trip: TripRecord, itinerary: ItineraryRecord, options: ViewOptions = {}): Promise<ItineraryView> {
     const stops = itinerary.stops;
     const { legs, routingAvailable } = await this.legs(trip, itinerary, options);
+    const pictures = await this.images.forPlaces(stops.map((s) => s.place));
 
     let cursor = trip.startDate;
     const stopViews: StopView[] = stops.map((s) => {
       const arrival = cursor;
       const departure = arrival ? addDays(arrival, s.nights) : null;
       cursor = departure;
+      const set = pictures.get(s.placeId);
       return {
         id: s.id,
         itineraryId: s.itineraryId,
@@ -176,8 +190,13 @@ export class ItineraryViews {
         lon: s.place.lon,
         description: s.place.description,
         reason: s.place.description,
-        starred: s.place.starred,
+        stars: s.place.stars,
+        starred: s.place.stars > 0,
+        region: s.place.region,
+        country: s.place.country,
         commentsCount: s.place.commentsCount,
+        image: set?.images[0] ? imageRef(set.images[0]) : null,
+        imagesPending: set?.pending ?? false,
         nights: s.nights,
         position: s.position,
         arrivalDate: arrival ? formatPlainDate(arrival) : null,
@@ -237,6 +256,7 @@ export class ItineraryViews {
       position: itinerary.position,
       createdAt: itinerary.createdAt.toISOString(),
       stops: stopViews,
+      images: routeImages(stopViews, new Map(stopViews.map((s) => [s.placeId, s.image]))),
       summary,
       violations,
     };

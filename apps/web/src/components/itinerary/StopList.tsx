@@ -178,6 +178,8 @@ export function StopList(props: StopListProps) {
                   linkState={props.linkState}
                   // The map's numbers are the server's order; while a stop is held or a move is on its way they would not match.
                   number={drag === null && props.violations !== null ? index + 1 : null}
+                  // While reading: the place's picture, the room kept when only some stops have one.
+                  thumb={editing || !stops.some((s) => s.image) ? null : stop.image ? "show" : "room"}
                   hot={!editing && props.hotStopId === stop.id}
                   onHot={props.onHotStop ? (on) => props.onHotStop?.(on ? stop.id : null) : undefined}
                   onShowOnMap={props.onShowOnMap && !editing ? () => props.onShowOnMap?.(stop.id) : undefined}

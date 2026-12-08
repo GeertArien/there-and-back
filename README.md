@@ -123,10 +123,14 @@ stop, per leg and per place:
   longest drive, a small map and what is wrong with it in plain sentences.
   Copy, rename, delete, or choose the one you will travel. The old
   addresses (`…/route/options`, `…/route/compare`, `…/route/mix`) lead here.
-- **Places**: every place of the trip, starred ones first, each with a star
-  to tap, the itineraries it is used in and how many ideas and comments it
-  has. Places no itinerary uses stay listed. **Add a place** adds one by
-  name.
+- **Places**: every place of the trip, grouped under quiet headings by
+  region ("Wales", "Scotland"; with the country next to each region when
+  the trip crosses a border), most stars first within each, or **By
+  stars** as one list (the choice is remembered on each device). Each row
+  has the place's picture, the itineraries it is used in, how many ideas
+  and comments it has, and three stars to tap: 3 must see, 2 want to, 1
+  maybe; tap the current number again to clear it. Places no itinerary
+  uses stay listed. **Add a place** adds one by name.
 - **An itinerary's page** (tap its name, or **Edit stops**): the detailed
   overview of one itinerary, with a larger map and its stops as one list from
   home and back, the drive between each pair, nights, dates and totals. Tap
@@ -139,13 +143,27 @@ stop, per leg and per place:
   leaving, what in the itinerary has to be booked ahead, and its place to
   read (description, map, ideas, number of comments) with **Open place**.
 - **A place's page**: where a place is changed. A place (its name,
-  description, star, ideas and comments) is shared by every itinerary that
-  uses it, and the page says so: renaming moves it in all of them. It lists
+  description, stars, region, pictures, ideas and comments) is shared by
+  every itinerary that uses it, and the page says so: renaming moves it in
+  all of them. Its pictures are a slideshow at the top (swipe, or the
+  arrows), always with who made the shown one and its licence, linked to
+  its page; a tap opens it larger. The picture's menu chooses the cover,
+  hides a picture (and shows hidden ones again) and looks for pictures
+  again. The region can be typed (any name, e.g. "Cotswolds") or looked
+  up again. It lists
   the itineraries that use it, with their nights; comments show who wrote
   them and when. A place can be deleted once no itinerary uses it.
 - **A leg's page**: from where to where, the driving, each ferry or car
   shuttle train and the time door to door, the brief's limit measured on
   the driving only, a map, and the previous and next legs.
+
+**Pictures** (see [Pictures of places](#pictures-of-places)) show
+wherever they help recognise a place, and nowhere they get in the way: a
+band of up to four on each trip in the trips list and on its Brief, up to
+three beside each itinerary card's map, a strip of the places at the top of
+an itinerary's page with a small one per stop, the cover on a stop's page
+and in a pin's box on the map. Nothing moves by itself; a place without
+pictures simply has none.
 
 **Maps.** The maps on these pages can be moved and zoomed: + and −, a
 button that fits the whole route again, dragging and pinching. Stops are
@@ -206,6 +224,8 @@ not: they are set in the app, under Settings → AI and Settings → Tool server
 | `GEO_FIXTURE_PATH` | the shipped UK fixture | Recorded answers for the `fixture` providers. |
 | `GEO_TIMEOUT_MS` | `15000` | Timeout per routing or geocoding request. |
 | `GEO_CONCURRENCY` | `2` | How many legs are fetched at once. |
+| `IMAGES_PROVIDER` | follows the geocoder: `wikimedia` with `nominatim` or `openrouteservice`, `fixture` with `fixture`, else `none` | Where pictures of places come from: `wikimedia`, `fixture` or `none`. See [Pictures of places](#pictures-of-places). |
+| `IMAGES_TIMEOUT_MS` | `15000` | Timeout per picture request. |
 | `SECRETS_KEY` | empty | The secret the keys saved in Settings → AI and Settings → Tool servers are encrypted with: 32 random bytes in base64 (`openssl rand -base64 32`). Without it no key can be saved and saved keys are not used; providers and tool servers without a key still work. |
 | `FEATURE_REQUESTS_REPO` | empty | The GitHub repository (`owner/name`) the assistant files feature requests in, through a tool server's issue tools; see [Feature requests](#feature-requests). Empty: off. Anything that is not `owner/name` stops the server at start with a message naming the variable. |
 | `AI_PROVIDER` | empty | Only `scripted`: the built-in demo script for tests and CI, which wins over Settings → AI and also gets a built-in tool server with fixed UK search results. Any other value (and `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_MAX_TOKENS`) is no longer read; the server warns at start. |
@@ -240,6 +260,41 @@ crossings, apart from the driving: "driving" figures and the longest-drive
 rule leave them out, and totals show both. With openrouteservice and OSRM
 this comes from the route itself; a leg cached before this was added is
 fetched again once.
+
+The geocoder also gives each place its **region and country** (England,
+Scotland, Wales; a French région), which the places list is grouped by. A
+place given by coordinates, or from before regions existed, gets them from
+a reverse lookup in the background after the server starts, one request at
+a time; open pages update by themselves. A region typed by hand (for example
+"Cotswolds", through the assistant or `PATCH /api/places/:placeId`) stays
+until the place is moved.
+
+### Pictures of places
+
+Each place gets a few photos, looked up in the background and cached, so a
+page never waits for them. The start-up log has one `images:` line saying
+where they come from.
+
+- **wikimedia** (the default with Nominatim or openrouteservice): photos
+  from the place's English Wikipedia article and from Wikimedia Commons
+  near it. Only freely licensed photos (no maps, flags, coats of arms,
+  logos or small files). Every picture shows its author and licence and
+  links to its page on Commons, as the licences ask. The server talks to
+  `en.wikipedia.org` and `commons.wikimedia.org` with a User-Agent naming
+  the app and this repository; the browser loads the pictures from
+  `upload.wikimedia.org`. Answers are kept 90 days (an empty one 7 days).
+  When Wikimedia is busy (it rate-limits shared addresses), a lookup waits
+  and retries a few times, and otherwise tries again later, from 10
+  minutes up to a few hours; the log says so.
+- **fixture**: generated placeholder pictures for the UK fixture places,
+  for tests, CI and demos. No network.
+- **none** (the default without a geocoder): no pictures.
+
+A picture can be hidden, and one chosen as the place's cover; both are
+ordinary changes (with undo). Only pictures the provider offered can be
+chosen, so nobody (the assistant included) can put another web address on
+the page. "Look up again" (`refresh_place_images`) forgets a place's
+pictures and fetches them anew, for instance after a rename.
 
 ### The assistant
 
@@ -666,22 +721,23 @@ Three prompts (flows) guide a conversation; each takes a `tripId`:
 
 ### Tools
 
-The same 34 tools are the REST API (see `/docs`). The in-app assistant also
+The same 35 tools are the REST API (see `/docs`). The in-app assistant also
 gets the tools of the [tool servers](#tool-servers); an MCP client has its own
 servers for that.
 
 A stop is a place with a number of nights. Places belong to the trip and are
-shared by its itineraries: a place's description, star, ideas and comments
-show in every itinerary that uses it.
+shared by its itineraries: a place's description, stars (3 must see,
+2 want to, 1 maybe), region, pictures, ideas and comments show in every
+itinerary that uses it.
 
 | Tool | What it does |
 | --- | --- |
 | `list_trips` | Lists all trips (in sign-in mode: yours), newest first, with your role and the members. |
 | `create_trip` | Creates a trip with a title and any brief fields known so far. |
-| `get_trip` | Returns a trip's brief, a compact list of its itineraries and a compact list of its places, with your role and the members. |
+| `get_trip` | Returns a trip's brief, a compact list of its itineraries and a compact list of its places (with stars and region), a few cover pictures, your role and the members. |
 | `update_brief` | Changes any of the trip's brief fields (dates, origin, nights, max drive per leg, pace, interests, constraints). |
 | `list_itineraries` | Lists a trip's itineraries, compact or in full. |
-| `get_itinerary` | Returns an itinerary with its stops (each with its place: name, description, star, ideas, number of comments) and dates, a summary (legs and totals split into driving and crossings, longest leg by driving, book-ahead ideas) and violations. |
+| `get_itinerary` | Returns an itinerary with its stops (each with its place: name, description, stars, region, cover picture, ideas, number of comments) and dates, a summary (legs and totals split into driving and crossings, longest leg by driving, book-ahead ideas) and violations. |
 | `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop's place is one of the trip's places (`placeId`), a name (`placeName`: the trip's place of that name is reused, otherwise it is added) or the place of another stop (`copyFromStopId`). |
 | `update_itinerary` | Changes an itinerary's name or theme. |
 | `copy_itinerary` | Copies an itinerary with its stops (at the same places), to change the copy and keep the original. |
@@ -691,10 +747,11 @@ show in every itinerary that uses it.
 | `update_stop` | Changes a stop's nights, or puts it at another place. |
 | `move_stop` | Moves a stop within its itinerary or into another one of the same trip. |
 | `remove_stop` | Removes a stop; its place stays. |
-| `list_places` | Lists the trip's places (used now, used before, or collected), starred first, with where each is used. |
-| `get_place` | Returns a place with its ideas, its comments and where it is used. |
+| `list_places` | Lists the trip's places (used now, used before, or collected), most stars first, with region, country, cover picture and where each is used. |
+| `get_place` | Returns a place with its ideas, its comments, its pictures and where it is used. |
 | `create_place` | Adds a place to the trip without putting it in an itinerary. |
-| `update_place` | Changes a place's name, coordinates, description or star, in every itinerary that uses it. |
+| `update_place` | Changes a place's name, coordinates, description, stars (0–3), region or country, cover picture or hidden pictures, in every itinerary that uses it. |
+| `refresh_place_images` | Looks a place's pictures up again (not a change to the trip). |
 | `delete_place` | Deletes a place that no itinerary uses. |
 | `add_place_comment` | Adds a comment to a place, with who wrote it. |
 | `update_place_comment` | Changes a comment's text. |

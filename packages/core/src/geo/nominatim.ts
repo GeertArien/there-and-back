@@ -25,9 +25,30 @@ const item = z.object({
   lon: z.string(),
   name: z.string().optional(),
   display_name: z.string(),
-  address: z.object({ country_code: z.string().optional() }).passthrough().optional(),
+  address: z
+    .object({
+      country_code: z.string().optional(),
+      country: z.string().optional(),
+      state: z.string().optional(),
+      province: z.string().optional(),
+      region: z.string().optional(),
+      state_district: z.string().optional(),
+    })
+    .passthrough()
+    .optional(),
 });
 const answer = z.array(z.unknown());
+
+/**
+ * The region people travel by, from a Nominatim address. `state` first: in
+ * the UK it is England, Scotland, Wales or Northern Ireland, in France the
+ * région (Auvergne-Rhône-Alpes), in Germany the Land. France's `region` is
+ * "Metropolitan France", which is why `region` comes after `province`.
+ */
+function regionOf(address: z.infer<typeof item>["address"]): string | undefined {
+  const value = address?.state ?? address?.province ?? address?.region ?? address?.state_district;
+  return value?.trim() || undefined;
+}
 
 export class NominatimGeocoder implements Geocoder {
   readonly id = "nominatim";
@@ -65,6 +86,32 @@ export class NominatimGeocoder implements Geocoder {
     }
     return parseNominatimSearch(res.text);
   }
+
+  async reverse(lat: number, lon: number): Promise<Place | null> {
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lon),
+      format: "jsonv2",
+      // Town level: at full detail the answer is the nearest bank or bench.
+      zoom: "10",
+      addressdetails: "1",
+      "accept-language": this.options.language ?? "en",
+    });
+    const res = await geoRequest(
+      {
+        url: `${this.baseUrl}/reverse?${params}`,
+        init: { headers: { "User-Agent": this.options.userAgent, Accept: "application/json" } },
+        service: "Nominatim",
+        authHint: "Nominatim blocks clients that break its usage policy; check NOMINATIM_USER_AGENT.",
+        limiter: this.limiter,
+      },
+      this.options,
+    );
+    if (res.status !== 200) {
+      throw new GeoUnavailableError(`Nominatim answered HTTP ${res.status}${detail(res.text)}`);
+    }
+    return parseNominatimReverse(res.text);
+  }
 }
 
 export function clampLimit(limit: number | undefined): number {
@@ -85,14 +132,38 @@ export function parseNominatimSearch(text: string): Place[] {
     const lat = Number(one.data.lat);
     const lon = Number(one.data.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    const country = one.data.address?.country_code?.toUpperCase();
-    places.push({
-      name: one.data.name || one.data.display_name.split(",")[0]!.trim(),
-      label: one.data.display_name,
-      lat: round5(lat),
-      lon: round5(lon),
-      ...(country ? { country } : {}),
-    });
+    places.push(toPlace(one.data, lat, lon));
   }
   return places;
+}
+
+function toPlace(data: z.infer<typeof item>, lat: number, lon: number): Place {
+  const country = data.address?.country_code?.toUpperCase();
+  const region = regionOf(data.address);
+  const countryName = data.address?.country?.trim();
+  return {
+    name: data.name || data.display_name.split(",")[0]!.trim(),
+    label: data.display_name,
+    lat: round5(lat),
+    lon: round5(lon),
+    ...(country ? { country } : {}),
+    ...(region ? { region } : {}),
+    ...(countryName ? { countryName } : {}),
+  };
+}
+
+/**
+ * Exported for tests: a jsonv2 /reverse answer. Where there is nothing (the
+ * open sea) Nominatim answers HTTP 200 with `{"error": "Unable to geocode"}`;
+ * that is null, not a failure.
+ */
+export function parseNominatimReverse(text: string): Place | null {
+  const json = parseJson(text, "Nominatim");
+  if (json && typeof json === "object" && "error" in json) return null;
+  const one = item.safeParse(json);
+  if (!one.success) throw new GeoUnavailableError(`Nominatim sent an unexpected answer${detail(text)}`);
+  const lat = Number(one.data.lat);
+  const lon = Number(one.data.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return toPlace(one.data, lat, lon);
 }

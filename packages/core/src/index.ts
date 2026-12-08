@@ -48,6 +48,12 @@ export type {
   PlaceUseView,
 } from "./services/place-service.js";
 export type { ItineraryMutationResult } from "./services/itinerary-service.js";
+// Pictures and regions of places (decision 56).
+export * from "./images/index.js";
+export { BackgroundQueue } from "./services/background.js";
+export { PlaceBackground } from "./services/place-background.js";
+export { PlaceImageService, type ImageRef, type PlaceImageRef, type PlaceImageSet } from "./services/place-images.js";
+export type { PlaceUpdateInput } from "./services/place-service.js";
 export { TOOLS } from "./tools/index.js";
 export { FLOWS, type Flow } from "./flows/index.js";
 export * from "./geo/index.js";

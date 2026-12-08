@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { TEXT_LINK } from "@/components/ItineraryCard";
+import { Gallery, HiddenPictures, PictureMenu, type GalleryActions } from "@/components/pictures/Gallery";
 import { nights } from "@/lib/format";
-import { deletePlaceMutation, starPlaceMutation } from "@/lib/queries/places";
+import { deletePlaceMutation, pictureMutation, refreshPicturesMutation, starsMutation } from "@/lib/queries/places";
 import { SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
 import { pointShape } from "@/lib/route-shape";
 import { itineraryPath, placesPath, stopPath, type FromState } from "@/lib/stop-paths";
@@ -16,7 +17,13 @@ import { cn } from "@/lib/utils";
 import { CommentList } from "./CommentList";
 import { EditPlaceSheet } from "./EditPlaceSheet";
 import { IdeaList } from "./IdeaList";
-import { StarToggle } from "./StarMark";
+import { RegionSheet } from "./RegionSheet";
+import { StarPicker } from "./Stars";
+
+/** "Wales · United Kingdom", "Wales", or "" when neither is known. */
+export function regionText(place: { region: string; country: string }): string {
+  return [place.region.trim(), place.country.trim()].filter(Boolean).join(" · ");
+}
 
 /** "Southern Coasts" and "Slow Heart": itinerary names for a sentence. */
 export function itineraryNames(names: string[]): string {
@@ -28,45 +35,72 @@ const HEADING = "text-sm font-medium tracking-wide text-muted-foreground upperca
 
 /**
  * One place of the trip, where everything that belongs to the place is
- * changed: its star, name and shared description, its ideas and comments.
- * Every itinerary that goes there shows the same (decision 48); "Used in"
- * leads to each of those stops. A place no itinerary uses can be deleted.
+ * changed: its stars, region, pictures, name and shared description, its
+ * ideas and comments. Every itinerary that goes there shows the same
+ * (decision 48); "Used in" leads to each of those stops. A place no
+ * itinerary uses can be deleted.
  */
 export function PlaceDetail({ tripId, place }: { tripId: string; place: Place }) {
   const location = useLocation();
   const navigate = useNavigate();
   const ids = { used: useId(), ideas: useId(), comments: useId() };
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "delete" | "region" | "hidden" | null>(null);
   const shape = useMemo(() => pointShape(place.id, place.name, place.lat, place.lon), [place.id, place.name, place.lat, place.lon]);
-  const star = useMutation(starPlaceMutation);
+  const stars = useMutation(starsMutation);
+  const pictures = useMutation(pictureMutation);
+  const refresh = useMutation(refreshPicturesMutation);
   const remove = useMutation(deletePlaceMutation);
   // Pages opened from here come back here, under the place's name.
   const linkState: FromState = { from: location.pathname, label: place.name };
   const itineraryCount = new Set(place.usedIn.map((u) => u.itineraryId)).size;
-  const starred = star.isPending && star.variables ? star.variables.starred : place.starred;
+  const shownStars = stars.isPending && stars.variables ? stars.variables.stars : place.stars;
+  const where = regionText(place);
+  const hiddenUrls = place.hiddenImages.map((i) => i.url);
+  const base = { tripId, placeId: place.id, name: place.name };
+  const pictureActions: GalleryActions = {
+    hiddenCount: place.hiddenImages.length,
+    onCover: (image) => pictures.mutate({ ...base, change: { kind: "cover", url: image.url } }),
+    onHide: (image) =>
+      pictures.mutate({ ...base, change: { kind: "hide", url: image.url, hidden: hiddenUrls, cover: place.coverImageUrl } }),
+    onShowHidden: () => setDialog("hidden"),
+    onRefresh: () => refresh.mutate(base),
+  };
+  const hasGallery = place.images.length > 0 || place.imagesPending;
 
   return (
-    // Wide: the text, ideas and comments on the left at a comfortable line length, the map beside them.
+    // Wide: the pictures, text, ideas and comments on the left at a comfortable line length, the map beside them.
     <article className={cn(SPLIT, "gap-8")}>
-      <div className={cn(SPLIT_MAIN, "flex flex-col gap-8")}>
-        <header className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 className="font-display text-3xl leading-tight wrap-anywhere">{place.name}</h2>
-            <p className="text-muted-foreground">
-              {itineraryCount === 0
-                ? "Not used in an itinerary"
-                : itineraryCount === 1
-                  ? "In 1 itinerary"
-                  : `In ${itineraryCount} itineraries`}
-            </p>
+      <div className={cn(SPLIT_MAIN, "flex flex-col gap-6")}>
+        <Gallery placeName={place.name} images={place.images} pending={place.imagesPending} actions={pictureActions} />
+
+        <header className="flex flex-col gap-1">
+          {/* The name and the stars share a line; what follows has the whole width, so the region is never cut short. */}
+          <div className="flex items-start gap-2">
+            <h2 className="min-w-0 flex-1 font-display text-3xl leading-tight wrap-anywhere">{place.name}</h2>
+            <div className="-mt-1 -mr-2 flex shrink-0 items-center">
+              <StarPicker name={place.name} stars={shownStars} hint onChange={(n) => stars.mutate({ ...base, stars: n })} />
+              {/* Without a gallery its menu is not there: the picture actions wait here. */}
+              {!hasGallery ? <PictureMenu placeName={place.name} actions={pictureActions} triggerClassName="text-muted-foreground" /> : null}
+            </div>
           </div>
-          <StarToggle
-            name={place.name}
-            starred={starred}
-            disabled={star.isPending}
-            onToggle={() => star.mutate({ tripId, placeId: place.id, name: place.name, starred: !place.starred })}
-            className="-mr-2"
-          />
+          <p className="text-muted-foreground">
+            {itineraryCount === 0
+              ? "Not used in an itinerary"
+              : itineraryCount === 1
+                ? "In 1 itinerary"
+                : `In ${itineraryCount} itineraries`}
+          </p>
+          <p className="-ml-1 flex min-w-0 items-center text-muted-foreground">
+            <button
+              type="button"
+              onClick={() => setDialog("region")}
+              aria-label={where ? `Region: ${where}. Change the region` : "No region yet. Set the region"}
+              className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-md px-1 text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="truncate">{where || "No region yet"}</span>
+              <Pencil className="size-3.5 shrink-0 opacity-60" aria-hidden />
+            </button>
+          </p>
         </header>
 
         <section aria-label="Description" className="flex flex-col gap-2">
@@ -154,6 +188,19 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
         tripId={tripId}
         place={place}
         usedIn={itineraryCount}
+      />
+      <RegionSheet
+        open={dialog === "region"}
+        onOpenChange={(open) => setDialog(open ? "region" : null)}
+        tripId={tripId}
+        place={place}
+      />
+      <HiddenPictures
+        open={dialog === "hidden"}
+        onOpenChange={(open) => setDialog(open ? "hidden" : null)}
+        placeName={place.name}
+        images={place.hiddenImages}
+        onShow={(image) => pictures.mutate({ ...base, change: { kind: "show", url: image.url, hidden: hiddenUrls } })}
       />
       <ConfirmDialog
         open={dialog === "delete"}

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { PrismaImageCacheRepository } from "../images/cache.prisma.js";
 import { PrismaChangeRepository } from "./change-repository.js";
 import type { Db } from "./db.js";
 import { PrismaItineraryRepository } from "./itinerary-repository.js";
@@ -22,6 +23,7 @@ function repositories(db: Db): Repositories {
     members: new PrismaMemberRepository(db),
     sessions: new PrismaSessionRepository(db),
     tokens: new PrismaAccessTokenRepository(db),
+    imageCache: new PrismaImageCacheRepository(db),
   };
 }
 

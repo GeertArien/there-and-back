@@ -134,11 +134,55 @@ page: reorder, add and remove stops, and change nights.
 
 **Places**
 
-- [ ] Open **Places**. Expect: every place of the trip, starred ones first,
-      each with the routes it is used in ("Not used in an itinerary" for one
-      no route uses any more) and quiet counts of ideas and comments.
-- [ ] Tap the star of a place lower in the list. Expect: it moves to the
-      top, and its stops show a small star on the route pages.
+- [ ] Open **Places**. Expect: every place of the trip under quiet headings
+      such as "England", "Scotland", "Wales" (a minute after a new trip the
+      regions are still being looked up; they appear by themselves), each
+      with a small picture, the routes it is used in ("Not used in an
+      itinerary" for one no route uses any more), quiet counts of ideas and
+      comments, and three stars on the right. A line at the top says what
+      the stars mean: 3 must see, 2 want to, 1 maybe.
+- [ ] Tap the second star of a place lower in a group. Expect: two stars
+      light up, a notice "Gave … 2 stars." with **Undo**, and the place
+      moves up within its region. Tap the second star again: the stars are
+      cleared. On the route pages its stops show two small stars after the
+      name.
+- [ ] Tap **By stars** at the top. Expect: one list without headings, the
+      places with three stars first. Close the app and open Places again:
+      it is still by stars on this phone (the other phone keeps its own
+      choice). Tap **By region** to go back.
+- [ ] Open a place. Expect: its region and country under the name ("Wales ·
+      United Kingdom"). Tap it, type "Snowdonia", save. Expect: on Places
+      the place now has a heading of its own. Open it again and tap **Look
+      it up again**: it goes back to the looked-up region.
+
+**Pictures**
+
+- [ ] Open a place, e.g. Bath. Expect: a large picture at the top; swipe it
+      sideways for the next one (a counter says "2 / 4"). Under the picture,
+      always, a small line with who made it and its licence; tapping the
+      name opens the picture's page on Wikimedia. Tap the picture itself:
+      it opens larger, with the same line.
+- [ ] Tap **…** on the picture, **Hide this picture**. Expect: it is gone,
+      with **Undo** in the notice. Hide one again, then **…** → **Hidden
+      pictures (1)** → **Show again**: it is back.
+- [ ] Swipe to another picture, **…** → **Use as cover**. Expect: it moves
+      to the front, and the same picture now shows for that place on
+      Places, on the route's card under **Itineraries** and on its stop's
+      page.
+- [ ] **…** → **Look for pictures again**. Expect: a calm "Looking for
+      pictures of …" while it looks, then the pictures again. A place with
+      no pictures at all shows no empty frame, only its name.
+- [ ] Open a route's page. Expect: a strip of its places' pictures under the
+      title, each with the place's name; swipe it sideways; tap one to open
+      that stop. Each stop in the list has a small picture before its name,
+      and a pin's box on the map shows it too.
+- [ ] Open **Itineraries**. Expect: up to three small pictures beside each
+      card's map, so the routes look different at a glance; the cards are
+      no taller than before.
+- [ ] Go back to the trips list. Expect: a band of up to four pictures above
+      the trip's name (from the chosen route); a trip without pictures
+      looks as before. The Brief shows the same band larger, with **Picture
+      credits** to open under it.
 - [ ] **Add a place**, e.g. Portsmouth. Expect: its page opens, not used in
       an itinerary, with **Delete Portsmouth**. Delete it: back on Places,
       with **Undo**. Add a place the trip already has, e.g. Bath. Expect:
@@ -189,6 +233,13 @@ page: reorder, add and remove stops, and change nights.
       text instead of under it, and lines of text that stay a comfortable
       length. Brief, the trips list, Settings and Sharing stay one centred
       column.
+- [ ] Open **Places**. Expect: the groups on the left, the map on the right.
+      Point at a region's heading: its places light up on the map. Hover a
+      star to see what it means.
+- [ ] Open a place. Expect: the pictures above the name, with arrows on the
+      picture; click into it and use the arrow keys to move. A route's page
+      has its strip of pictures above both the list and the map, and the
+      map still starts within the window.
 - [ ] Open the **Assistant**. Expect: it opens as a panel on the right; the
       page beside it stays usable (scroll, click, open other pages) and
       narrows to make room. Close it and the page widens again.

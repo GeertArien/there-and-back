@@ -11,6 +11,8 @@ export interface MapPopup {
   title: string;
   detail: string[];
   link?: { href: string; label: string };
+  /** A small picture above the title (a stop's cover); its tooltip says who made it. */
+  image?: { src: string; credit: string };
 }
 
 export interface RouteMarker {

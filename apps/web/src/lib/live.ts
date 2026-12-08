@@ -21,6 +21,8 @@ import type { Actor } from "@/lib/types";
 
 export type LiveEvent =
   | { type: "hello"; tripId: string; seq: number }
+  /** A place's region or pictures arrived from a background lookup: not a change, refetch quietly. */
+  | { type: "refresh"; tripId: string }
   | {
       type: "change";
       tripId: string;
@@ -40,7 +42,9 @@ export type LiveEvent =
 
 /** One SSE message as a live event; null for anything this app does not know. */
 export function toLiveEvent(message: SseMessage): LiveEvent | null {
-  if (message.event !== "hello" && message.event !== "change" && message.event !== "access") return null;
+  if (message.event !== "hello" && message.event !== "change" && message.event !== "access" && message.event !== "refresh") {
+    return null;
+  }
   let data: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(message.data);
@@ -57,6 +61,7 @@ export function toLiveEvent(message: SseMessage): LiveEvent | null {
     if (data.change !== "granted" && data.change !== "revoked") return null;
     return { type: "access", tripId: data.tripId, change: data.change, summary: typeof data.summary === "string" ? data.summary : null };
   }
+  if (message.event === "refresh") return { type: "refresh", tripId: data.tripId };
   const seq = typeof data.seq === "number" ? data.seq : 0;
   if (message.event === "hello") return { type: "hello", tripId: data.tripId, seq };
   const actor = data.actor as Partial<Actor> | undefined;
@@ -96,6 +101,8 @@ export function isMine(actor: Actor, me: { myName: string; myUserId?: string | n
  * - a change to this trip: refetch, and when someone else made it (another
  *   person, or the AI) a one-line notice with its summary; my own changes
  *   were already refetched by the mutation, and need no notice;
+ * - refresh: refetch, quietly; background data (a region, pictures)
+ *   arrived, which nobody did and nobody can undo;
  * - hello: refetch, quietly. After a reconnect, changes may have been
  *   missed while the stream was down; on the first connection, the page's
  *   data was read before (or while) the stream opened, so a change made in
@@ -110,7 +117,7 @@ export function reactTo(
 ): { invalidate: boolean; notice: string | null } {
   if (event.type === "user-hello" || event.type === "access") return { invalidate: false, notice: null };
   if (event.tripId !== ctx.tripId) return { invalidate: false, notice: null };
-  if (event.type === "hello") return { invalidate: true, notice: null };
+  if (event.type === "hello" || event.type === "refresh") return { invalidate: true, notice: null };
   const mine = isMine(event.actor, ctx);
   return { invalidate: true, notice: mine || !event.summary ? null : event.summary };
 }

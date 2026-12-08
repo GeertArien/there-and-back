@@ -190,7 +190,7 @@ describe("the real registry over REST", () => {
     // Bath is in the copy twice; its idea is listed once, at its first stop.
     expect(withIdea.summary.bookAhead).toEqual([expect.objectContaining({ stopId: bath.id, title: "Thermae Bath Spa" })]);
 
-    // Star it and comment on it, under /places.
+    // Star it (the old yes/no form, still accepted: one star) and comment on it, under /places.
     const starred = await ok<{ place: { starred: boolean } }>("PATCH", `/places/${bathPlace}`, { starred: true });
     expect(starred.place.starred).toBe(true);
     const commented = await ok<{ commentId: string; place: { comments: unknown[] } }>("POST", `/places/${bathPlace}/comments`, {
@@ -204,7 +204,7 @@ describe("the real registry over REST", () => {
       "GET",
       `/trips/${tripId}/changes`,
     );
-    expect(changes.slice(0, 2).map((c) => c.summary)).toEqual(["Anna commented on Bath", "Starred Bath"]);
+    expect(changes.slice(0, 2).map((c) => c.summary)).toEqual(["Anna commented on Bath", "Gave Bath 1 star"]);
     expect(changes.map((c) => c.action)).toEqual([
       "add_place_comment",
       "update_place",
@@ -309,12 +309,12 @@ describe("the OpenAPI document of the real registry", () => {
     );
   const operation = (id: string) => operations().find((o) => o.op.operationId === id)!.op;
 
-  it("lists all 34 tools, one operation each", () => {
+  it("lists all 35 tools, one operation each", () => {
     const ids = operations().map((o) => o.op.operationId).filter(Boolean);
     // 21 from stage 1, the eight place tools (decision 48) and the five
-    // sharing tools (decision 51). Web search is no longer one of them: it
+    // sharing tools (decision 51), refresh_place_images (decision 56). Web search is no longer one of them: it
     // comes from tool servers, which are the assistant's only (decision 53).
-    expect(TOOLS).toHaveLength(34);
+    expect(TOOLS).toHaveLength(35);
     expect(ids).not.toContain("web_search");
     // Plus the live and assistant routes, which are not tools.
     expect(ids.sort()).toEqual([...TOOLS.map((t) => t.name), ...NON_TOOL_OPERATIONS].sort());

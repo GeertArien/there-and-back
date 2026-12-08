@@ -237,6 +237,12 @@ const feature = z.object({
       name: z.string().optional(),
       label: z.string().optional(),
       country_code: z.string().optional(),
+      country: z.string().optional(),
+      // Who's On First's hierarchy, which Pelias uses: in the UK the
+      // macroregion is England or Scotland and the region a county; in
+      // France the macroregion is the région and the region a département.
+      macroregion: z.string().optional(),
+      region: z.string().optional(),
     })
     .passthrough(),
 });
@@ -273,6 +279,30 @@ export class OpenRouteServiceGeocoder implements Geocoder {
     }
     return parseOrsGeocode(res.text);
   }
+
+  async reverse(lat: number, lon: number): Promise<Place | null> {
+    const params = new URLSearchParams({
+      "point.lat": String(lat),
+      "point.lon": String(lon),
+      size: "1",
+      // Town level and up, not the nearest address.
+      layers: "locality,localadmin,county,macrocounty,region,macroregion",
+    });
+    const res = await geoRequest(
+      {
+        url: `${this.baseUrl}/geocode/reverse?${params}`,
+        init: { headers: { Authorization: this.options.apiKey, Accept: "application/json" } },
+        service: "openrouteservice",
+        authHint: AUTH_HINT,
+        limiter: this.limiter,
+      },
+      this.options,
+    );
+    if (res.status !== 200) {
+      throw new GeoUnavailableError(`openrouteservice geocoding answered HTTP ${res.status}${detail(res.text)}`);
+    }
+    return parseOrsGeocode(res.text)[0] ?? null;
+  }
 }
 
 /** Exported for tests: turns a Pelias GeoJSON answer into places. */
@@ -290,12 +320,16 @@ export function parseOrsGeocode(text: string): Place[] {
     const label = props.label ?? props.name;
     if (!label) continue;
     const country = props.country_code?.toUpperCase();
+    const region = (props.macroregion ?? props.region)?.trim();
+    const countryName = props.country?.trim();
     places.push({
       name: props.name ?? label.split(",")[0]!.trim(),
       label,
       lat: round5(lat),
       lon: round5(lon),
       ...(country ? { country } : {}),
+      ...(region ? { region } : {}),
+      ...(countryName ? { countryName } : {}),
     });
   }
   return places;

@@ -1,0 +1,118 @@
+{
+  "batchcomplete": true,
+  "continue": {
+    "gsroffset": 10,
+    "continue": "gsroffset||"
+  },
+  "query": {
+    "pages": [
+      {
+        "pageid": 9602,
+        "ns": 0,
+        "title": "Edinburgh",
+        "index": 1,
+        "coordinates": [
+          {
+            "lat": 55.95333333,
+            "lon": -3.18916667,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Skyline_of_Edinburgh.jpg"
+      },
+      {
+        "pageid": 62093,
+        "ns": 0,
+        "title": "Prince Philip, Duke of Edinburgh",
+        "index": 5,
+        "pageimage": "Duke_of_Edinburgh_33_Allan_Warren.jpg"
+      },
+      {
+        "pageid": 73309,
+        "ns": 0,
+        "title": "Edinburgh Castle",
+        "index": 8,
+        "coordinates": [
+          {
+            "lat": 55.94861111,
+            "lon": -3.20083333,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Edinburgh_Castle_from_Esplanade_20211019.jpg"
+      },
+      {
+        "pageid": 125209,
+        "ns": 0,
+        "title": "Prince Edward, Duke of Edinburgh",
+        "index": 9,
+        "pageimage": "Prince_Edward_2025.jpg"
+      },
+      {
+        "pageid": 153927,
+        "ns": 0,
+        "title": "Duke of Edinburgh",
+        "index": 7,
+        "pageimage": "Coat_of_Arms_of_Edward,_Duke_of_Edinburgh.svg"
+      },
+      {
+        "pageid": 280548,
+        "ns": 0,
+        "title": "Edinburgh Airport",
+        "index": 3,
+        "coordinates": [
+          {
+            "lat": 55.95,
+            "lon": -3.3725,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Edinburgh_Airport.jpg"
+      },
+      {
+        "pageid": 810530,
+        "ns": 0,
+        "title": "Edinburgh Trams",
+        "index": 10,
+        "pageimage": "Edinburgh_tram_03_first_day_of_operation.JPG"
+      },
+      {
+        "pageid": 6654656,
+        "ns": 0,
+        "title": "City of Edinburgh",
+        "index": 4,
+        "pageprops": {
+          "disambiguation": ""
+        }
+      },
+      {
+        "pageid": 23592200,
+        "ns": 0,
+        "title": "University of Edinburgh",
+        "index": 2,
+        "coordinates": [
+          {
+            "lat": 55.95,
+            "lon": -3.18333333,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "The_Temple_of_Fame,_McEwan_Hall,_Edinburgh,_4.jpg"
+      },
+      {
+        "pageid": 32688000,
+        "ns": 0,
+        "title": "Edinburgh Encyclopædia",
+        "index": 6,
+        "pageimage": "EdinburghEncyclopediaAmerican.JPG"
+      }
+    ]
+  },
+  "limits": {
+    "coordinates": 500
+  }
+}

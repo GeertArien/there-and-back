@@ -12,6 +12,14 @@ import { ToolError, type Actor } from "../tools/types.js";
 import type { ChangeLog } from "./change-log.js";
 import { formatPlainDate, parsePlainDate } from "./dates.js";
 import type { GeocodingService, PlaceInput } from "./geocoding.js";
+import {
+  COMPACT_IMAGES,
+  routeImages,
+  tripCover,
+  type ImageRef,
+  type PlaceImageRef,
+  type PlaceImageService,
+} from "./place-images.js";
 import { listPlaces, placeCompact, type PlaceCompact } from "./place-service.js";
 
 /** The brief fields a caller can set; every one is optional. */
@@ -54,6 +62,8 @@ export interface ItineraryCompact {
   createdBy: CreatedBy;
   totalNights: number;
   stops: Array<{ stopId: string; placeId: string; placeName: string; nights: number }>;
+  /** A few of its places' pictures, in route order (derived, decision 56). */
+  images: PlaceImageRef[];
 }
 
 /** One person a trip is shared with, as trip answers list them (decision 51). */
@@ -78,8 +88,10 @@ export function memberCompact(m: MemberRecord): MemberCompact {
 
 export interface TripDetail extends TripView, TripAccess {
   itineraries: ItineraryCompact[];
-  /** The trip's places, starred first, then by name (decision 48). */
+  /** The trip's places, most stars first, then by name (decisions 48, 55). */
   places: PlaceCompact[];
+  /** Pictures for the trip: its chosen itinerary's places, else its starred places, else any (decision 56). */
+  cover: PlaceImageRef[];
 }
 
 export interface TripListItem extends TripAccess {
@@ -89,6 +101,8 @@ export interface TripListItem extends TripAccess {
   originName: string | null;
   totalNights: number | null;
   updatedAt: string;
+  /** As in get_trip. */
+  cover: PlaceImageRef[];
 }
 
 export function tripView(t: TripRecord): TripView {
@@ -109,7 +123,9 @@ export function tripView(t: TripRecord): TripView {
   };
 }
 
-export function itineraryCompact(it: ItineraryRecord): ItineraryCompact {
+/** `covers`: each place's cover picture by place id (PlaceImageService.covers). */
+export function itineraryCompact(it: ItineraryRecord, covers: Map<string, ImageRef | null>): ItineraryCompact {
+  const stops = it.stops.map((s) => ({ stopId: s.id, placeId: s.placeId, placeName: s.place.name, nights: s.nights }));
   return {
     id: it.id,
     name: it.name,
@@ -117,8 +133,14 @@ export function itineraryCompact(it: ItineraryRecord): ItineraryCompact {
     chosen: it.chosen,
     createdBy: it.createdBy,
     totalNights: it.stops.reduce((sum, s) => sum + s.nights, 0),
-    stops: it.stops.map((s) => ({ stopId: s.id, placeId: s.placeId, placeName: s.place.name, nights: s.nights })),
+    stops,
+    images: routeImages(stops, covers, COMPACT_IMAGES),
   };
+}
+
+/** The chosen itinerary's stops, for the trip's cover; none without a chosen one. */
+function chosenStops(itineraries: ItineraryRecord[]) {
+  return (itineraries.find((it) => it.chosen)?.stops ?? []).map((s) => ({ placeId: s.placeId, placeName: s.place.name }));
 }
 
 function access(members: MemberRecord[], userId: string | undefined): TripAccess {
@@ -146,6 +168,7 @@ export class TripService {
     private readonly store: Store,
     private readonly changeLog: ChangeLog,
     private readonly geocoding: GeocodingService,
+    private readonly images: PlaceImageService,
   ) {}
 
   /** The trips the actor can see: their own and those shared with them; all in single-user mode. */
@@ -153,27 +176,36 @@ export class TripService {
     const userId = actor?.userId;
     const trips = userId ? await this.store.trips.listForUser(userId) : await this.store.trips.list();
     const members = await this.store.members.listByTrips(trips.map((t) => t.id));
-    return trips.map((t) => ({
-      id: t.id,
-      title: t.title,
-      startDate: t.startDate ? formatPlainDate(t.startDate) : null,
-      originName: t.originName,
-      totalNights: t.totalNights,
-      updatedAt: t.updatedAt.toISOString(),
-      ...access(members.filter((m) => m.tripId === t.id), userId),
-    }));
+    const out: TripListItem[] = [];
+    for (const t of trips) {
+      const places = await listPlaces(this.store, this.images, t.id);
+      const itineraries = await this.store.itineraries.listByTrip(t.id);
+      out.push({
+        id: t.id,
+        title: t.title,
+        startDate: t.startDate ? formatPlainDate(t.startDate) : null,
+        originName: t.originName,
+        totalNights: t.totalNights,
+        updatedAt: t.updatedAt.toISOString(),
+        ...access(members.filter((m) => m.tripId === t.id), userId),
+        cover: tripCover(chosenStops(itineraries), places),
+      });
+    }
+    return out;
   }
 
   async get(tripId: string, actor?: Actor): Promise<TripDetail> {
     const trip = await this.requireTrip(tripId);
     const itineraries = await this.store.itineraries.listByTrip(tripId);
-    const places = await listPlaces(this.store, tripId);
+    const places = await listPlaces(this.store, this.images, tripId);
     const members = await this.store.members.listByTrip(tripId);
+    const covers = new Map(places.map((p) => [p.id, p.image]));
     return {
       ...tripView(trip),
       ...access(members, actor?.userId),
-      itineraries: itineraries.map(itineraryCompact),
+      itineraries: itineraries.map((it) => itineraryCompact(it, covers)),
       places: places.map(placeCompact),
+      cover: tripCover(chosenStops(itineraries), places),
     };
   }
 

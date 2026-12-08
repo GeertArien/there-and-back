@@ -25,6 +25,7 @@ const listed = (id: string, title: string): TripListItem => ({
   originName: null,
   totalNights: null,
   updatedAt: "2026-12-01T10:00:00.000Z",
+  cover: [],
   role: "member",
   members: [ann, bob],
 });

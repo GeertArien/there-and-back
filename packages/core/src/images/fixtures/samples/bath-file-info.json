@@ -1,0 +1,795 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "ns": 6,
+        "title": "File:Royal Crescent in Bath, England - July 2006.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 2208976,
+            "width": 7000,
+            "height": 1095,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Royal_Crescent_in_Bath%2C_England_-_July_2006.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Royal_Crescent_in_Bath,_England_-_July_2006.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/1233704",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Royal Crescent in Bath, England - July 2006",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 2.5",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/2.5",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Roman Baths c1900 2.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 2316519,
+            "width": 3585,
+            "height": 2663,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Roman_Baths_c1900_2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Roman_Baths_c1900_2.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/9764623",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Roman Baths c1900 2",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "This image  is available from the United States <a href=\"//commons.wikimedia.org/wiki/Library_of_Congress\" title=\"Library of Congress\">Library of Congress</a>'s <a rel=\"nofollow\" class=\"external text\" href=\"//www.loc.gov/rr/print/\">Prints and Photographs division</a><br> under the digital ID <a rel=\"nofollow\" class=\"external text\" href=\"https://hdl.loc.gov/loc.pnp/ppmsc.07998\">ppmsc.07998</a>.<br><small>This tag does not indicate the copyright status of the attached work. <span style=\"white-space:nowrap\">A normal <a href=\"//commons.wikimedia.org/wiki/Special:MyLanguage/Commons:Copyright_tags\" title=\"Special:MyLanguage/Commons:Copyright tags\">copyright tag</a> is still required.</span> <span style=\"white-space:nowrap\">See <a href=\"//commons.wikimedia.org/wiki/Special:MyLanguage/Commons:Licensing\" title=\"Special:MyLanguage/Commons:Licensing\">Commons:Licensing</a>.</span></small>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Pulteney Bridge, Bath 2.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 3204058,
+            "width": 2123,
+            "height": 2999,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Pulteney_Bridge%2C_Bath_2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Pulteney_Bridge,_Bath_2.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/2151963",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Pulteney Bridge, Bath 2",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:MichaelMaggs\" title=\"User:MichaelMaggs\">MichaelMaggs</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 2.5",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/2.5",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Prospect of Bath in 1673.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 1838450,
+            "width": 2039,
+            "height": 1315,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Prospect_of_Bath_in_1673.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Prospect_of_Bath_in_1673.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133213353",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Prospect of Bath in 1673",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "Detail from <a href=\"//commons.wikimedia.org/wiki/File:Millerd1728full.jpg\" title=\"File:Millerd1728full.jpg\">the 1728 updated edition</a> of James Millerd's map <i>An Exact Delineation of the Famous Citty of Bristoll and Suburbs</i>, <a href=\"//commons.wikimedia.org/wiki/File:Millerd_Map_of_Bristol.jpg\" title=\"File:Millerd Map of Bristol.jpg\">first published in 1673</a>. Digitisation undertaken by the <a class=\"external text\" href=\"https://en.wikipedia.org/wiki/Bristol_Record_Society\">Bristol Record Society</a> of an engraving owned by the <a rel=\"nofollow\" class=\"external text\" href=\"https://www.merchantventurers.com/\">Society of Merchant Venturers</a>, Bristol.",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a class=\"external text\" href=\"https://en.wikipedia.org/wiki/James_Millerd\">James Millerd</a> and unknown later editors.",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Galería de Arte Victoria, Bath, Inglaterra, 2014-08-12, DD 54.JPG",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 7263698,
+            "width": 4178,
+            "height": 3001,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Galer%C3%ADa_de_Arte_Victoria%2C_Bath%2C_Inglaterra%2C_2014-08-12%2C_DD_54.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Galer%C3%ADa_de_Arte_Victoria,_Bath,_Inglaterra,_2014-08-12,_DD_54.JPG",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/35304294",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Galería de Arte Victoria, Bath, Inglaterra, 2014-08-12, DD 54",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://www.wikidata.org/wiki/Q28147777\" class=\"extiw\" title=\"d:Q28147777\"><span title=\"Spanish photographer\">Diego Delso</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Christadelphian Hall (Bath).JPG",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 162057,
+            "width": 768,
+            "height": 1024,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Christadelphian_Hall_%28Bath%29.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Christadelphian_Hall_(Bath).JPG",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/1264572",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Christadelphian Hall (Bath)",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "Sirdon",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath rec.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 88796,
+            "width": 640,
+            "height": 480,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Bath_rec.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_rec.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/8726235",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath rec",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "From <a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/photo/538641\">geograph.org.uk</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/profile/8569\">Jonathan Billinger</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 2.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/2.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath half-marathon 2026 runners pass Stothert & Pitt Newark works, Lower Bristol Road.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 4150686,
+            "width": 4608,
+            "height": 2074,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/af/Bath_half-marathon_2026_runners_pass_Stothert_%26_Pitt_Newark_works%2C_Lower_Bristol_Road.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_half-marathon_2026_runners_pass_Stothert_%26_Pitt_Newark_works,_Lower_Bristol_Road.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/186238930",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath half-marathon 2026 runners pass Stothert & Pitt Newark works, Lower Bristol Road",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Tek_monde&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Tek monde (page does not exist)\">Tek monde</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath abbey from the east arp.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 3300648,
+            "width": 2024,
+            "height": 1457,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Bath_abbey_from_the_east_arp.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_abbey_from_the_east_arp.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/5156463",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath abbey from the east arp",
+                "source": "mediawiki-metadata"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath First 39000 LJ07ECE hybrid bus.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 246729,
+            "width": 1024,
+            "height": 768,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Bath_First_39000_LJ07ECE_hybrid_bus.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_First_39000_LJ07ECE_hybrid_bus.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/15182077",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath First 39000 LJ07ECE hybrid bus",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Geof_Sheppard\" title=\"User:Geof Sheppard\">Geof Sheppard</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath Abbey and Entertainer - July 2006.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 1051857,
+            "width": 2140,
+            "height": 1421,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Bath_Abbey_and_Entertainer_-_July_2006.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_Abbey_and_Entertainer_-_July_2006.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/1230528",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath Abbey and Entertainer - July 2006",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 2.5",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/2.5",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath Abbey From Roman Baths Gallery.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 909961,
+            "width": 2272,
+            "height": 1704,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Bath_Abbey_From_Roman_Baths_Gallery.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_Abbey_From_Roman_Baths_Gallery.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/2980065",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath Abbey From Roman Baths Gallery",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "English Wikipedia",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "Graham Rice (<a href=\"https://en.wikipedia.org/wiki/User:Grahamerice\" class=\"extiw\" title=\"en:User:Grahamerice\">en:User:Grahamerice</a>), English Wikipedia",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath Abbey 2024 01.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 13227702,
+            "width": 5127,
+            "height": 3484,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Bath_Abbey_2024_01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_Abbey_2024_01.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/153335774",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath Abbey 2024 01",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Julian_Herzog\" title=\"User:Julian Herzog\">Julian Herzog</a> (<a rel=\"nofollow\" class=\"external text\" href=\"http://julianherzog.com\">Website</a>)<br>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Bath - Parade Gardens - July 2006.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 3127093,
+            "width": 4159,
+            "height": 1972,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Bath_-_Parade_Gardens_-_July_2006.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_-_Parade_Gardens_-_July_2006.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/1234389",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath - Parade Gardens - July 2006",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 2.5",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/2.5",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:BathSallyLunn's.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 4848558,
+            "width": 2186,
+            "height": 3420,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/01/BathSallyLunn%27s.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:BathSallyLunn%27s.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/16440617",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "BathSallyLunn's",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Rodhullandemu\" title=\"User:Rodhullandemu\">Rodhullandemu</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:2008 at Bath Spa station - view from Widecombe.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 986339,
+            "width": 2732,
+            "height": 1143,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/82/2008_at_Bath_Spa_station_-_view_from_Widecombe.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:2008_at_Bath_Spa_station_-_view_from_Widecombe.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/7500680",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "2008 at Bath Spa station - view from Widecombe",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Geof_Sheppard\" title=\"User:Geof Sheppard\">Geof Sheppard</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 17114699,
+        "ns": 6,
+        "title": "File:Roman Baths in Bath Spa, England - July 2006.jpg",
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 2829908,
+            "width": 2638,
+            "height": 2296,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Roman_Baths_in_Bath_Spa%2C_England_-_July_2006.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Roman_Baths_in_Bath_Spa,_England_-_July_2006.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/1231248",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Roman Baths in Bath Spa, England - July 2006",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 2.5",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/2.5",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 45482721,
+        "ns": 6,
+        "title": "File:Bath Abbey Exterior, Somerset, UK - Diliff.jpg",
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 7180483,
+            "width": 4523,
+            "height": 5000,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Bath_Abbey_Exterior%2C_Somerset%2C_UK_-_Diliff.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_Abbey_Exterior,_Somerset,_UK_-_Diliff.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/33921347",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath Abbey Exterior, Somerset, UK - Diliff",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 45482726,
+        "ns": 6,
+        "title": "File:Bath Abbey Nave Fan Vaulting, Somerset, UK - Diliff.jpg",
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 12293135,
+            "width": 4796,
+            "height": 7064,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Bath_Abbey_Nave_Fan_Vaulting%2C_Somerset%2C_UK_-_Diliff.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bath_Abbey_Nave_Fan_Vaulting,_Somerset,_UK_-_Diliff.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/33922859",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bath Abbey Nave Fan Vaulting, Somerset, UK - Diliff",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 50131834,
+        "ns": 6,
+        "title": "File:Bathwick Hill, Bath, Somerset, UK - Diliff.jpg",
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 4117770,
+            "width": 4000,
+            "height": 2810,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/91/Bathwick_Hill%2C_Bath%2C_Somerset%2C_UK_-_Diliff.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bathwick_Hill,_Bath,_Somerset,_UK_-_Diliff.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/33975416",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Bathwick Hill, Bath, Somerset, UK - Diliff",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      }
+    ]
+  }
+}

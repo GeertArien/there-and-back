@@ -12,6 +12,7 @@ import type {
   PlaceRepository,
   PlaceRow,
   PlaceUse,
+  RegionSource,
 } from "./types.js";
 
 export function ideaRecord(row: Idea): IdeaRecord {
@@ -35,10 +36,35 @@ export function placeRow(row: Place): PlaceRow {
     lat: row.lat,
     lon: row.lon,
     description: row.description,
-    starred: row.starred,
+    stars: row.stars,
+    region: row.region,
+    country: row.country,
+    regionSource: regionSource(row.regionSource),
+    coverImageUrl: row.coverImageUrl,
+    hiddenImageUrls: readUrls(row.hiddenImageUrls),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function regionSource(value: string): RegionSource {
+  return value === "lookup" || value === "manual" ? value : "";
+}
+
+/** The stored JSON text of a URL list; anything unreadable is an empty list. */
+function readUrls(text: string): string[] {
+  try {
+    const value: unknown = JSON.parse(text);
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Place fields as columns: the URL list is stored as JSON text (see schema.prisma). */
+function placeColumns(data: Partial<PlaceFields>): Prisma.PlaceUpdateInput {
+  const { hiddenImageUrls, ...rest } = data;
+  return { ...rest, ...(hiddenImageUrls !== undefined ? { hiddenImageUrls: JSON.stringify(hiddenImageUrls) } : {}) };
 }
 
 function commentRecord(row: PlaceComment): CommentRecord {
@@ -129,6 +155,11 @@ export class PrismaPlaceRepository implements PlaceRepository {
         lat: data.lat,
         lon: data.lon,
         description: data.description ?? "",
+        // Known from the lookup that found the place; otherwise the
+        // background fill looks them up (regionSource "").
+        ...(data.region !== undefined || data.country !== undefined
+          ? { region: data.region ?? "", country: data.country ?? "", regionSource: "lookup" }
+          : {}),
       },
       include: withAll,
     });
@@ -136,7 +167,22 @@ export class PrismaPlaceRepository implements PlaceRepository {
   }
 
   async update(id: string, data: Partial<PlaceFields>): Promise<void> {
-    await this.db.place.update({ where: { id }, data });
+    await this.db.place.update({ where: { id }, data: placeColumns(data) });
+  }
+
+  async listAllRows(): Promise<PlaceRow[]> {
+    const rows = await this.db.place.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    return rows.map(placeRow);
+  }
+
+  async fillRegion(id: string, at: { lat: number; lon: number }, values: { region: string; country: string }): Promise<boolean> {
+    const row = await this.db.place.findUnique({ where: { id }, select: { updatedAt: true } });
+    if (!row) return false;
+    const { count } = await this.db.place.updateMany({
+      where: { id, lat: at.lat, lon: at.lon, regionSource: "" },
+      data: { region: values.region, country: values.country, regionSource: "lookup", updatedAt: row.updatedAt },
+    });
+    return count === 1;
   }
 
   async delete(id: string): Promise<void> {
@@ -199,7 +245,12 @@ export class PrismaPlaceRepository implements PlaceRepository {
         lat: place.lat,
         lon: place.lon,
         description: place.description,
-        starred: place.starred,
+        stars: place.stars,
+        region: place.region,
+        country: place.country,
+        regionSource: place.regionSource,
+        coverImageUrl: place.coverImageUrl,
+        hiddenImageUrls: JSON.stringify(place.hiddenImageUrls),
         createdAt: place.createdAt,
       };
       await this.db.place.upsert({

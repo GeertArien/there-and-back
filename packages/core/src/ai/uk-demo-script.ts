@@ -20,8 +20,8 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 //                          generate flow below
 //   generate_options flow → get_trip → create_itinerary ×4 (the trip's
 //                          places by placeId, new ones by name) →
-//                          get_itinerary ×4 → comparison, naming any starred
-//                          place left out
+//                          get_itinerary ×4 → comparison, naming any place
+//                          with stars left out
 //   mix_options flow     → get_trip → asks which two to mix (unless the flow
 //                          already says); an answer naming Southern Coasts
 //                          and Wales and the Marches → get_itinerary ×2 →
@@ -33,7 +33,8 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 //                          *url_read), when there is one, on the first result
 //                          → add_idea ×2 on the place → confirmation
 //   "read https://…"     → a tool server's page reader → what the page says
-//   "star Bath"          → get_trip → update_place (starred; "unstar" too)
+//   "star Bath"          → get_trip → update_place (stars 3; "give Bath 2
+//                          stars", "unstar Bath" too)
 //   "comment on Bath: …" → get_trip → add_place_comment
 //   "I wish it could …"  → when the prompt has the feature-request section
 //                          (decision 54): a tool server's issue search →
@@ -206,7 +207,7 @@ type Mode =
   | { kind: "mix"; tripId: string | null; request: string | null; since: number }
   | { kind: "ideas"; place: string }
   | { kind: "read"; url: string }
-  | { kind: "star"; place: string; starred: boolean }
+  | { kind: "star"; place: string; stars: number }
   | { kind: "comment"; place: string; text: string }
   /** A wish for something the app cannot do; `file` once the person said yes to the draft. */
   | { kind: "feature"; wish: string; file: boolean }
@@ -219,11 +220,18 @@ const isMix = (text: string) => text.includes("by mixing parts of its existing i
 const flowRequest = (text: string) => /"""\n([\s\S]*?)\n"""/.exec(text)?.[1]?.trim() || null;
 const readUrl = (text: string) => /^read (https?:\/\/\S+?)[.!?]?$/i.exec(text.trim())?.[1] ?? null;
 const ideasPlace = (text: string) => /ideas for ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim())?.[1]?.trim() ?? null;
-/** "star Bath", "Unstar Bath.": the place and whether to star it. */
-function starRequest(text: string): { place: string; starred: boolean } | null {
+/**
+ * "star Bath" (3 stars: must see), "give Bath 2 stars", "Unstar Bath.": the
+ * place and its stars.
+ */
+function starRequest(text: string): { place: string; stars: number } | null {
+  const give = /^give ([\p{L}][\p{L}\s'.-]*?) ([0-3]) stars?[\s?!.]*$/iu.exec(text.trim());
+  if (give) return { place: give[1]!.trim(), stars: Number(give[2]) };
   const m = /^(un)?star ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim());
-  return m ? { place: m[2]!.trim(), starred: !m[1] } : null;
+  return m ? { place: m[2]!.trim(), stars: m[1] ? 0 : 3 } : null;
 }
+
+const STAR_WORDS = ["", "maybe", "want to", "must see"];
 /** "comment on Bath: lovely in the rain": the place and the comment. */
 function commentRequest(text: string): { place: string; text: string } | null {
   const m = /^comment on ([\p{L}][\p{L}\s'.-]*?)\s*:\s*([\s\S]+)$/iu.exec(text.trim());
@@ -317,7 +325,7 @@ interface TripResult {
   maxDriveHoursPerLeg: number | null;
   paceRules: string;
   itineraries: Array<{ id: string; name: string; chosen: boolean; stops: Array<{ placeName: string }> }>;
-  places: Array<{ id: string; name: string; starred: boolean; usedInCount: number }>;
+  places: Array<{ id: string; name: string; stars: number; usedInCount: number }>;
 }
 interface ItineraryResult {
   id: string;
@@ -523,7 +531,7 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       });
       const used = new Set(options.flatMap((it) => it.stops.map((s) => s.placeName.toLowerCase())));
       const starredLeftOut = (parsed<TripResult>(tripResult)?.places ?? [])
-        .filter((p) => p.starred && !used.has(p.name.toLowerCase()))
+        .filter((p) => p.stars > 0 && !used.has(p.name.toLowerCase()))
         .map((p) => p.name);
       const leftOut = starredLeftOut.length
         ? `\n\nI left out ${list(starredLeftOut)}, which you starred: ${starredLeftOut.length === 1 ? "it does" : "they do"} not fit these four loops within the drive limit.`
@@ -664,9 +672,14 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       const target = findPlace(parsed<TripResult>(tripResult), mode.place);
       if (!target) return { text: `This trip has no place called ${mode.place} yet.` };
       const updated = last("update_place");
-      if (!updated) return { toolCalls: [call("update_place", { placeId: target.id, starred: mode.starred })] };
-      if (updated.isError) return { text: `I could not ${mode.starred ? "star" : "unstar"} ${target.name}. Please try again.` };
-      return { text: mode.starred ? `Starred ${target.name}.` : `${target.name} is no longer starred.` };
+      if (!updated) return { toolCalls: [call("update_place", { placeId: target.id, stars: mode.stars })] };
+      if (updated.isError) return { text: `I could not change the stars of ${target.name}. Please try again.` };
+      return {
+        text:
+          mode.stars > 0
+            ? `Gave ${target.name} ${mode.stars} star${mode.stars === 1 ? "" : "s"} (${STAR_WORDS[mode.stars]}).`
+            : `${target.name} has no stars any more.`,
+      };
     }
 
     case "comment": {

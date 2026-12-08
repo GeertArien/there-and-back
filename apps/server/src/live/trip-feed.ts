@@ -1,4 +1,4 @@
-import type { Actor, ChangeMarkView, Services, TripEvent } from "@there-and-back/core";
+import type { Actor, ChangeMarkView, Services, TripEvent, TripRefresh } from "@there-and-back/core";
 
 /**
  * One change to a trip as `/api/events` sends it. `action` is the tool's
@@ -16,7 +16,17 @@ export interface FeedEvent {
   access?: { userId: string; change: "granted" | "revoked" };
 }
 
-export type FeedListener = (event: FeedEvent) => void;
+/**
+ * Derived data of the trip arrived (a place's region or pictures, decision
+ * 55): not a change, so not in the log or the undo list; clients refetch.
+ */
+export interface FeedRefresh {
+  type: "refresh";
+  tripId: string;
+  reason: TripRefresh["reason"];
+}
+
+export type FeedListener = (event: FeedEvent | FeedRefresh) => void;
 
 export interface TripFeedOptions {
   /** How often each watched trip's change log is read. Default 2 s. */
@@ -74,6 +84,7 @@ export class TripFeed {
   private readonly pollMs: number;
   private readonly graceMs: number;
   private unsubscribeEvents: (() => void) | null = null;
+  private unsubscribeRefresh: (() => void) | null = null;
 
   constructor(
     private readonly services: Services,
@@ -117,6 +128,7 @@ export class TripFeed {
       watch.timer.unref();
       this.watches.set(tripId, watch);
       this.unsubscribeEvents ??= this.services.events.subscribe((e) => this.onEvent(e));
+      this.unsubscribeRefresh ??= this.services.events.subscribeRefresh((e) => this.onRefresh(e));
     }
     watch.listeners.add(listener);
     const w = watch;
@@ -140,10 +152,17 @@ export class TripFeed {
     if (this.watches.size === 0 && this.unsubscribeEvents) {
       this.unsubscribeEvents();
       this.unsubscribeEvents = null;
+      this.unsubscribeRefresh?.();
+      this.unsubscribeRefresh = null;
     }
   }
 
-  private emit(w: Watch, event: FeedEvent): void {
+  private onRefresh(e: TripRefresh): void {
+    const w = this.watches.get(e.tripId);
+    if (w) this.emit(w, { type: "refresh", tripId: e.tripId, reason: e.reason });
+  }
+
+  private emit(w: Watch, event: FeedEvent | FeedRefresh): void {
     for (const listener of [...w.listeners]) {
       try {
         listener(event);

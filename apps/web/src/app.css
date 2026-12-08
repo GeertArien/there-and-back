@@ -218,6 +218,17 @@
   line-height: 30px;
   color: var(--muted-foreground);
 }
+:root .leaflet-container .map-popup-image {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin: 0 0 8px;
+  border-radius: 6px;
+  background: var(--muted);
+}
 :root .leaflet-container .map-popup-title {
   margin: 0;
   font-weight: 600;

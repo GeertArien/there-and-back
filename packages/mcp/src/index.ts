@@ -14,6 +14,7 @@ import {
   TOOLS,
   TripEvents,
   createGeo,
+  createImages,
   createPrismaStore,
   createServices,
   prisma,
@@ -30,6 +31,17 @@ try {
   process.exit(1);
 }
 console.error(geo.describe());
+// The same picture provider as the server, so this program reads the same
+// cache. It never looks anything up itself (its background queue is not
+// started); the server fills in what is missing when it next reads or starts.
+let images: ReturnType<typeof createImages>;
+try {
+  images = createImages(process.env, { geocoderId: geo.geocoder?.id ?? null });
+} catch (err) {
+  console.error((err as Error).message);
+  process.exit(1);
+}
+console.error(images.describe());
 
 const store = createPrismaStore(prisma);
 
@@ -63,7 +75,7 @@ if (signIn) {
 // Its own emitter: this process has no SSE listeners. The server notices
 // these changes by polling the change log (see "Events" in docs/decisions.md).
 const events = new TripEvents();
-const services = createServices({ store, legs: geo.legs, geocoder: geo.geocoder, events });
+const services = createServices({ store, legs: geo.legs, geocoder: geo.geocoder, images: images.provider, events });
 
 await buildMcpServer({
   tools: TOOLS,

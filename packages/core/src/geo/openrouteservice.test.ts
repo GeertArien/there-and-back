@@ -50,6 +50,7 @@ const geocodeOk = {
         country: "United Kingdom",
         country_a: "GBR",
         country_code: "GB",
+        macroregion: "England",
         region: "Kent",
         label: "Canterbury, England, United Kingdom",
       },
@@ -156,7 +157,16 @@ describe("OpenRouteServiceGeocoder", () => {
     const { geocoder, fetch } = geocoding([{ status: 200, body: geocodeOk }]);
     const places = await geocoder.search("Canterbury", { country: "gb", limit: 3 });
     expect(places).toEqual([
-      { name: "Canterbury", label: "Canterbury, England, United Kingdom", lat: 51.28003, lon: 1.08025, country: "GB" },
+      {
+        name: "Canterbury",
+        label: "Canterbury, England, United Kingdom",
+        lat: 51.28003,
+        lon: 1.08025,
+        country: "GB",
+        // The macroregion (England), not the region (a county): decision 56.
+        region: "England",
+        countryName: "United Kingdom",
+      },
     ]);
     const url = new URL(fetch.calls[0]!.url);
     expect(url.pathname).toBe("/geocode/search");
@@ -165,6 +175,20 @@ describe("OpenRouteServiceGeocoder", () => {
     expect(url.searchParams.get("boundary.country")).toBe("GB");
     expect(fetch.calls[0]!.url).not.toContain(KEY);
     expect(new Headers(fetch.calls[0]!.init?.headers).get("authorization")).toBe(KEY);
+  });
+
+  it("reverse: asks /geocode/reverse at town level and answers the first feature, or null", async () => {
+    const { geocoder, fetch } = geocoding([
+      { status: 200, body: geocodeOk },
+      { status: 200, body: { type: "FeatureCollection", features: [] } },
+    ]);
+    expect(await geocoder.reverse(51.28, 1.08)).toMatchObject({ name: "Canterbury", region: "England", countryName: "United Kingdom" });
+    const url = new URL(fetch.calls[0]!.url);
+    expect(url.pathname).toBe("/geocode/reverse");
+    expect(url.searchParams.get("point.lat")).toBe("51.28");
+    expect(url.searchParams.get("point.lon")).toBe("1.08");
+    expect(url.searchParams.get("layers")).toContain("locality");
+    expect(await geocoder.reverse(0, -30)).toBeNull();
   });
 
   it("returns an empty list for an empty FeatureCollection", () => {

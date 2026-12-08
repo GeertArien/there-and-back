@@ -31,6 +31,14 @@ export interface ResolvedPlace {
   name: string;
   lat: number;
   lon: number;
+  /**
+   * From the lookup by name, when it said (decision 56): a new place starts
+   * with them. Absent for coordinates given by the caller; the background
+   * fill looks those up.
+   */
+  region?: string;
+  /** The country's name in English. */
+  country?: string;
 }
 
 /** Looking places up in the world (the geocoder), and turning a name into coordinates. */
@@ -59,7 +67,14 @@ export class GeocodingService {
     }
     const [best] = await this.find(name, { limit: 1, ...(input.country ? { country: input.country } : {}) });
     if (!best) throw new ToolError("invalid_input", placeNotFoundMessage(name), { place: name });
-    return { name, lat: roundCoord(best.lat), lon: roundCoord(best.lon) };
+    return {
+      name,
+      lat: roundCoord(best.lat),
+      lon: roundCoord(best.lon),
+      ...(best.region !== undefined || best.countryName !== undefined
+        ? { region: best.region ?? "", country: best.countryName ?? "" }
+        : {}),
+    };
   }
 
   private requireGeocoder(): Geocoder {

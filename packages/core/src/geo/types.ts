@@ -4,11 +4,32 @@
 
 export interface LatLon { lat: number; lon: number }
 export type RouteProfile = "driving" | "cycling";
-export interface Place { name: string; label: string; lat: number; lon: number; country?: string }
+export interface Place {
+  name: string;
+  label: string;
+  lat: number;
+  lon: number;
+  /** ISO 3166-1 alpha-2, upper case, e.g. "GB". */
+  country?: string;
+  /**
+   * The first-level area people travel by, in English: for the UK England,
+   * Scotland, Wales or Northern Ireland; elsewhere the state, province or
+   * region. Absent when the provider does not say (decision 56).
+   */
+  region?: string;
+  /** The country's name in English, e.g. "United Kingdom". */
+  countryName?: string;
+}
 export interface Geocoder {
   readonly id: string;
   /** Best matches first; an empty array when nothing matches. */
   search(query: string, options?: { limit?: number; country?: string }): Promise<Place[]>;
+  /**
+   * What is at these coordinates, at about town level; null when nothing is
+   * (the open sea). Used for a place's region and country. Throws
+   * GeoUnavailableError on failure.
+   */
+  reverse(lat: number, lon: number): Promise<Place | null>;
 }
 /**
  * A part of a leg that is not driving (or riding): a car ferry, or a car

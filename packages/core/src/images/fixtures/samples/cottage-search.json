@@ -1,0 +1,98 @@
+{
+  "batchcomplete": true,
+  "continue": {
+    "gsroffset": 10,
+    "continue": "gsroffset||"
+  },
+  "query": {
+    "pages": [
+      {
+        "pageid": 187900,
+        "ns": 0,
+        "title": "Symphony No. 5 (Mahler)",
+        "index": 4,
+        "pageimage": "Photo_of_Gustav_Mahler_by_Moritz_Nähr_01.jpg"
+      },
+      {
+        "pageid": 908397,
+        "ns": 0,
+        "title": "Cottage",
+        "index": 2,
+        "pageimage": "Country_cottage,_Inch_Island_-_geograph.org.uk_-_3951065_(cropped).jpg"
+      },
+      {
+        "pageid": 935492,
+        "ns": 0,
+        "title": "Jerome Flynn",
+        "index": 7,
+        "pageimage": "Jerome_Flynn_2013_(cropped).jpg"
+      },
+      {
+        "pageid": 1565907,
+        "ns": 0,
+        "title": "Holiday cottage",
+        "index": 1,
+        "pageimage": "Holiday_cottage_entrance_-_geograph.org.uk_-_1397716.jpg"
+      },
+      {
+        "pageid": 2076225,
+        "ns": 0,
+        "title": "Meibion Glyndŵr",
+        "index": 8,
+        "pageimage": "Parti_Lliw_Meibion_Glyndŵr.png"
+      },
+      {
+        "pageid": 2398996,
+        "ns": 0,
+        "title": "Gîte",
+        "index": 6,
+        "pageimage": "Gîte-du-Volcan.JPG"
+      },
+      {
+        "pageid": 2793610,
+        "ns": 0,
+        "title": "The Holiday",
+        "index": 3
+      },
+      {
+        "pageid": 13034693,
+        "ns": 0,
+        "title": "Cholmondeley Castle",
+        "index": 9,
+        "coordinates": [
+          {
+            "lat": 53.0572,
+            "lon": -2.6932,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Cholmondeley_Castle.jpg"
+      },
+      {
+        "pageid": 23862757,
+        "ns": 0,
+        "title": "Groudle Lane halt",
+        "index": 10,
+        "coordinates": [
+          {
+            "lat": 54.177384,
+            "lon": -4.426501,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "MER-Groudle-Lane.jpg"
+      },
+      {
+        "pageid": 23883340,
+        "ns": 0,
+        "title": "Robison family murders",
+        "index": 5
+      }
+    ]
+  },
+  "limits": {
+    "coordinates": 500
+  }
+}

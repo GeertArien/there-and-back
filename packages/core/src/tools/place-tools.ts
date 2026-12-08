@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { PLACE_SHAPE, SHARED, country, httpLink, id, lat, lon, stopPlaceId } from "./schemas.js";
+import { IMAGES_NOTE, PLACE_SHAPE, SHARED, STARS, country, httpLink, id, lat, lon, stopPlaceId } from "./schemas.js";
 
 const commentText = () => z.string().trim().min(1).max(4000).describe("The comment, in plain words.");
 
@@ -12,8 +12,9 @@ export const placeTools = [
     name: "list_places",
     title: "List places",
     description:
-      "Lists the trip's places: every location its itineraries use now or used before, plus places collected for later. Each has id, name, lat, lon, description, starred, ideasCount, commentsCount and usedIn (every stop at it: itineraryId, itineraryName, stopId, nights; empty when no itinerary uses it). Starred first, then by name. " +
-      "Read it before planning, to reuse places (give their placeId in create_itinerary or add_stop); starred places are the ones the two of you liked.",
+      "Lists the trip's places: every location its itineraries use now or used before, plus places collected for later. Each has id, name, lat, lon, description, stars, region and country (e.g. Wales, United Kingdom; \"\" when unknown), ideasCount, commentsCount, usedIn (every stop at it: itineraryId, itineraryName, stopId, nights; empty when no itinerary uses it) and image (its cover picture, or null). Most stars first, then by name. " +
+      `${STARS} Read it before planning, to reuse places (give their placeId in create_itinerary or add_stop); places with stars are the ones the two of you want, 3 the most. ` +
+      "When you list places for the people, group them by region (and by country when there are several), as the app does.",
     input: z.object({ tripId: id("trip") }),
     mutates: false,
     rest: { method: "GET", path: "/trips/:tripId/places" },
@@ -23,11 +24,24 @@ export const placeTools = [
   defineTool({
     name: "get_place",
     title: "Get a place",
-    description: `Returns ${PLACE_SHAPE}. Read a place's comments before changing it.`,
+    description: `Returns ${PLACE_SHAPE}. Read a place's comments before changing it. ${IMAGES_NOTE}`,
     input: z.object({ placeId: id("place") }),
     mutates: false,
     rest: { method: "GET", path: "/places/:placeId" },
     run: ({ services }, { placeId }) => services.places.get(placeId),
+  }),
+
+  defineTool({
+    name: "refresh_place_images",
+    title: "Look a place's pictures up again",
+    description:
+      "Forgets a place's cached pictures and looks them up again in the background (for example after the place was renamed and the pictures still show something else). Changes nothing in the trip and cannot be undone; the chosen cover and hidden pictures stay. " +
+      `Returns ${PLACE_SHAPE}, with imagesPending true until the new pictures arrive.`,
+    input: z.object({ placeId: id("place") }),
+    // It changes the picture cache, not the trip: no change-log entry and no changeId.
+    mutates: true,
+    rest: { method: "POST", path: "/places/:placeId/images/refresh" },
+    run: ({ services }, { placeId }) => services.places.refreshImages(placeId),
   }),
 
   defineTool({
@@ -53,7 +67,8 @@ export const placeTools = [
     name: "update_place",
     title: "Change a place",
     description:
-      `Changes a place: its name, its coordinates (lat and lon together, e.g. after find_place), its description, or starred (true to mark a place the two of you like, false to unmark it). Leave out what stays the same. ${SHARED} ` +
+      `Changes a place: its name, its coordinates (lat and lon together, e.g. after find_place), its description, its stars, its region or country, or which of its pictures is the cover and which are hidden. Leave out what stays the same. ${STARS} ${SHARED} ` +
+      "Region and country are looked up when the place is added or moved; set them only when the people ask (e.g. Cotswolds instead of England), null puts the lookup back. " +
       "To put a stop at another place instead, use update_stop. " +
       `Returns the changeId and ${PLACE_SHAPE}.`,
     input: z.object({
@@ -62,7 +77,29 @@ export const placeTools = [
       lat: lat().optional(),
       lon: lon().optional(),
       description: z.string().optional().describe("The shared description: what the place is and why it is in the plan."),
-      starred: z.boolean().optional().describe("True to star the place, false to unstar it."),
+      stars: z.number().int().min(0).max(3).optional().describe("3 = must see, 2 = want to, 1 = maybe, 0 = none."),
+      starred: z
+        .boolean()
+        .optional()
+        .describe("Old form of stars, still accepted: true gives one star when it has none, false removes the stars. Prefer stars."),
+      region: z
+        .string()
+        .max(80)
+        .nullable()
+        .optional()
+        .describe('The group the place is listed under, e.g. "Highlands"; a typed value stays until the place moves. null = look it up again.'),
+      country: z.string().max(80).nullable().optional().describe("The country's name, e.g. United Kingdom. null = look it up again."),
+      coverImageUrl: z
+        .string()
+        .url()
+        .nullable()
+        .optional()
+        .describe("The url of one of the place's pictures (from get_place images) to show first; null = the first picture."),
+      hiddenImageUrls: z
+        .array(z.string().url())
+        .max(50)
+        .optional()
+        .describe("The urls of the pictures to hide (from get_place images or hiddenImages): the whole list; [] shows them all."),
     }),
     mutates: true,
     rest: { method: "PATCH", path: "/places/:placeId" },

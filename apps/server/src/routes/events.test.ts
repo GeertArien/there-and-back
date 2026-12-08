@@ -94,6 +94,17 @@ describe("GET /api/events", () => {
     expect((await client.next()).data).toMatchObject({ tripId: mine, summary: expect.any(String), action: "update_brief" });
   });
 
+  it("sends a refresh event when a place's region or pictures land in the background (not a change)", async () => {
+    const { base } = await start();
+    const mine = await newTrip("Mine");
+    const theirs = await newTrip("Theirs");
+    const client = await open(`${base}/api/events?tripId=${mine}`);
+    await client.until("hello");
+    t.events.emitRefresh({ tripId: theirs, reason: "place-details" });
+    t.events.emitRefresh({ tripId: mine, reason: "place-details" });
+    expect(await client.next(1000)).toEqual({ event: "refresh", data: { tripId: mine, reason: "place-details" } });
+  });
+
   it("does not send an in-process change twice (the poller sees it as covered)", async () => {
     const { base } = await start({ pollMs: 100, graceMs: 50 });
     const tripId = await newTrip();

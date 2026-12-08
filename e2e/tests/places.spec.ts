@@ -1,13 +1,13 @@
 // Places (decision 48): a place is shared by every itinerary that uses it.
-// The Places tab lists them, starred first; a place's page is where its
-// star, description, ideas and comments are changed (decision 49), and a
+// The Places tab lists them by region or by stars; a place's page is where its
+// stars, description, ideas and comments are changed (decisions 49, 57), and a
 // stop's page shows them to read with a way there. The scripted assistant
 // stars and comments on places too, with change lines that can be undone.
 import { Api, closeAssistant, expect, openAssistant, reply, send, signIn, test } from "./support";
 import type { Page } from "@playwright/test";
 
 /** The rows of the Places list, top to bottom. */
-const placeRows = (page: Page) => page.getByRole("list", { name: "Places of the trip" }).locator(":scope > li");
+const placeRows = (page: Page) => page.getByRole("group", { name: "Places of the trip" }).getByRole("listitem");
 
 async function openPlaces(page: Page, tripId: string): Promise<void> {
   await page.goto(`/trips/${tripId}/route/places`);
@@ -50,30 +50,65 @@ test("a place's page edits the place every itinerary shares; the stop page shows
   await api.dispose();
 });
 
-test("Places: starred first; a star set from the list moves the place to the top", async ({ page, context }) => {
+test("Places by stars: 2 stars set from the list move the place to the top", async ({ page, context }) => {
   const api = await Api.as("Setup");
   const tripId = await api.ukTrip("Star from the list");
   await signIn(context, "Anna");
   await openPlaces(page, tripId);
+  await page.getByRole("button", { name: "By stars" }).click();
 
   const names = (await api.places(tripId)).map((p) => p.name);
   await expect(placeRows(page)).toHaveCount(names.length);
   const last = names.at(-1)!;
   await expect(placeRows(page).first()).not.toHaveAccessibleName(last);
 
-  const star = page.getByRole("button", { name: `Star ${last}`, exact: true });
-  await expect(star).toHaveAttribute("aria-pressed", "false");
-  await star.click();
-  await expect(star).toHaveAttribute("aria-pressed", "true");
+  const stars = page.getByRole("radiogroup", { name: `Stars for ${last}`, exact: true });
+  await expect(stars.getByRole("radio", { checked: true })).toHaveCount(0);
+  await stars.getByRole("radio", { name: "2 stars: want to" }).click();
+  await expect(stars.getByRole("radio", { name: "2 stars: want to" })).toBeChecked();
   await expect(placeRows(page).first()).toHaveAccessibleName(last);
-  await expect.poll(async () => (await api.places(tripId))[0]).toMatchObject({ name: last, starred: true });
-  const toast = page.getByRole("status").filter({ hasText: `Starred ${last}.` });
-  await expect(toast).toBeVisible();
+  await expect.poll(async () => (await api.places(tripId))[0]).toMatchObject({ name: last, stars: 2 });
+  await expect(page.getByRole("status").filter({ hasText: `Gave ${last} 2 stars.` })).toBeVisible();
 
-  // A starred place shows a quiet star on the itinerary pages that use it.
+  // A second tap on the same star clears them, with Undo like every change.
+  await stars.getByRole("radio", { name: "2 stars: want to" }).click();
+  await expect(stars.getByRole("radio", { checked: true })).toHaveCount(0);
+  await page.getByRole("status").filter({ hasText: `Removed ${last}'s stars.` }).getByRole("button", { name: "Undo" }).click();
+  await expect(stars.getByRole("radio", { name: "2 stars: want to" })).toBeChecked();
+  await expect(placeRows(page).first()).toHaveAccessibleName(last);
+
+  // A place with stars shows them quietly on the itinerary pages that use it.
   const used = (await api.places(tripId))[0]!.usedIn[0]!;
   await page.goto(`/trips/${tripId}/route/itineraries/${used.itineraryId}`);
-  await expect(page.getByRole("listitem", { name: last, exact: true }).getByText("(starred)")).toBeAttached();
+  await expect(page.getByRole("listitem", { name: last, exact: true }).getByText("(2 stars: want to)")).toBeAttached();
+  await api.dispose();
+});
+
+test("Places by region: quiet headings, most stars first in each; the view is remembered", async ({ page, context }) => {
+  const api = await Api.as("Setup");
+  const tripId = await api.ukTrip("Grouped places");
+  const places = await api.placesSettled(tripId);
+  const tenby = places.find((p) => p.name === "Tenby")!;
+  await api.setStars(tenby.id, 3);
+  await signIn(context, "Anna");
+  await openPlaces(page, tripId);
+
+  const list = page.getByRole("group", { name: "Places of the trip" });
+  await expect(list.getByRole("heading", { level: 3 })).toHaveText(["England", "Scotland", "Wales"]);
+  const wales = list.getByRole("list", { name: "Places in Wales" }).getByRole("listitem");
+  await expect(wales.first()).toHaveAccessibleName("Tenby");
+  const welsh = places.filter((p) => p.region === "Wales").map((p) => p.name).filter((n) => n !== "Tenby").sort();
+  await expect(wales).toHaveText(["Tenby", ...welsh].map((n) => new RegExp(`^${n}`)));
+
+  await page.getByRole("button", { name: "By stars" }).click();
+  await expect(list.getByRole("heading")).toHaveCount(0);
+  await expect(placeRows(page).first()).toHaveAccessibleName("Tenby");
+  // Remembered on this device: still by stars after a reload.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "By stars" })).toHaveAttribute("aria-pressed", "true");
+  await expect(list.getByRole("heading")).toHaveCount(0);
+  await page.getByRole("button", { name: "By region" }).click();
+  await expect(list.getByRole("heading", { level: 3 })).toHaveCount(3);
   await api.dispose();
 });
 
@@ -196,9 +231,9 @@ test("the assistant stars a place and comments on it; both can be undone from th
 
   const panel = await openAssistant(page);
   await send(panel, "Star Bath");
-  await reply(panel, "Starred Bath.");
-  await expect(panel.getByRole("group", { name: "Change: Starred Bath" })).toBeVisible();
-  await expect.poll(async () => (await api.place(bath.placeId)).starred).toBe(true);
+  await reply(panel, "Gave Bath 3 stars (must see).");
+  await expect(panel.getByRole("group", { name: "Change: Gave Bath 3 stars" })).toBeVisible();
+  await expect.poll(async () => (await api.place(bath.placeId)).stars).toBe(3);
 
   await send(panel, "comment on Bath: Book the Roman Baths for the first morning.");
   await reply(panel, "I added your comment to Bath.");
@@ -210,12 +245,12 @@ test("the assistant stars a place and comments on it; both can be undone from th
   await panel.getByRole("button", { name: "Undo: Assistant commented on Bath" }).click();
   await expect(panel.getByRole("group", { name: "Change: Assistant commented on Bath" })).toContainText("Undone");
   await expect.poll(async () => (await api.place(bath.placeId)).comments).toEqual([]);
-  await panel.getByRole("button", { name: "Undo: Starred Bath" }).click();
-  await expect.poll(async () => (await api.place(bath.placeId)).starred).toBe(false);
+  await panel.getByRole("button", { name: "Undo: Gave Bath 3 stars" }).click();
+  await expect.poll(async () => (await api.place(bath.placeId)).stars).toBe(0);
   await closeAssistant(page);
 
-  // The place's page followed along live: the star is off and there are no comments.
-  await expect(page.getByRole("button", { name: "Star Bath" })).toHaveAttribute("aria-pressed", "false");
+  // The place's page followed along live: no stars and no comments.
+  await expect(page.getByRole("radiogroup", { name: "Stars for Bath" }).getByRole("radio", { checked: true })).toHaveCount(0);
   await expect(page.getByText("No comments yet.")).toBeVisible();
   await api.dispose();
 });

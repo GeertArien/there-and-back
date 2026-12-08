@@ -101,12 +101,29 @@ export interface Stop {
   position: number;
   ideas: Array<{ id: string; title: string; link: string | null; bookAhead: boolean }>;
 }
+/** A picture of a place, the parts the tests read. */
+export interface PictureRef {
+  url: string;
+  thumbUrl: string;
+  credit: string;
+  sourcePageUrl: string;
+}
 /** A place of the trip as get_place answers it, the parts the tests read. */
 export interface Place {
   id: string;
   name: string;
   description: string;
   starred: boolean;
+  /** 0 to 3 (decision 56). */
+  stars: number;
+  region: string;
+  country: string;
+  image: PictureRef | null;
+  imagesPending: boolean;
+  /** get_place only: the pictures shown (cover first) and the hidden ones. */
+  images?: PictureRef[];
+  hiddenImages?: PictureRef[];
+  coverImageUrl?: string | null;
   usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
   comments: Array<{ author: { kind: string; label: string }; text: string }>;
 }
@@ -222,9 +239,25 @@ export class Api {
     return this.call<Place>("GET", `places/${placeId}`);
   }
 
-  /** The trip's places as list_places sorts them: starred first, then by name. */
+  /** The trip's places as list_places sorts them: most stars first, then by name. */
   async places(tripId: string): Promise<Place[]> {
     return (await this.call<{ places: Place[] }>("GET", `trips/${tripId}/places`)).places;
+  }
+
+  /**
+   * Waits for the background fill (decision 56): every place with its
+   * region looked up and its pictures no longer pending, so the pages show
+   * what the tests look for.
+   */
+  async placesSettled(tripId: string): Promise<Place[]> {
+    await expect
+      .poll(async () => (await this.places(tripId)).every((p) => p.region !== "" && !p.imagesPending), { timeout: 20_000 })
+      .toBe(true);
+    return this.places(tripId);
+  }
+
+  async setStars(placeId: string, stars: number): Promise<void> {
+    await this.call("PATCH", `places/${placeId}`, { stars });
   }
 
   async removeStop(stopId: string): Promise<void> {
