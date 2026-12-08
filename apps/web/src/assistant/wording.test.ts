@@ -17,9 +17,16 @@ describe("tool wording", () => {
     }
   });
 
-  it("has a fallback for a tool it does not know, and is not fooled by object keys", () => {
-    expect(toolWording("brand_new_tool")).toBe("Working…");
-    expect(toolWording("toString")).toBe("Working…");
+  it("names a tool server's tool, with plain words for web search and reading a page", () => {
+    expect(toolWording("get_weather")).toBe("Using get_weather…");
     expect(toolWording("web_search")).toBe("Searching the web…");
+    expect(toolWording("search_searxng_web_search")).toBe("Searching the web…");
+    expect(toolWording("search_web_url_read")).toBe("Reading a web page…");
+    expect(toolWording("not a tool name")).toBe("Working…");
+  });
+
+  it("is not fooled by object keys", () => {
+    expect(toolWording("toString")).toBe("Using toString…");
+    expect(toolWording("constructor")).toBe("Using constructor…");
   });
 });

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
-import { AI_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-nav";
+import { AI_SETTINGS_PATH, SETTINGS_PATH, TOOL_SETTINGS_PATH } from "@/lib/settings-nav";
 import { AccessWatcher } from "@/components/AccessWatcher";
 import { FirstRunSheet } from "@/components/FirstRunSheet";
 import { Toaster } from "@/components/ui/toaster";
@@ -67,7 +67,7 @@ export function App() {
           {/* Who the trip is shared with (sign-in mode); under Route, so its tab stays marked like the brief it is opened from. */}
           <Route path="route/sharing" element={<SharingScreen />} />
         </Route>
-        {/* One page; /settings/ai opens it at the AI section. */}
+        {/* One page; /settings/ai and /settings/tools open it at that section. */}
         <Route
           path={SETTINGS_PATH}
           element={
@@ -81,6 +81,14 @@ export function App() {
           element={
             <Suspense fallback={null}>
               <SettingsScreen section="ai" />
+            </Suspense>
+          }
+        />
+        <Route
+          path={TOOL_SETTINGS_PATH}
+          element={
+            <Suspense fallback={null}>
+              <SettingsScreen section="tools" />
             </Suspense>
           }
         />

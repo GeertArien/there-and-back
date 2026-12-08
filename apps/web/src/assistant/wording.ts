@@ -1,6 +1,8 @@
-// What the chat says while a tool runs: plain words, never the tool's name.
+// What the chat says while a tool runs: plain words for the app's own tools.
 // One line per tool in core's registry; a test fails when a tool is added to
-// the registry without a line here.
+// the registry without a line here. Tools from tool servers (Settings → Tool
+// servers) are not known in advance, so they are named as their server
+// names them, except the common web search and page reading ones.
 
 export const TOOL_WORDING: Readonly<Record<string, string>> = {
   list_trips: "Looking at the trips…",
@@ -37,13 +39,18 @@ export const TOOL_WORDING: Readonly<Record<string, string>> = {
   leave_trip: "Leaving the trip…",
   list_users: "Looking at who uses the app…",
   find_place: "Looking up a place…",
-  web_search: "Searching the web…",
 };
 
 /** While the model writes, between tools. */
 export const THINKING = "Thinking…";
 
-/** The line for a running tool; a tool this app does not know yet still gets a plain one. */
+/** The line for a running tool: the app's own, a tool server's, or a plain one. */
 export function toolWording(name: string): string {
-  return Object.hasOwn(TOOL_WORDING, name) ? TOOL_WORDING[name]! : "Working…";
+  if (Object.hasOwn(TOOL_WORDING, name)) return TOOL_WORDING[name]!;
+  const lower = name.toLowerCase();
+  if (lower.includes("web_search")) return "Searching the web…";
+  if (lower.includes("url_read") || lower.includes("read_url") || lower.includes("fetch_url")) return "Reading a web page…";
+  // Only names a tool server could give (letters, digits, _ and -); anything else is not shown.
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(name)) return `Using ${name}…`;
+  return "Working…";
 }

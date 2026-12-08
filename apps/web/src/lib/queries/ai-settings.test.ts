@@ -109,10 +109,10 @@ describe("Settings → AI queries", () => {
     const { sent } = fakeFetch((req) => {
       if (req.url === "/api/ai-settings/providers" && req.method === "POST") return json(201, provider());
       if (req.url === "/api/ai-settings/assistant") return json(200, view({ status: { available: true, message: "uses" } }));
-      if (req.url === "/api/assistant") return json(200, { available: true, provider: "openai-compatible", search: false, flows: [] });
+      if (req.url === "/api/assistant") return json(200, { available: true, provider: "openai-compatible", flows: [] });
       return json(200, view());
     });
-    client.setQueryData(ASSISTANT_STATUS_KEY, { available: false, provider: null, search: false, flows: [] });
+    client.setQueryData(ASSISTANT_STATUS_KEY, { available: false, provider: null, flows: [] });
     const status = observe(client, { queryKey: ASSISTANT_STATUS_KEY, queryFn: () => fetch("/api/assistant").then((r) => r.json()), staleTime: Infinity });
 
     await run(client, saveProviderMutation, { input: { name: "Gateway", kind: "openai-compatible", baseUrl: "https://gateway.test/v1", apiKey: "sk-typed" } });
