@@ -3,6 +3,7 @@ import { ToolError, type Actor } from "../tools/types.js";
 import type { ChangeLog, MutationScope } from "./change-log.js";
 import type { ItineraryView, ItineraryViews, ViewOptions } from "./itinerary-view.js";
 import { checkLink, type PlaceRef, type PlaceService, type PreparedPlace } from "./place-service.js";
+import type { PlaceImageService } from "./place-images.js";
 import { itineraryCompact, type ItineraryCompact } from "./trip-service.js";
 
 export { checkLink };
@@ -66,6 +67,7 @@ export class ItineraryService {
     private readonly changeLog: ChangeLog,
     private readonly places: PlaceService,
     private readonly views: ItineraryViews,
+    private readonly images: PlaceImageService,
   ) {}
 
   async list(tripId: string, detail: "compact"): Promise<ItineraryCompact[]>;
@@ -78,7 +80,11 @@ export class ItineraryService {
     const trip = await this.store.trips.findById(tripId);
     if (!trip) throw new ToolError("not_found", `No trip with id "${tripId}". Use list_trips to see the trips.`);
     const itineraries = await this.store.itineraries.listByTrip(tripId);
-    if (detail === "compact") return itineraries.map(itineraryCompact);
+    if (detail === "compact") {
+      const places = [...new Map(itineraries.flatMap((it) => it.stops.map((s) => [s.placeId, s.place] as const))).values()];
+      const covers = await this.images.covers(places);
+      return itineraries.map((it) => itineraryCompact(it, covers));
+    }
     const views: ItineraryView[] = [];
     for (const it of itineraries) views.push(await this.views.build(trip, it, options));
     return views;

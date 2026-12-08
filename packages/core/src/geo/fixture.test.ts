@@ -49,6 +49,14 @@ describe("FixtureGeocoder", () => {
     expect(await geocoder.search("Atlantis")).toEqual([]);
     expect(await geocoder.search("")).toEqual([]);
   });
+
+  it("carries region and country, also in reverse (the nearest recorded place; null at sea)", async () => {
+    expect((await geocoder.search("Edinburgh"))[0]).toMatchObject({ region: "Scotland", countryName: "United Kingdom" });
+    expect((await geocoder.search("Antwerp", { country: "be" }))[0]).toMatchObject({ countryName: "Belgium" });
+    // A few km outside Bath.
+    expect(await geocoder.reverse(51.40, -2.40)).toMatchObject({ name: "Bath", region: "England", countryName: "United Kingdom" });
+    expect(await geocoder.reverse(49.5, -8.5)).toBeNull();
+  });
 });
 
 describe("FixtureRouting", () => {

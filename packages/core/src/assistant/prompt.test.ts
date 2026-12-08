@@ -36,7 +36,7 @@ describe("the assistant's prompt", () => {
       /limits driving time only/,
       /A stop is a place with a number of nights. The trip.s places are shared by its itineraries/,
       /Reuse the trip.s places: .*placeId/,
-      /Prefer starred places; when you leave a starred place out of a plan, say which one and why/,
+      /Prefer places with stars \(3 = must see, 2 = want to, 1 = maybe\), the most stars first; when you leave a place with stars out of a plan, say which one and why/,
       /Read a place.s comments \(get_place\) before changing it. Add a comment \(add_place_comment\) only when the people ask for one/,
     ]) {
       expect(ASSISTANT_SYSTEM_PROMPT).toMatch(rule);

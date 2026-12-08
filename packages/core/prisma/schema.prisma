@@ -78,19 +78,36 @@ model Itinerary {
 // A place stays when no itinerary uses it any more, and can only be deleted
 // then.
 model Place {
-  id          String   @id @default(cuid())
-  tripId      String
-  name        String
+  id              String   @id @default(cuid())
+  tripId          String
+  name            String
   // Rounded to 5 decimals on write. Within a trip, find-or-create matches
   // on them.
-  lat         Float
-  lon         Float
+  lat             Float
+  lon             Float
   // What the place is and why it is in the plan: one shared text (it was
   // Stop.reason).
-  description String   @default("")
-  starred     Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  description     String   @default("")
+  // 0 = no stars, 1 = maybe, 2 = want to, 3 = must see (decision 55). Was a
+  // starred boolean; a star then meant "favourite", so it became 3.
+  stars           Int      @default(0)
+  // For grouping ("Wales", "Scotland"): the first-level area people travel
+  // by, and the country's name, in English; "" when unknown. Filled from
+  // the geocoder, or typed by a person (decision 55).
+  region          String   @default("")
+  country         String   @default("")
+  // Where region and country came from: "" = not looked up yet (the
+  // background fill will), "lookup" = the geocoder, "manual" = a person. A
+  // lookup never overwrites "manual"; moving the place starts over.
+  regionSource    String   @default("")
+  // The person's choices among the pictures the image provider offered
+  // (decision 55); the pictures themselves are a cache, not trip data.
+  coverImageUrl   String?
+  // string[] as JSON text. Not a Json column: a Json default on SQLite is
+  // written as `DEFAULT []`, which SQLite does not read as JSON (see Trip).
+  hiddenImageUrls String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
   stops    Stop[]
@@ -159,7 +176,6 @@ model Idea {
   @@index([placeId, position])
 }
 
-
 // Routing answers, cached by coordinate pair so the same leg is never asked
 // twice. The coordinates are stored already rounded to 5 decimals, which makes
 // the unique index an exact-match lookup.
@@ -187,30 +203,50 @@ model LegCache {
   @@unique([profile, fromLat, fromLon, toLat, toLon])
 }
 
+// Pictures of places from the image provider (decision 55), cached by
+// provider, place name and coordinates rounded to 3 decimals (about 100 m),
+// so the same place in two trips is looked up once. Public data, not trip
+// data: never in the change log, shared by every trip. `images` is
+// PlaceImage[] (src/images/types.ts), best first; [] means the provider
+// found nothing, which is kept for a shorter time. A row from an older
+// `version` of the provider's query is fetched again.
+model PlaceImageCache {
+  id        String   @id @default(cuid())
+  provider  String
+  nameKey   String
+  lat       Float
+  lon       Float
+  version   Int
+  images    Json
+  fetchedAt DateTime
+
+  @@unique([provider, nameKey, lat, lon])
+}
+
 // The change log behind undo and live updates. `seq` is a real autoincrement
 // so the order of changes comes from the database, not from the app; another
 // process (the stdio MCP program) can write changes too.
 model Change {
-  seq        Int       @id @default(autoincrement())
-  id         String    @unique @default(cuid())
-  tripId     String
+  seq         Int       @id @default(autoincrement())
+  id          String    @unique @default(cuid())
+  tripId      String
   // "person" | "ai"
-  actorKind  String
-  actorLabel String
+  actorKind   String
+  actorLabel  String
   // The signed-in user behind the change (decision 51); null in single-user
   // mode and for changes from before users. No foreign key: the log keeps
   // its rows when a user is removed.
   actorUserId String?
-  action     String
+  action      String
   // One sentence, shown in the change list.
-  summary    String
+  summary     String
   // Snapshots of the touched scope before and after the change. They carry
   // a version (`v`); undo refuses the unversioned ones from before places
   // existed (decision 48).
-  before     Json
-  after      Json
-  undoneAt   DateTime?
-  createdAt  DateTime  @default(now())
+  before      Json
+  after       Json
+  undoneAt    DateTime?
+  createdAt   DateTime  @default(now())
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 

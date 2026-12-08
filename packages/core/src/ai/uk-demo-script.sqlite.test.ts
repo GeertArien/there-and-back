@@ -210,8 +210,8 @@ describe("ukDemoScript through runAssistant", () => {
   it('stars a place for "star Bath", and comments on it for "comment on Bath: …"', async () => {
     const star = await say("Star Bath");
     expect(star.calls).toEqual(["get_trip", "update_place"]);
-    expect(star.text).toBe("Starred Bath.");
-    expect(star.events.filter((e) => e.type === "change").map((e) => e.type === "change" && e.summary)).toEqual(["Starred Bath"]);
+    expect(star.text).toBe("Gave Bath 3 stars (must see).");
+    expect(star.events.filter((e) => e.type === "change").map((e) => e.type === "change" && e.summary)).toEqual(["Gave Bath 3 stars"]);
 
     const comment = await say("comment on Bath: Book the Roman Baths for the morning.");
     expect(comment.calls).toEqual(["get_trip", "add_place_comment"]);
@@ -225,8 +225,11 @@ describe("ukDemoScript through runAssistant", () => {
     expect(detail).toMatchObject({ starred: true, comments: [{ author: { kind: "ai", label: "Assistant" }, text: "Book the Roman Baths for the morning." }] });
 
     const unstar = await say("unstar bath.");
-    expect(unstar.text).toBe("Bath is no longer starred.");
-    expect((await t.services.places.get(bath.id)).starred).toBe(false);
+    expect(unstar.text).toBe("Bath has no stars any more.");
+    expect((await t.services.places.get(bath.id)).stars).toBe(0);
+    const two = await say("give Bath 2 stars");
+    expect(two.text).toBe("Gave Bath 2 stars (want to).");
+    expect((await t.services.places.get(bath.id)).stars).toBe(2);
     expect((await say("Star Atlantis")).text).toBe("This trip has no place called Atlantis yet.");
     await say("Star Bath");
   });
@@ -275,7 +278,7 @@ describe("ukDemoScript through runAssistant", () => {
     expect(mixBath.placeId).toBe(sourceBath.placeId);
     expect(sourceBath.ideas).toHaveLength(2);
     expect(mixBath.ideas).toEqual(sourceBath.ideas);
-    expect(mixBath).toMatchObject({ starred: true, commentsCount: 1 });
+    expect(mixBath).toMatchObject({ stars: 3, starred: true, commentsCount: 1 });
 
     // Every option that was there is exactly as it was.
     for (const it of before) expect(after.find((a) => a.id === it.id)).toEqual(it);

@@ -26,6 +26,9 @@ describe("live events", () => {
         data: '{"tripId":"t1","seq":4,"changeId":"c4","action":"undo","summary":"Undid: x","actor":{"kind":"ai","label":"Assistant"}}',
       }),
     ).toEqual({ type: "change", tripId: "t1", seq: 4, changeId: "c4", action: "undo", summary: "Undid: x", actor: { kind: "ai", label: "Assistant" } });
+    expect(toLiveEvent({ event: "refresh", data: '{"tripId":"t1","reason":"place-details"}' })).toEqual({ type: "refresh", tripId: "t1" });
+    expect(reactTo({ type: "refresh", tripId: "t1" }, { tripId: "t1", myName: "Ann" })).toEqual({ invalidate: true, notice: null });
+    expect(reactTo({ type: "refresh", tripId: "t2" }, { tripId: "t1", myName: "Ann" })).toEqual({ invalidate: false, notice: null });
     expect(toLiveEvent({ event: "message", data: "{}" })).toBeNull();
     expect(toLiveEvent({ event: "change", data: "not json" })).toBeNull();
     expect(toLiveEvent({ event: "hello", data: '{"seq":1}' })).toBeNull();

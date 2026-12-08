@@ -1,6 +1,7 @@
 // The record shapes the repositories hand to the services. They are plain
 // TypeScript, not Prisma's generated types, so the services never see the ORM
 // and a different database only means new repository implementations.
+import type { ImageCacheRepository } from "../images/cache.js";
 
 export type TransportMode = "car" | "bicycle";
 export type CreatedBy = "person" | "ai";
@@ -56,8 +57,21 @@ export interface PlaceFields {
   lat: number;
   lon: number;
   description: string;
-  starred: boolean;
+  /** 0 to 3 (decision 55). */
+  stars: number;
+  /** For grouping; "" when unknown. */
+  region: string;
+  /** The country's name in English; "" when unknown. */
+  country: string;
+  /** "" = not looked up yet, "lookup" = from the geocoder, "manual" = typed by a person. */
+  regionSource: RegionSource;
+  /** One of the provider's picture URLs, chosen as the cover; null = the provider's first. */
+  coverImageUrl: string | null;
+  /** Picture URLs a person hid. */
+  hiddenImageUrls: string[];
 }
+
+export type RegionSource = "" | "lookup" | "manual";
 
 export interface PlaceRow extends PlaceFields {
   id: string;
@@ -141,6 +155,9 @@ export interface NewPlace {
   lat: number;
   lon: number;
   description?: string;
+  /** From the lookup that found the place; left out, the background fill looks them up. */
+  region?: string;
+  country?: string;
 }
 
 export interface NewComment {
@@ -267,6 +284,16 @@ export interface PlaceRepository {
    * place that did not exist is `delete`, after the stops are restored.
    */
   restore(places: PlaceRecord[]): Promise<void>;
+
+  /** Every place of every trip, without ideas and comments: for the background lookups. */
+  listAllRows(): Promise<PlaceRow[]>;
+  /**
+   * The background fill's write (decision 55): sets region and country from
+   * a lookup, only while the place is still at these coordinates and not
+   * looked up yet, and leaves updatedAt alone (it is not a change by
+   * anyone). False when the place moved, was edited or is gone.
+   */
+  fillRegion(id: string, at: { lat: number; lon: number }, values: { region: string; country: string }): Promise<boolean>;
 }
 
 
@@ -415,6 +442,8 @@ export interface Repositories {
   members: MemberRepository;
   sessions: SessionRepository;
   tokens: AccessTokenRepository;
+  /** Pictures of places from the image provider: a cache, not trip data (decision 55). */
+  imageCache: ImageCacheRepository;
 }
 
 /** The repositories plus a way to run several calls as one transaction. */

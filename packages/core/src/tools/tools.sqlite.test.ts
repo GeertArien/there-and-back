@@ -50,7 +50,7 @@ describe("the registry", () => {
         "list_trips", "create_trip", "get_trip", "update_brief", "list_itineraries", "create_itinerary",
         "get_itinerary", "update_itinerary", "copy_itinerary", "choose_itinerary", "delete_itinerary",
         "add_stop", "update_stop", "move_stop", "remove_stop", "add_idea", "update_idea", "remove_idea",
-        "list_places", "get_place", "create_place", "update_place", "delete_place",
+        "list_places", "get_place", "create_place", "update_place", "delete_place", "refresh_place_images",
         "add_place_comment", "update_place_comment", "remove_place_comment",
         "list_changes", "undo_last_change", "find_place",
         "list_trip_members", "share_trip", "unshare_trip", "leave_trip", "list_users",
@@ -134,9 +134,10 @@ describe("trips", () => {
         createdBy: "person",
         totalNights: 2,
         stops: [{ stopId: expect.any(String), placeId: place.id, placeName: "Bath", nights: 2 }],
+        images: [],
       },
     ]);
-    expect(trip.places).toEqual([{ id: expect.any(String), name: "Bath", starred: false, usedInCount: 1 }]);
+    expect(trip.places).toEqual([{ id: expect.any(String), name: "Bath", stars: 0, starred: false, region: "", usedInCount: 1 }]);
   });
 
   it("update_brief: an unknown origin is invalid_input that points to find_place", async () => {
@@ -428,8 +429,8 @@ describe("places", () => {
     expect(again).toMatchObject({ message: "York is already a place of this trip; use update_place to change it.", details: { placeId: york } });
 
     const starred = await call("update_place", { placeId: york, starred: true });
-    expect(starred.place).toMatchObject({ starred: true });
-    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe("Starred York");
+    expect(starred.place).toMatchObject({ stars: 1, starred: true });
+    expect((await call("list_changes", { tripId, limit: 1 })).changes[0].summary).toBe("Gave York 1 star");
 
     const listed = await call("list_places", { tripId });
     expect(listed.places.map((p: Json) => p.name)).toEqual(["York", "Bath", "Edinburgh"]);
@@ -440,20 +441,26 @@ describe("places", () => {
       lat: YORK.lat,
       lon: YORK.lon,
       description: "Walls.",
+      stars: 1,
       starred: true,
+      // Given with coordinates: looked up later, in the background.
+      region: "",
+      country: "",
       ideasCount: 0,
       commentsCount: 0,
       usedIn: [
         { itineraryId: a.id, itineraryName: "A", stopId: a.stops[0].id, nights: 2 },
         { itineraryId: b.id, itineraryName: "B", stopId: b.stops[0].id, nights: 3 },
       ],
+      image: null,
+      imagesPending: false,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
     expect((await call("get_trip", { tripId })).places).toEqual([
-      { id: york, name: "York", starred: true, usedInCount: 2 },
-      { id: a.stops[1].placeId, name: "Bath", starred: false, usedInCount: 1 },
-      { id: created.place.id, name: "Edinburgh", starred: false, usedInCount: 0 },
+      { id: york, name: "York", stars: 1, starred: true, region: "", usedInCount: 2 },
+      { id: a.stops[1].placeId, name: "Bath", stars: 0, starred: false, region: "", usedInCount: 1 },
+      { id: created.place.id, name: "Edinburgh", stars: 0, starred: false, region: "Scotland", usedInCount: 0 },
     ]);
 
     // Renaming, moving and describing the place changes every itinerary that uses it.

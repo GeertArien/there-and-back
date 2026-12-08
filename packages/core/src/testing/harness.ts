@@ -1,4 +1,6 @@
 import type { Geocoder, LegService } from "../geo/types.js";
+import type { PlaceImageProvider } from "../images/types.js";
+import type { PlaceImageOptions } from "../services/place-images.js";
 import { createServices } from "../services/create-services.js";
 import { TripEvents, type TripEvent } from "../services/events.js";
 import type { Services } from "../services/types.js";
@@ -32,6 +34,11 @@ export async function createTestServices(
     geocoder?: Geocoder | null;
     legs?: LegService;
     validators?: readonly ItineraryValidator[];
+    /** Pictures of places (e.g. FixtureImages); none by default. */
+    images?: PlaceImageProvider | null;
+    imageOptions?: Omit<PlaceImageOptions, "log">;
+    /** Where the background lookups report failures. */
+    log?: (line: string) => void;
   } = {},
 ): Promise<TestServices> {
   const db = await createTestDb();
@@ -46,6 +53,9 @@ export async function createTestServices(
     geocoder: options.geocoder === undefined ? geocoder : options.geocoder,
     events,
     ...(options.validators ? { validators: options.validators } : {}),
+    ...(options.images ? { images: options.images } : {}),
+    ...(options.imageOptions ? { imageOptions: options.imageOptions } : {}),
+    ...(options.log ? { log: options.log } : {}),
   });
   return {
     db,
@@ -55,6 +65,9 @@ export async function createTestServices(
     events,
     emitted,
     ctx: (actor = { kind: "person", label: "Test" }) => ({ services, actor }),
-    cleanup: () => db.cleanup(),
+    cleanup: async () => {
+      services.background.stop();
+      await db.cleanup();
+    },
   };
 }

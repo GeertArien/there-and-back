@@ -36,16 +36,16 @@ describe("FLOWS", () => {
     expect(FLOWS[0]!.render({ tripId: "t" })).toMatch(/Time on a ferry or the Channel Tunnel shuttle does not count/);
   });
 
-  it("reuses the trip's places, starred ones first, and names a starred place left out", () => {
+  it("reuses the trip's places, the most stars first, and names a place with stars left out", () => {
     const generate = FLOWS.find((f) => f.name === "generate_options")!.render({ tripId: "t" });
     expect(generate).toMatch(/call list_places/);
-    expect(generate).toMatch(/Reuse the trip's places where they fit \(give placeId\); prefer starred places/);
-    expect(generate).toMatch(/If a starred place is in none of the options, say which and why/);
+    expect(generate).toMatch(/Reuse the trip's places where they fit \(give placeId\); prefer places with stars, the most first/);
+    expect(generate).toMatch(/If a place with stars is in none of the options, say which and why, the most stars first/);
     const mix = mixOptions.render({ tripId: "t" });
-    expect(mix).toMatch(/Prefer a place the trip already has .*starred ones first/);
-    expect(mix).toMatch(/any starred place of the sources you left out and why/);
+    expect(mix).toMatch(/Prefer a place the trip already has .*the most stars first/);
+    expect(mix).toMatch(/any place with stars of the sources you left out and why/);
     // The interview is about the brief only.
-    expect(FLOWS[0]!.render({ tripId: "t" })).not.toMatch(/place_|list_places|starred/);
+    expect(FLOWS[0]!.render({ tripId: "t" })).not.toMatch(/place_|list_places|stars/);
   });
 
   it("refuses to render without a trip id", () => {

@@ -66,6 +66,7 @@ export default defineConfig({
         AI_PROVIDER: "scripted",
         ROUTING_PROVIDER: "fixture",
         GEOCODING_PROVIDER: "fixture",
+        IMAGES_PROVIDER: "fixture",
         // The fake endpoints the Settings → AI and Tool servers tests talk to (scripts/start-server.ts).
         E2E_FAKE_AI_PORT: String(FAKE_AI_PORT),
         E2E_FAKE_AI_KEY: FAKE_AI_KEY,
@@ -92,6 +93,7 @@ export default defineConfig({
         AI_PROVIDER: "scripted",
         ROUTING_PROVIDER: "fixture",
         GEOCODING_PROVIDER: "fixture",
+        IMAGES_PROVIDER: "fixture",
       },
     },
   ],

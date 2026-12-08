@@ -28,6 +28,7 @@ export const TOOL_WORDING: Readonly<Record<string, string>> = {
   create_place: "Adding a place…",
   update_place: "Changing a place…",
   delete_place: "Deleting a place…",
+  refresh_place_images: "Looking up pictures again…",
   add_place_comment: "Adding a comment…",
   update_place_comment: "Changing a comment…",
   remove_place_comment: "Removing a comment…",

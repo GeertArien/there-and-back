@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NominatimGeocoder, parseNominatimSearch } from "./nominatim.js";
+import { NominatimGeocoder, parseNominatimReverse, parseNominatimSearch } from "./nominatim.js";
 import { fakeClock, fakeFetch, readSample } from "./test-helpers.js";
 import { GeoUnavailableError } from "./types.js";
 
@@ -32,7 +32,37 @@ describe("NominatimGeocoder", () => {
       lat: 51.28003,
       lon: 1.08025,
       country: "GB",
+      region: "England",
+      countryName: "United Kingdom",
     });
+  });
+
+  it("reverse: town level, in English; the region is the state (England, Auvergne-Rhône-Alpes)", async () => {
+    const { geocoder, fetch } = nominatim([
+      { status: 200, text: readSample("nominatim-reverse-bath.json") },
+      { status: 200, text: readSample("nominatim-reverse-annecy.json") },
+    ]);
+    expect(await geocoder.reverse(51.38106, -2.35901)).toEqual({
+      name: "Bath",
+      label: "Bath, Bath and North East Somerset, West of England, England, United Kingdom",
+      lat: 51.38139,
+      lon: -2.3597,
+      country: "GB",
+      region: "England",
+      countryName: "United Kingdom",
+    });
+    const url = new URL(fetch.calls[0]!.url);
+    expect(url.pathname).toBe("/reverse");
+    expect(url.searchParams.get("zoom")).toBe("10");
+    expect(url.searchParams.get("addressdetails")).toBe("1");
+    expect(url.searchParams.get("accept-language")).toBe("en");
+    // France also has region "Metropolitan France", which is not what people travel by.
+    expect(await geocoder.reverse(45.8992, 6.1294)).toMatchObject({ name: "Annecy", region: "Auvergne-Rhône-Alpes", countryName: "France", country: "FR" });
+  });
+
+  it("reverse: nothing there (the open sea) is null, not an error", async () => {
+    expect(parseNominatimReverse(readSample("nominatim-reverse-sea.json"))).toBeNull();
+    expect(() => parseNominatimReverse("[1, 2]")).toThrow(GeoUnavailableError);
   });
 
   it("returns an empty list when nothing matches (real empty answer)", async () => {

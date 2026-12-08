@@ -16,9 +16,11 @@ import type {
   Repositories,
   Store,
 } from "../repositories/types.js";
+import type { PlaceImage } from "../images/types.js";
 import { ToolError, type Actor } from "../tools/types.js";
 import type { ChangeLog, MutationScope } from "./change-log.js";
 import { roundCoord, type GeocodingService } from "./geocoding.js";
+import { imageRef, type ImageRef, type PlaceImageService, type PlaceImageSet } from "./place-images.js";
 
 // --- Views -------------------------------------------------------------------
 
@@ -70,27 +72,50 @@ export interface PlaceSummary {
   lat: number;
   lon: number;
   description: string;
+  /** 0 to 3: 3 must see, 2 want to, 1 maybe, 0 none (decision 55). */
+  stars: number;
+  /**
+   * @deprecated `stars > 0`, kept for one release while clients move to
+   * `stars` (decision 55).
+   */
   starred: boolean;
+  /** For grouping, e.g. "Wales"; "" when unknown. */
+  region: string;
+  /** The country's name, e.g. "United Kingdom"; "" when unknown. */
+  country: string;
   ideasCount: number;
   commentsCount: number;
   /** Every stop at this place, by itinerary then position; empty when no itinerary uses it. */
   usedIn: PlaceUseView[];
+  /** The cover picture (derived, decision 55); null when there is none (yet). */
+  image: ImageRef | null;
+  /** Pictures are still to be looked up; clients get a refresh event when they land. */
+  imagesPending: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
-/** A place as get_place gives it: the summary plus the ideas and comments themselves. */
+/** A place as get_place gives it: the summary plus the ideas, comments and pictures themselves. */
 export interface PlaceDetail extends PlaceSummary {
   ideas: IdeaView[];
   /** Oldest first. */
   comments: CommentView[];
+  /** The pictures shown, cover first (derived from the image provider's answer). */
+  images: PlaceImage[];
+  /** The pictures a person hid; offered again with update_place hiddenImageUrls. */
+  hiddenImages: PlaceImage[];
+  /** The chosen cover's URL; null = the provider's first picture. */
+  coverImageUrl: string | null;
 }
 
 /** A place in get_trip's compact list. */
 export interface PlaceCompact {
   id: string;
   name: string;
+  stars: number;
+  /** @deprecated `stars > 0`; see PlaceSummary. */
   starred: boolean;
+  region: string;
   /** How many itineraries use it. */
   usedInCount: number;
 }
@@ -100,7 +125,10 @@ export interface PlaceMutationResult {
   place: PlaceDetail;
 }
 
-function summary(p: PlaceRecord, uses: PlaceUse[]): PlaceSummary {
+const NO_IMAGES: PlaceImageSet = { images: [], hidden: [], pending: false };
+
+function summary(p: PlaceRecord, uses: PlaceUse[], images: PlaceImageSet): PlaceSummary {
+  const cover = images.images[0];
   return {
     id: p.id,
     tripId: p.tripId,
@@ -108,42 +136,61 @@ function summary(p: PlaceRecord, uses: PlaceUse[]): PlaceSummary {
     lat: p.lat,
     lon: p.lon,
     description: p.description,
-    starred: p.starred,
+    stars: p.stars,
+    starred: p.stars > 0,
+    region: p.region,
+    country: p.country,
     ideasCount: p.ideas.length,
     commentsCount: p.comments.length,
     usedIn: uses
       .filter((u) => u.placeId === p.id)
       .map((u) => ({ itineraryId: u.itineraryId, itineraryName: u.itineraryName, stopId: u.stopId, nights: u.nights })),
+    image: cover ? imageRef(cover) : null,
+    imagesPending: images.pending,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
   };
 }
 
-function detail(p: PlaceRecord, uses: PlaceUse[]): PlaceDetail {
-  return { ...summary(p, uses), ideas: p.ideas.map(ideaView), comments: p.comments.map(commentView) };
+function detail(p: PlaceRecord, uses: PlaceUse[], images: PlaceImageSet): PlaceDetail {
+  return {
+    ...summary(p, uses, images),
+    ideas: p.ideas.map(ideaView),
+    comments: p.comments.map(commentView),
+    images: images.images,
+    hiddenImages: images.hidden,
+    coverImageUrl: p.coverImageUrl,
+  };
 }
 
-/** Starred first, then by name (ignoring case), then oldest first. */
-function byStarThenName(a: PlaceSummary, b: PlaceSummary): number {
+/** Most stars first, then by name (ignoring case), then oldest first. */
+function byStarsThenName(a: PlaceSummary, b: PlaceSummary): number {
   return (
-    Number(b.starred) - Number(a.starred) ||
+    b.stars - a.stars ||
     a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
     a.createdAt.localeCompare(b.createdAt)
   );
 }
 
-/** The trip's places in list order (starred first, then by name), with where each is used. */
-export async function listPlaces(repos: Pick<Repositories, "places">, tripId: string): Promise<PlaceSummary[]> {
+/** The trip's places in list order (most stars first, then by name), with where each is used and its cover. */
+export async function listPlaces(
+  repos: Pick<Repositories, "places">,
+  images: PlaceImageService,
+  tripId: string,
+): Promise<PlaceSummary[]> {
   const places = await repos.places.listByTrip(tripId);
   const uses = await repos.places.uses(places.map((p) => p.id));
-  return places.map((p) => summary(p, uses)).sort(byStarThenName);
+  const pictures = await images.forPlaces(places);
+  return places.map((p) => summary(p, uses, pictures.get(p.id) ?? NO_IMAGES)).sort(byStarsThenName);
 }
 
 export function placeCompact(p: PlaceSummary): PlaceCompact {
   return {
     id: p.id,
     name: p.name,
-    starred: p.starred,
+    stars: p.stars,
+    starred: p.stars > 0,
+    region: p.region,
     usedInCount: new Set(p.usedIn.map((u) => u.itineraryId)).size,
   };
 }
@@ -192,8 +239,13 @@ export interface PlaceRef {
 export type PreparedPlace = { label: string; description?: string } & (
   | { kind: "id"; placeId: string }
   | { kind: "stop"; stopId: string }
-  | { kind: "point"; name: string; lat: number; lon: number }
+  | { kind: "point"; name: string; lat: number; lon: number; region?: string; country?: string }
 );
+
+/** Region and country for a new place, when the lookup gave them; otherwise left to the background fill. */
+function regionOf(p: { region?: string; country?: string }): { region?: string; country?: string } {
+  return p.region !== undefined || p.country !== undefined ? { region: p.region ?? "", country: p.country ?? "" } : {};
+}
 
 export interface ResolvedPlaceRef {
   place: PlaceRow;
@@ -211,11 +263,26 @@ export class PlaceService {
     private readonly store: Store,
     private readonly changeLog: ChangeLog,
     private readonly geocoding: GeocodingService,
+    private readonly images: PlaceImageService,
   ) {}
 
   async list(tripId: string): Promise<PlaceSummary[]> {
     await this.requireTrip(tripId);
-    return listPlaces(this.store, tripId);
+    return listPlaces(this.store, this.images, tripId);
+  }
+
+  /**
+   * Forgets the place's cached pictures and looks them up again in the
+   * background. Not a change to the trip: the pictures are derived, and the
+   * person's choices (hidden, cover) stay.
+   */
+  async refreshImages(placeId: string): Promise<PlaceDetail> {
+    const place = await this.requirePlace(this.store, placeId);
+    if (this.images.providerId === null) {
+      throw new ToolError("unavailable", "Pictures are turned off on this server (IMAGES_PROVIDER=none), so there is nothing to refresh.");
+    }
+    await this.images.refresh(place);
+    return this.get(placeId);
   }
 
   async get(placeId: string): Promise<PlaceDetail> {
@@ -343,6 +410,7 @@ export class PlaceService {
       lat: p.lat,
       lon: p.lon,
       description: p.description ?? "",
+      ...regionOf(p),
     });
     scope.createdPlace(created.id, tripId);
     return { place: created, created: true, notices };
@@ -394,6 +462,7 @@ export class PlaceService {
         lat: point.lat,
         lon: point.lon,
         description: input.description ?? "",
+        ...regionOf(point),
       });
       scope.createdPlace(place.id, input.tripId);
       return { value: place.id, summary: `Added the place ${place.name}` };
@@ -405,20 +474,60 @@ export class PlaceService {
    * Changes the place itself, so every itinerary that uses it changes with
    * it. A new name keeps the coordinates; moving takes lat and lon.
    */
-  async update(
-    actor: Actor,
-    placeId: string,
-    input: { name?: string; lat?: number; lon?: number; description?: string; starred?: boolean },
-  ): Promise<PlaceMutationResult> {
-    const keys = ["name", "lat", "lon", "description", "starred"] as const;
+  async update(actor: Actor, placeId: string, input: PlaceUpdateInput): Promise<PlaceMutationResult> {
+    const keys = [
+      "name",
+      "lat",
+      "lon",
+      "description",
+      "stars",
+      "starred",
+      "region",
+      "country",
+      "coverImageUrl",
+      "hiddenImageUrls",
+    ] as const;
     if (keys.every((k) => input[k] === undefined)) {
-      throw new ToolError("invalid_input", "Nothing to update: give a name, lat and lon, a description or starred.");
+      throw new ToolError(
+        "invalid_input",
+        "Nothing to update: give a name, lat and lon, a description, stars, a region or country, coverImageUrl or hiddenImageUrls.",
+      );
     }
     if ((input.lat === undefined) !== (input.lon === undefined)) {
       throw new ToolError("invalid_input", "Give both lat and lon to move a place.");
     }
     const name = input.name?.trim();
     if (name !== undefined && !name) throw new ToolError("invalid_input", "The name cannot be empty.");
+    if (input.stars !== undefined && !(Number.isInteger(input.stars) && input.stars >= 0 && input.stars <= 3)) {
+      throw new ToolError("invalid_input", "stars is a whole number from 0 to 3.");
+    }
+    const resetRegion = input.region === null || input.country === null;
+    if (resetRegion && (typeof input.region === "string" || typeof input.country === "string")) {
+      throw new ToolError(
+        "invalid_input",
+        "Give region and country as text to set them, or null to have them looked up again, not both at once.",
+      );
+    }
+    // Only pictures the provider offered for this place (or ones already
+    // hidden): the assistant cannot put an outside URL in front of the
+    // people's browser this way (decision 55).
+    if (input.coverImageUrl !== undefined || input.hiddenImageUrls !== undefined) {
+      const current = await this.requirePlace(this.store, placeId);
+      const offered = new Set([...(await this.images.offered(current)).map((i) => i.url), ...current.hiddenImageUrls]);
+      const unknown = [...(input.hiddenImageUrls ?? []), ...(input.coverImageUrl ? [input.coverImageUrl] : [])].find(
+        (url) => !offered.has(url),
+      );
+      if (unknown !== undefined) {
+        throw new ToolError(
+          "invalid_input",
+          `"${unknown}" is not one of the pictures offered for ${current.name}; use a url from get_place's images or hiddenImages.`,
+          { url: unknown },
+        );
+      }
+      if (input.coverImageUrl && (input.hiddenImageUrls ?? current.hiddenImageUrls).includes(input.coverImageUrl)) {
+        throw new ToolError("invalid_input", "A hidden picture cannot be the cover; show it again first (hiddenImageUrls).");
+      }
+    }
 
     const { change } = await this.changeLog.record(actor, "update_place", async ({ repos, scope }) => {
       const place = await this.requirePlace(repos, placeId);
@@ -426,7 +535,21 @@ export class PlaceService {
       const fields: Partial<PlaceFields> = {};
       if (name !== undefined) fields.name = name;
       if (input.description !== undefined) fields.description = input.description;
-      if (input.starred !== undefined) fields.starred = input.starred;
+      if (input.stars !== undefined) fields.stars = input.stars;
+      // The boolean of before stars, for one release: a star (1 when there
+      // was none, else the stars stay) or none.
+      else if (input.starred !== undefined) fields.stars = input.starred ? Math.max(place.stars, 1) : 0;
+      if (input.coverImageUrl !== undefined) fields.coverImageUrl = input.coverImageUrl;
+      if (input.hiddenImageUrls !== undefined) fields.hiddenImageUrls = [...new Set(input.hiddenImageUrls)];
+      // Region and country typed by a person win over any lookup until the
+      // place moves or they are set to null (decision 55).
+      if (resetRegion) {
+        Object.assign(fields, { region: "", country: "", regionSource: "" });
+      } else if (input.region !== undefined || input.country !== undefined) {
+        if (input.region !== undefined) fields.region = input.region!.trim();
+        if (input.country !== undefined) fields.country = input.country!.trim();
+        fields.regionSource = "manual";
+      }
       if (input.lat !== undefined && input.lon !== undefined) {
         const lat = roundCoord(input.lat);
         const lon = roundCoord(input.lon);
@@ -440,6 +563,10 @@ export class PlaceService {
         }
         fields.lat = lat;
         fields.lon = lon;
+        // Somewhere else: the old region may be wrong. Looked up again in
+        // the background, unless this call sets it by hand.
+        const moved = lat !== place.lat || lon !== place.lon;
+        if (moved && fields.regionSource !== "manual") Object.assign(fields, { region: "", country: "", regionSource: "" });
       }
       await repos.places.update(place.id, fields);
       return { value: null, summary: updateSummary(place, fields) };
@@ -521,7 +648,8 @@ export class PlaceService {
 
   private async detailOf(repos: Pick<Repositories, "places">, placeId: string): Promise<PlaceDetail> {
     const place = await this.requirePlace(repos, placeId);
-    return detail(place, await repos.places.uses([place.id]));
+    const pictures = await this.images.forPlaces([place]);
+    return detail(place, await repos.places.uses([place.id]), pictures.get(place.id) ?? NO_IMAGES);
   }
 
   private async requirePlace(repos: Pick<Repositories, "places">, placeId: string): Promise<PlaceRecord> {
@@ -553,24 +681,78 @@ function checkText(text: string): string {
   return body;
 }
 
-/** "Starred Bath", "Renamed Bath to Bath Spa", "Updated Bath: description, coordinates". */
+/** What update_place takes (decision 55 for stars, region and pictures). */
+export interface PlaceUpdateInput {
+  name?: string;
+  lat?: number;
+  lon?: number;
+  description?: string;
+  /** 0 to 3. */
+  stars?: number;
+  /** @deprecated For one release: true = a star (1 when there were none), false = no stars. `stars` wins. */
+  starred?: boolean;
+  /** Typed by a person; null = look it up again (with country). */
+  region?: string | null;
+  country?: string | null;
+  /** One of the place's pictures; null = the provider's first. */
+  coverImageUrl?: string | null;
+  /** The whole list of hidden pictures (an empty list shows them all). */
+  hiddenImageUrls?: string[];
+}
+
+const starWord = (n: number) => `${n} star${n === 1 ? "" : "s"}`;
+
+/**
+ * One sentence for the change list: "Gave Bath 2 stars", "Removed Bath's
+ * stars", "Renamed Bath to Bath Spa", "Hid a picture of Bath", "Updated
+ * Bath: description, 2 stars".
+ */
 function updateSummary(place: PlaceRow, f: Partial<PlaceFields>): string {
-  const parts: string[] = [];
-  if (f.name !== undefined && f.name !== place.name) parts.push("name");
-  if (f.description !== undefined && f.description !== place.description) parts.push("description");
-  if ((f.lat !== undefined && f.lat !== place.lat) || (f.lon !== undefined && f.lon !== place.lon)) parts.push("coordinates");
-  const starChange = f.starred !== undefined && f.starred !== place.starred;
-  if (parts.length === 0) {
-    if (f.starred !== undefined) return `${f.starred ? "Starred" : "Unstarred"} ${place.name}`;
-    return `Updated ${place.name}`;
+  const name = place.name;
+  const parts: Array<{ part: string; alone: string }> = [];
+  if (f.name !== undefined && f.name !== name) parts.push({ part: "name", alone: `Renamed ${name} to ${f.name}` });
+  if (f.description !== undefined && f.description !== place.description) {
+    parts.push({ part: "description", alone: `Changed the description of ${name}` });
   }
-  if (parts.length === 1 && !starChange) {
-    if (parts[0] === "name") return `Renamed ${place.name} to ${f.name}`;
-    if (parts[0] === "description") return `Changed the description of ${place.name}`;
-    return `Moved ${place.name} on the map`;
+  if ((f.lat !== undefined && f.lat !== place.lat) || (f.lon !== undefined && f.lon !== place.lon)) {
+    parts.push({ part: "coordinates", alone: `Moved ${name} on the map` });
   }
-  if (starChange) parts.push(f.starred ? "starred" : "unstarred");
-  return `Updated ${place.name}: ${parts.join(", ")}`;
+  if (f.stars !== undefined && f.stars !== place.stars) {
+    parts.push({
+      part: f.stars > 0 ? starWord(f.stars) : "no stars",
+      alone: f.stars > 0 ? `Gave ${name} ${starWord(f.stars)}` : `Removed ${name}'s stars`,
+    });
+  }
+  if (f.regionSource === "manual" && (f.region !== undefined || f.country !== undefined)) {
+    const where = [f.region ?? place.region, f.country ?? place.country].filter(Boolean).join(", ");
+    parts.push({ part: "region", alone: where ? `Put ${name} in ${where}` : `Took ${name} out of its region` });
+  } else if (f.regionSource === "" && place.regionSource === "manual" && f.lat === undefined) {
+    parts.push({ part: "region", alone: `Let ${name}'s region be looked up again` });
+  }
+  if (f.coverImageUrl !== undefined && f.coverImageUrl !== place.coverImageUrl) {
+    parts.push({
+      part: "cover picture",
+      alone: f.coverImageUrl ? `Chose a cover picture for ${name}` : `Went back to the first picture as ${name}'s cover`,
+    });
+  }
+  if (f.hiddenImageUrls !== undefined) {
+    const before = new Set(place.hiddenImageUrls);
+    const after = new Set(f.hiddenImageUrls);
+    const hid = [...after].filter((u) => !before.has(u)).length;
+    const shown = [...before].filter((u) => !after.has(u)).length;
+    if (hid || shown) {
+      const alone =
+        hid && shown
+          ? `Changed which pictures of ${name} are hidden`
+          : hid
+            ? `Hid ${hid === 1 ? "a picture" : `${hid} pictures`} of ${name}`
+            : `Showed ${shown === 1 ? "a hidden picture" : `${shown} hidden pictures`} of ${name} again`;
+      parts.push({ part: "hidden pictures", alone });
+    }
+  }
+  if (parts.length === 0) return `Updated ${name}`;
+  if (parts.length === 1) return parts[0]!.alone;
+  return `Updated ${name}: ${parts.map((p) => p.part).join(", ")}`;
 }
 
 // --- Ideas ---------------------------------------------------------------------

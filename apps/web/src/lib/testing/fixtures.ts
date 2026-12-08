@@ -10,7 +10,12 @@ export function place(extra: Partial<PlaceDetail> = {}): PlaceDetail {
     lat: 51.38,
     lon: -2.36,
     description: "Roman baths and Georgian crescents.",
+    stars: 0,
     starred: false,
+    region: "England",
+    country: "United Kingdom",
+    image: null,
+    imagesPending: false,
     ideasCount: 1,
     commentsCount: 1,
     usedIn: [
@@ -29,6 +34,9 @@ export function place(extra: Partial<PlaceDetail> = {}): PlaceDetail {
         updatedAt: "2026-11-02T09:00:00.000Z",
       },
     ],
+    images: [],
+    hiddenImages: [],
+    coverImageUrl: null,
     ...extra,
   };
 }
@@ -52,6 +60,7 @@ export function trip(extra: Partial<TripDetail> = {}): TripDetail {
     updatedAt: "2026-11-01T10:00:00.000Z",
     itineraries: [],
     places: [],
+    cover: [],
     ...extra,
   };
 }
@@ -68,7 +77,12 @@ export function stop(id: string, placeName: string, nights: number, extra: Parti
     placeId: `p-${id}`,
     description: "",
     reason: "",
+    stars: 0,
     starred: false,
+    region: "",
+    country: "",
+    image: null,
+    imagesPending: false,
     commentsCount: 0,
     arrivalDate: null,
     departureDate: null,
@@ -94,6 +108,7 @@ export function itinerary(extra: Partial<ItineraryView> = {}): ItineraryView {
     position: 0,
     createdAt: "2026-11-01T10:00:00.000Z",
     stops,
+    images: [],
     summary: {
       totalNights: 5,
       endDate: "2027-07-08",

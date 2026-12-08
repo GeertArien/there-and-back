@@ -23,6 +23,18 @@ export interface TripEvent {
 export type TripEventListener = (event: TripEvent) => void;
 
 /**
+ * Derived data of a trip changed without anyone changing the trip: a
+ * place's region or its pictures arrived from a background lookup (decision
+ * 55). Not a change: nothing to undo or to announce, but clients refetch.
+ */
+export interface TripRefresh {
+  tripId: string;
+  reason: "place-details";
+}
+
+export type TripRefreshListener = (event: TripRefresh) => void;
+
+/**
  * In-process trip events. The server's SSE route forwards them; a writer in
  * another process is picked up by polling Change.seq instead (see "Events" in
  * docs/decisions.md).
@@ -46,6 +58,26 @@ export class TripEvents {
         listener(event);
       } catch {
         // Ignored on purpose; see above.
+      }
+    }
+  }
+
+  private readonly refreshListeners = new Set<TripRefreshListener>();
+
+  /** Refreshes are a channel of their own, so change listeners never mistake one for a change. */
+  subscribeRefresh(listener: TripRefreshListener): () => void {
+    this.refreshListeners.add(listener);
+    return () => {
+      this.refreshListeners.delete(listener);
+    };
+  }
+
+  emitRefresh(event: TripRefresh): void {
+    for (const listener of [...this.refreshListeners]) {
+      try {
+        listener(event);
+      } catch {
+        // As for changes: one failing listener must not stop the others.
       }
     }
   }

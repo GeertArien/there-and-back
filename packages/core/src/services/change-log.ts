@@ -163,7 +163,12 @@ function placeSnapshot(p: PlaceRecord): PlaceSnapshot {
     lat: p.lat,
     lon: p.lon,
     description: p.description,
-    starred: p.starred,
+    stars: p.stars,
+    region: p.region,
+    country: p.country,
+    regionSource: p.regionSource,
+    coverImageUrl: p.coverImageUrl,
+    hiddenImageUrls: [...p.hiddenImageUrls],
     createdAt: p.createdAt.toISOString(),
     ideas: p.ideas.map((i) => ({ ...i, createdAt: i.createdAt.toISOString() })),
     comments: p.comments.map((c) => ({
@@ -174,10 +179,47 @@ function placeSnapshot(p: PlaceRecord): PlaceSnapshot {
   };
 }
 
-function placeFromSnapshot(s: PlaceSnapshot): PlaceRecord {
+/**
+ * A place snapshot as stored: written by this version, or by an earlier one
+ * of the same format (v 2), whose places had `starred` instead of `stars`
+ * and nothing about regions or pictures (decision 55).
+ */
+type StoredPlaceSnapshot = Omit<
+  PlaceSnapshot,
+  "stars" | "region" | "country" | "regionSource" | "coverImageUrl" | "hiddenImageUrls"
+> &
+  Partial<Pick<PlaceSnapshot, "stars" | "region" | "country" | "regionSource" | "coverImageUrl" | "hiddenImageUrls">> & {
+    starred?: boolean;
+  };
+
+/**
+ * The region a restored place gets. Region and country can be filled in by
+ * the background lookup, which is not a change (decision 55), so a snapshot
+ * taken before it landed says "not looked up yet". Putting that back would
+ * throw the lookup away; while the place is at the same spot, the current
+ * values stay. A place that moved (or is gone) gets "not looked up", and the
+ * background lookup runs again after the undo.
+ */
+function regionForRestore(s: StoredPlaceSnapshot, current: PlaceRow | null): Pick<PlaceRow, "region" | "country" | "regionSource"> {
+  if (s.regionSource === "lookup" || s.regionSource === "manual") {
+    return { region: s.region ?? "", country: s.country ?? "", regionSource: s.regionSource };
+  }
+  if (current && current.lat === s.lat && current.lon === s.lon) {
+    return { region: current.region, country: current.country, regionSource: current.regionSource };
+  }
+  return { region: "", country: "", regionSource: "" };
+}
+
+function placeFromSnapshot(stored: StoredPlaceSnapshot, current: PlaceRow | null): PlaceRecord {
+  const { starred, ...s } = stored;
   const createdAt = new Date(s.createdAt);
   return {
     ...s,
+    // A star used to mean "favourite": 3, as the migration made it.
+    stars: s.stars ?? (starred ? 3 : 0),
+    ...regionForRestore(stored, current),
+    coverImageUrl: s.coverImageUrl ?? null,
+    hiddenImageUrls: s.hiddenImageUrls ? [...s.hiddenImageUrls] : [],
     createdAt,
     // Not written back (the row's updatedAt moves with the undo itself).
     updatedAt: createdAt,
@@ -555,7 +597,10 @@ export class ChangeLog {
       }
       // Places first, so the stops put back below can point at them; places
       // the change created go last, once no restored stop uses them.
-      const places = Object.entries(before.places).map(([id, s]) => ({ id, place: s ? placeFromSnapshot(s) : null }));
+      const places: Array<{ id: string; place: PlaceRecord | null }> = [];
+      for (const [id, s] of Object.entries(before.places as Record<string, StoredPlaceSnapshot | null>)) {
+        places.push({ id, place: s ? placeFromSnapshot(s, await repos.places.findById(id)) : null });
+      }
       await repos.places.restore(places.flatMap((p) => (p.place ? [p.place] : [])));
       const itineraries = Object.entries(before.itineraries).map(([id, s]) => ({
         id,

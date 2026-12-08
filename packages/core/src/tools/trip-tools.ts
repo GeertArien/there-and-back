@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { country, id, lat, lon } from "./schemas.js";
+import { STARS, country, id, lat, lon } from "./schemas.js";
 
 const origin = z
   .object({
@@ -41,7 +41,7 @@ export const tripTools = [
     name: "list_trips",
     title: "List trips",
     description:
-      "Lists the trips you can see (your own and those shared with you), newest first, with id, title, start date, origin, total nights, your role (owner or member) and who the trip is shared with. Use it to find a trip's id.",
+      "Lists the trips you can see (your own and those shared with you), newest first, with id, title, start date, origin, total nights, your role (owner or member), who the trip is shared with, and cover (a few pictures of its places, for the app). Use it to find a trip's id.",
     input: z.object({}),
     mutates: false,
     rest: { method: "GET", path: "/trips" },
@@ -66,7 +66,7 @@ export const tripTools = [
     name: "get_trip",
     title: "Get a trip",
     description:
-      "Returns a trip's brief (dates, origin, transport, total nights, max drive per leg, pace rules, interests, constraints), a compact list of its itineraries (id, name, theme, whether it is chosen, who made it, and the stops with stopId, placeId, placeName and nights) a compact list of its places (id, name, starred, usedInCount: how many itineraries use it; starred first), your role (owner or member) and who it is shared with (members). Start here before working on a trip; list_places and get_place give a place's description, ideas and comments.",
+      `Returns a trip's brief (dates, origin, transport, total nights, max drive per leg, pace rules, interests, constraints), a compact list of its itineraries (id, name, theme, whether it is chosen, who made it, and the stops with stopId, placeId, placeName and nights) a compact list of its places (id, name, stars, region, usedInCount: how many itineraries use it; most stars first), your role (owner or member), who it is shared with (members) and cover pictures (the itineraries carry a few too). ${STARS} Start here before working on a trip; list_places and get_place give a place's description, ideas and comments.`,
     input: z.object({ tripId: id("trip") }),
     mutates: false,
     rest: { method: "GET", path: "/trips/:tripId" },

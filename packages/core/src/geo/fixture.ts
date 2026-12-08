@@ -29,6 +29,8 @@ const place = z.object({
   lat: z.number(),
   lon: z.number(),
   country: z.string().optional(),
+  region: z.string().optional(),
+  countryName: z.string().optional(),
 });
 const crossing = z.object({
   kind: z.enum(["ferry", "train"]),
@@ -99,7 +101,25 @@ export class FixtureGeocoder implements Geocoder {
     const matching = country ? candidates.filter((r) => !r.country || r.country === country) : candidates;
     return matching.slice(0, options.limit ?? 5).map((r) => ({ ...r }));
   }
+
+  /**
+   * The nearest recorded place within REVERSE_RADIUS_M, standing in for a
+   * real reverse lookup: what a test needs from it is the region and the
+   * country, which a nearby recorded town shares. Nothing nearby: null, as
+   * a real service answers for the open sea.
+   */
+  async reverse(lat: number, lon: number): Promise<Place | null> {
+    const nearest = this.fixture.places
+      .flatMap((p) => p.results)
+      .map((r) => ({ r, m: greatCircleMeters(r, { lat, lon }) }))
+      .filter((x) => x.m <= REVERSE_RADIUS_M)
+      .sort((a, b) => a.m - b.m)[0];
+    return nearest ? { ...nearest.r } : null;
+  }
 }
+
+/** How far the fixture's reverse lookup looks for a recorded place. */
+const REVERSE_RADIUS_M = 30_000;
 
 /** Speeds for estimated legs: a road-trip average, and a touring cyclist. */
 const ESTIMATE_SPEED_KMH: Record<RouteProfile, number> = { driving: 75, cycling: 18 };

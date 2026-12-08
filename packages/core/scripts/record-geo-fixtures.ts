@@ -5,6 +5,10 @@
 //
 //   pnpm --filter @there-and-back/core geo:record-fixtures
 //
+// With `-- --regions-only` it only adds each place's region and country
+// name to the existing fixture (about 40 requests) and leaves the routes as
+// they are.
+//
 // Node's built-in fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set
 // (Node >= 22.21); the package script sets it.
 //
@@ -18,7 +22,7 @@
 //   NOMINATIM_USER_AGENT default "there-and-back-dev (fixture recorder)"
 //   GEO_NEIGHBOURS       routes from each place to its N nearest, default 6
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 // The provider's own reading of OSRM steps, so recorded crossings are what
@@ -83,7 +87,9 @@ const SPOTS: Spot[] = [
   { query: "Ryde, Isle of Wight", country: "gb", ferry: true },
 ];
 
-interface Place { name: string; label: string; lat: number; lon: number; country?: string }
+interface Place {
+  name: string; label: string; lat: number; lon: number; country?: string; region?: string; countryName?: string;
+}
 interface LatLon { lat: number; lon: number }
 
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
@@ -112,19 +118,67 @@ async function politeGet(url: string): Promise<{ status: number; text: string }>
 
 interface NominatimItem {
   lat: string; lon: string; name?: string; display_name: string;
-  category?: string; type?: string; address?: { country_code?: string };
+  category?: string; type?: string;
+  address?: {
+    country_code?: string; country?: string; state?: string; province?: string; region?: string; state_district?: string;
+  };
+}
+
+// The same reading of an address as the Nominatim provider (src/geo/nominatim.ts).
+function regionOf(address: NominatimItem["address"]): string | undefined {
+  const value = address?.state ?? address?.province ?? address?.region ?? address?.state_district;
+  return value?.trim() || undefined;
 }
 
 function toPlace(item: NominatimItem): Place {
   const name = item.name || item.display_name.split(",")[0]!.trim();
   const country = item.address?.country_code?.toUpperCase();
+  const region = regionOf(item.address);
+  const countryName = item.address?.country?.trim();
   return {
     name,
     label: item.display_name,
     lat: round5(Number(item.lat)),
     lon: round5(Number(item.lon)),
     ...(country ? { country } : {}),
+    ...(region ? { region } : {}),
+    ...(countryName ? { countryName } : {}),
   };
+}
+
+/**
+ * `--regions-only`: adds region and countryName to the places of the
+ * existing fixture without touching anything else, so the recorded routes
+ * (keyed by coordinates) stay exactly as they are. Each query is asked again
+ * and a result takes the address of the answer at the same coordinates;
+ * one that moved since is asked by reverse lookup at its coordinates.
+ */
+async function regionsOnly() {
+  const path = join(fixturesDir, "uk.json");
+  const fixture = JSON.parse(readFileSync(path, "utf8")) as {
+    places: Array<{ query: string; country?: string; results: Place[] }>;
+  };
+  for (const entry of fixture.places) {
+    const { status, text } = await politeGet(nominatimUrl(entry.query, (entry.country ?? "").toLowerCase(), 5));
+    if (status !== 200) throw new Error(`Nominatim ${status} for ${entry.query}`);
+    const fresh = (JSON.parse(text) as NominatimItem[]).map(toPlace);
+    for (const result of entry.results) {
+      let match = fresh.find((f) => f.lat === result.lat && f.lon === result.lon);
+      if (!match) {
+        const params = new URLSearchParams({
+          lat: String(result.lat), lon: String(result.lon), format: "jsonv2", zoom: "10",
+          addressdetails: "1", "accept-language": "en",
+        });
+        const rev = await politeGet(`${NOMINATIM}/reverse?${params}`);
+        const body = JSON.parse(rev.text) as NominatimItem | { error: string };
+        match = "error" in body ? undefined : toPlace(body);
+      }
+      if (match?.region) result.region = match.region;
+      if (match?.countryName) result.countryName = match.countryName;
+      console.log(`${entry.query}: ${result.label} -> ${result.region ?? "?"}, ${result.countryName ?? "?"}`);
+    }
+  }
+  writeJson(path, fixture);
 }
 
 function nominatimUrl(query: string, country: string, limit = 3) {
@@ -268,7 +322,7 @@ async function main() {
   console.log(`wrote ${places.length} places and ${routes.length} routes`);
 }
 
-main().catch((err) => {
+(process.argv.includes("--regions-only") ? regionsOnly() : main()).catch((err) => {
   console.error(err);
   process.exit(1);
 });

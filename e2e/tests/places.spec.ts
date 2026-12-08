@@ -196,9 +196,9 @@ test("the assistant stars a place and comments on it; both can be undone from th
 
   const panel = await openAssistant(page);
   await send(panel, "Star Bath");
-  await reply(panel, "Starred Bath.");
-  await expect(panel.getByRole("group", { name: "Change: Starred Bath" })).toBeVisible();
-  await expect.poll(async () => (await api.place(bath.placeId)).starred).toBe(true);
+  await reply(panel, "Gave Bath 3 stars (must see).");
+  await expect(panel.getByRole("group", { name: "Change: Gave Bath 3 stars" })).toBeVisible();
+  await expect.poll(async () => (await api.place(bath.placeId)).stars).toBe(3);
 
   await send(panel, "comment on Bath: Book the Roman Baths for the first morning.");
   await reply(panel, "I added your comment to Bath.");
@@ -210,8 +210,8 @@ test("the assistant stars a place and comments on it; both can be undone from th
   await panel.getByRole("button", { name: "Undo: Assistant commented on Bath" }).click();
   await expect(panel.getByRole("group", { name: "Change: Assistant commented on Bath" })).toContainText("Undone");
   await expect.poll(async () => (await api.place(bath.placeId)).comments).toEqual([]);
-  await panel.getByRole("button", { name: "Undo: Starred Bath" }).click();
-  await expect.poll(async () => (await api.place(bath.placeId)).starred).toBe(false);
+  await panel.getByRole("button", { name: "Undo: Gave Bath 3 stars" }).click();
+  await expect.poll(async () => (await api.place(bath.placeId)).stars).toBe(0);
   await closeAssistant(page);
 
   // The place's page followed along live: the star is off and there are no comments.

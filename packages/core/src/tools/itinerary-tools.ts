@@ -35,7 +35,7 @@ export const itineraryTools = [
   defineTool({
     name: "list_itineraries",
     title: "List itineraries",
-    description: `Lists a trip's itineraries. detail "compact" (default) gives id, name, theme, chosen, creator and the stops (stopId, placeId, placeName, nights); "full" gives for each ${SHAPE}, which is long.`,
+    description: `Lists a trip's itineraries. detail "compact" (default) gives id, name, theme, chosen, creator, the stops (stopId, placeId, placeName, nights) and a few pictures of its places (images); "full" gives for each ${SHAPE}, which is long.`,
     input: z.object({
       tripId: id("trip"),
       detail: z.enum(["compact", "full"]).optional().describe('"compact" (default) or "full".'),
@@ -70,7 +70,7 @@ export const itineraryTools = [
     description:
       "Creates one complete itinerary for a trip: a name, a one-sentence theme and the overnight stops in route order (the route starts and ends at the trip's origin, which is not a stop). " +
       "Each stop is a place with a number of nights. Give its place as placeId (one of the trip's places, see list_places), placeName (the trip's place of that name is reused, otherwise a new place is added; without lat and lon it is looked up by name, add country to help) or copyFromStopId (the place, and by default the nights, of an existing stop of this trip). " +
-      "Places are shared between itineraries: their description, ideas and comments show in every itinerary that uses them. Reuse the trip's places where they fit, starred ones first; to mix parts of existing itineraries, give their stops as copyFromStopId (the originals stay unchanged). " +
+      "Places are shared between itineraries: their description, ideas and comments show in every itinerary that uses them. Reuse the trip's places where they fit, those with most stars first; to mix parts of existing itineraries, give their stops as copyFromStopId (the originals stay unchanged). " +
       `Returns the changeId, ${SHAPE}, and notices when an existing place was reused in a way worth knowing. Fix any violations before presenting it.`,
     input: z.object({
       tripId: id("trip"),
