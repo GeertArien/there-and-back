@@ -1,4 +1,4 @@
-// The wide layout's rules in one place (decision 54). Mobile first: one
+// The wide layout's rules in one place (decision 55). Mobile first: one
 // column on a phone. A trip's pages widen with the window (PAGE_WIDTH), and
 // the pages that have something to put side by side (a list and its map, a
 // text and its map) split into two columns once the page itself is wide

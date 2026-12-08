@@ -81,6 +81,16 @@ page: reorder, add and remove stops, and change nights.
       stops. Tap a drive ("→ 2 h 10 driving · 140 km"). Expect: a page for
       that leg with its time, distance and a map; the back link returns to
       the route.
+- [ ] On the route's map, expect numbered pins in the order of the list and
+      a ring for home; a leg with a crossing is dotted, with a line under
+      the map saying so. Tap a pin. Expect: a small box with the stop's
+      name, nights and dates and **Open stop**. Tap a line: from → to, the
+      drive and **Open leg**. Swiping with one finger over the map scrolls
+      the page (a hint says to tap the map first); after a tap it moves the
+      map. Pinching zooms at any time; + and − zoom; the corner button
+      fits the whole route again.
+- [ ] Tap the pin icon on a stop in the list. Expect: the page scrolls up to
+      the map, with that stop's box open.
 - [ ] Tap the drive that crosses the Channel. Expect: the line on the route
       reads "… driving · … km" with "+ car shuttle train 35 min" (or "+
       ferry …") after it. Its page lists Driving, the crossing by name
@@ -157,6 +167,32 @@ page: reorder, add and remove stops, and change nights.
 - [ ] Both change the same stop's nights at about the same time. Expect: the
       last change wins on both phones; nothing breaks.
 
+**On a laptop** (a window at least about 1024 px wide)
+
+- [ ] Open a trip. Expect: no "Route" tab under the trip's name; Brief,
+      Itineraries and Places are the only tabs. Every page under them has
+      a back link or is one of those three.
+- [ ] Open **Itineraries**. Expect: the cards two or three across, and a
+      click on a card's map opens that route.
+- [ ] Open a route. Expect: the stops on the left and the map on the right,
+      the map staying in view while the list scrolls. Point at a stop in
+      the list: its pin lights up; point at a pin: its stop lights up.
+      Click a pin: the list scrolls to that stop and its box opens.
+- [ ] With the pointer on the map, turn the scroll wheel. Expect: the page
+      scrolls and a hint says to click the map first. Click the map, then
+      scroll: the map zooms and the page stays still. Ctrl with the wheel
+      (or a pinch on a touchpad) always zooms. Tab to the map: arrow keys
+      move it, + and − zoom, Tab reaches each pin, Enter opens its box.
+- [ ] Press **Edit stops** on the route. Expect: editing works as on a
+      phone, with the map still beside the list.
+- [ ] Open **Places**, a place, a stop and a leg. Expect: a map beside the
+      text instead of under it, and lines of text that stay a comfortable
+      length. Brief, the trips list, Settings and Sharing stay one centred
+      column.
+- [ ] Open the **Assistant**. Expect: it opens as a panel on the right; the
+      page beside it stays usable (scroll, click, open other pages) and
+      narrows to make room. Close it and the page widens again.
+
 **From a chat app (MCP)**
 
 - [ ] With the web app open on a phone, change the trip from your chat app
@@ -174,6 +210,10 @@ page: reorder, add and remove stops, and change nights.
 - That flow, editing a route's page (dragging by mouse and finger, Move up
   and down, nights, add, remove and undo), and live updates run as browser
   tests on every change.
+- The laptop layout (no Route tab, the list and map side by side and
+  pointing at each other, a pin's box opening its stop, the scroll-wheel
+  rule, the assistant beside the page, the itineraries grid) runs as browser
+  tests at 1280×800 too.
 
 These checks used a scripted stand-in for the AI model and recorded routing
 and search answers, because no AI key or search service was available yet.

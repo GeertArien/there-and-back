@@ -110,12 +110,14 @@ the **Settings** page (the gear in a trip's header or on the trips list),
 which also holds the AI and tool server settings. A wrong token is refused there, before it
 is saved.
 
-A trip has one view for now, **Route**, with three tabs, a page per
-itinerary, per stop, per leg and per place:
+A trip has one view for now, **Route**, so there is no row of view tabs:
+under the trip's name are its three tabs, and a page per itinerary, per
+stop, per leg and per place:
 
 - **Brief**: what you want from the trip (origin, nights, longest drive per
   leg, pace, interests), to read or edit.
-- **Itineraries**: the itineraries one above the other, each a read-only
+- **Itineraries**: the itineraries one above the other (two or three across
+  on a wide screen), each a read-only
   summary with its stops and dates, driving time and distance (ferries and
   car shuttle trains on a line of their own, then door to door), the
   longest drive, a small map and what is wrong with it in plain sentences.
@@ -144,6 +146,26 @@ itinerary, per stop, per leg and per place:
 - **A leg's page**: from where to where, the driving, each ferry or car
   shuttle train and the time door to door, the brief's limit measured on
   the driving only, a map, and the previous and next legs.
+
+**Maps.** The maps on these pages can be moved and zoomed: + and −, a
+button that fits the whole route again, dragging and pinching. Stops are
+numbered pins in the order of the list, home is a ring, and a leg with a
+ferry or car shuttle train is dotted. A pin opens a box with the stop's
+nights and a link to its page; a line opens one with the leg's drive and a
+link to the leg. So that a map never traps the page's scrolling, the scroll
+wheel (and one finger on a phone) scrolls the page until you click or tap
+the map; Ctrl with the wheel and pinching always zoom. With the keyboard,
+Tab reaches the map (arrows move it, + and − zoom) and each pin. The small
+maps on the Itineraries cards stay still and open their itinerary.
+
+**On a wide screen** (from about 1024 px) the pages use the width: an
+itinerary's stops sit beside its map, which stays in view while the list
+scrolls; pointing at a stop lights up its pin and the other way round, and
+clicking a pin scrolls the list to it (on a phone each stop has a pin
+button that shows it on the map instead). Places, a place, a stop and a
+leg also put their map beside the text. The trips list, Brief, Settings and
+Sharing stay one centred column. The assistant opens as a panel on the
+right, and the page beside it stays usable.
 
 The **Assistant** button in the header opens the chat. It starts the brief
 interview, generates options or mixes them, and answers anything else about
@@ -721,7 +743,9 @@ with the fixture providers; CI runs it against the built image.
 whole flow from the first run through the brief interview, the options, the
 assistant's mix, adjusting a copy by hand, choosing and the assistant's
 ideas, plus editing an itinerary's page (dragging, Move up and down, nights,
-adding and removing), live updates between two people and the notices. They run against the build, so build first:
+adding and removing), live updates between two people and the notices.
+`desktop.spec.ts` runs in a second project at 1280×800 with a mouse, for
+the wide layout and the maps. They run against the build, so build first:
 
 ```bash
 pnpm build && pnpm e2e

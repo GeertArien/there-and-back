@@ -47,7 +47,7 @@ export default defineConfig({
         isMobile: true,
       },
     },
-    // The wide layout (decision 54): its own tests, at a laptop's size with a mouse.
+    // The wide layout (decision 55): its own tests, at a laptop's size with a mouse.
     {
       name: "desktop",
       testMatch: /desktop\.spec\.ts$/,

@@ -1102,3 +1102,64 @@ them as prompts; the in-app chat as starting actions (decision 42).
       feature-request test for its own run, so the other tests see the
       tools they saw before. The real tool names and argument shapes of the
       owner's gateway were not available to check against.
+55. **No lone view tab; a wide layout from about 1024 px; maps that move
+    without trapping the page** (the owner's feedback on the web app).
+    Taken on the owner's behalf where the feedback left it open:
+    - **View tabs only when there is a choice.** The row of view tabs
+      (`ViewSwitcher`) shows only when `lib/views.ts` lists more than one
+      view (`showViewTabs`), so today a trip's header goes straight to
+      Brief, Itineraries and Places. The `/trips/:id/route/...` addresses
+      and the views list stay as they are; adding the Stays view brings the
+      row back, and a test keeps that so. Every page under a tab has a back
+      link.
+    - **Wide layout.** Mobile first; the rules live in `lib/layout.ts`. A
+      trip's header and pages widen in steps (`max-w-xl`, `md:max-w-3xl`,
+      `lg:max-w-6xl`), the header's title grows with them. Pages with a
+      list or text and a map split into two columns when the page itself is
+      48 rem wide: a **container query** on the trip's `<main>`, not a
+      media query, so the split gives way when the assistant takes part of
+      the width. The left column holds what is read, the right one the map,
+      which stays in view (sticky under the header) while the list scrolls.
+      This applies to an itinerary's page (edit mode included), Places (a
+      map of all places, only on the wide layout), a place, a stop and a
+      leg; on a phone the map stays above or between the text as before (on
+      a stop's page it now comes before "The place"). Itineraries are a
+      grid: one column, two from a 42 rem page, three from 64 rem. The trips
+      list, Brief, Settings, Sharing and Book ahead stay one centred column
+      of at most 42 rem, for comfortable line lengths.
+    - **Assistant beside the page.** From 1024 px the assistant opens as a
+      26 rem panel on the right without a backdrop (a non-modal dialog);
+      the page narrows by that much and stays usable: scrolling, clicking,
+      links (the panel stays open across pages). Escape closes it only from
+      inside it. Below 1024 px it is the sheet it was.
+    - **Map interaction: "click to activate"**, the pattern embedded maps
+      use so a map never traps a page's scrolling. The scroll wheel scrolls
+      the page until the map is clicked or has focus; then it zooms the map,
+      until focus leaves the map. Ctrl with the wheel (also a touchpad
+      pinch) always zooms. On touch screens one finger scrolls the page
+      until the map is tapped, then it drags the map; two-finger pinch
+      always zooms. A short hint says how when the map is not active. Zoom
+      buttons (+ and −) and a "Fit the route" button sit at the top right
+      of every map but the itinerary cards'. The keyboard reaches the map
+      (arrows move it, + and − zoom) and each pin (Enter or Space opens its
+      box); pins carry their full name for screen readers ("Stop 2 of 7:
+      Oxford, 3 nights"). Plain Leaflet, no plugin.
+    - **What the map shows.** Stops are numbered pins in the itinerary's
+      order (the same number beside each row of the list, while reading),
+      home is a ring. A pin's box has the stop's number and name, nights
+      and dates, and **Open stop**; a line's box has from → to, the drive in
+      the list's words and **Open leg**. A leg with a ferry or car shuttle
+      train is drawn with a dotted overlay along the whole line, with one
+      sentence under the map, because where on the leg the crossing lies is
+      not known and no geometry is made up for it. A leg without road
+      geometry stays a dashed straight line.
+    - **List and map point at each other.** Pointing at or focusing a stop's
+      row lights up its pin; pointing at or focusing a pin lights up its
+      row. Clicking a pin scrolls the list to its row, on the wide layout
+      only. On a phone each row has a pin button that scrolls up to the map
+      and opens that stop's box.
+    - **Cards stay light.** An itinerary card's map stays still (no
+      controls, no gestures), and a click on it opens the itinerary.
+    - **Browser tests.** Besides the phone (decision 37), `e2e` has a
+      "desktop" project at 1280×800 with a mouse, which runs only
+      `desktop.spec.ts`; the phone project skips that file.
