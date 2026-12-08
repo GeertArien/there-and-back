@@ -33,10 +33,10 @@ export interface Services {
   access: AccessService;
   /** Who a trip is shared with: list, share, unshare, leave, and the users to pick from. */
   members: MemberService;
-  /** Pictures of places from the cache (decision 55). */
+  /** Pictures of places from the cache (decision 56). */
   placeImages: PlaceImageService;
   /**
-   * The background lookups of regions and pictures (decision 55). Only the
+   * The background lookups of regions and pictures (decision 56). Only the
    * server starts it; until then nothing is looked up.
    */
   background: PlaceBackground;

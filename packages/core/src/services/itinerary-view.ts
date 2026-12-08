@@ -38,7 +38,7 @@ export interface StopView {
   reason: string;
   /** The place's stars, 0 to 3. */
   stars: number;
-  /** @deprecated `stars > 0`, for one release (decision 55). */
+  /** @deprecated `stars > 0`, for one release (decision 56). */
   starred: boolean;
   region: string;
   country: string;
@@ -92,7 +92,7 @@ export interface ItineraryView {
   position: number;
   createdAt: string;
   stops: StopView[];
-  /** One picture per place in route order, each place once (derived, decision 55). */
+  /** One picture per place in route order, each place once (derived, decision 56). */
   images: PlaceImageRef[];
   summary: ItinerarySummary;
   violations: Violation[];

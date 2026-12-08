@@ -163,7 +163,7 @@ describe("OpenRouteServiceGeocoder", () => {
         lat: 51.28003,
         lon: 1.08025,
         country: "GB",
-        // The macroregion (England), not the region (a county): decision 55.
+        // The macroregion (England), not the region (a county): decision 56.
         region: "England",
         countryName: "United Kingdom",
       },

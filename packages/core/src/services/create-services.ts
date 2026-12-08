@@ -28,7 +28,7 @@ export interface CreateServicesOptions {
   legs: LegService;
   /** null when no geocoder is configured: places then need coordinates. */
   geocoder: Geocoder | null;
-  /** Pictures of places (decision 55); null or left out: no pictures. */
+  /** Pictures of places (decision 56); null or left out: no pictures. */
   images?: PlaceImageProvider | null;
   /** Cache lifetimes and a clock for the pictures (tests). */
   imageOptions?: Omit<PlaceImageOptions, "log">;

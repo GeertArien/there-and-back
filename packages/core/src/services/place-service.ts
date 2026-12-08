@@ -72,11 +72,11 @@ export interface PlaceSummary {
   lat: number;
   lon: number;
   description: string;
-  /** 0 to 3: 3 must see, 2 want to, 1 maybe, 0 none (decision 55). */
+  /** 0 to 3: 3 must see, 2 want to, 1 maybe, 0 none (decision 56). */
   stars: number;
   /**
    * @deprecated `stars > 0`, kept for one release while clients move to
-   * `stars` (decision 55).
+   * `stars` (decision 56).
    */
   starred: boolean;
   /** For grouping, e.g. "Wales"; "" when unknown. */
@@ -87,7 +87,7 @@ export interface PlaceSummary {
   commentsCount: number;
   /** Every stop at this place, by itinerary then position; empty when no itinerary uses it. */
   usedIn: PlaceUseView[];
-  /** The cover picture (derived, decision 55); null when there is none (yet). */
+  /** The cover picture (derived, decision 56); null when there is none (yet). */
   image: ImageRef | null;
   /** Pictures are still to be looked up; clients get a refresh event when they land. */
   imagesPending: boolean;
@@ -510,7 +510,7 @@ export class PlaceService {
     }
     // Only pictures the provider offered for this place (or ones already
     // hidden): the assistant cannot put an outside URL in front of the
-    // people's browser this way (decision 55).
+    // people's browser this way (decision 56).
     if (input.coverImageUrl !== undefined || input.hiddenImageUrls !== undefined) {
       const current = await this.requirePlace(this.store, placeId);
       const offered = new Set([...(await this.images.offered(current)).map((i) => i.url), ...current.hiddenImageUrls]);
@@ -542,7 +542,7 @@ export class PlaceService {
       if (input.coverImageUrl !== undefined) fields.coverImageUrl = input.coverImageUrl;
       if (input.hiddenImageUrls !== undefined) fields.hiddenImageUrls = [...new Set(input.hiddenImageUrls)];
       // Region and country typed by a person win over any lookup until the
-      // place moves or they are set to null (decision 55).
+      // place moves or they are set to null (decision 56).
       if (resetRegion) {
         Object.assign(fields, { region: "", country: "", regionSource: "" });
       } else if (input.region !== undefined || input.country !== undefined) {
@@ -681,7 +681,7 @@ function checkText(text: string): string {
   return body;
 }
 
-/** What update_place takes (decision 55 for stars, region and pictures). */
+/** What update_place takes (decision 56 for stars, region and pictures). */
 export interface PlaceUpdateInput {
   name?: string;
   lat?: number;

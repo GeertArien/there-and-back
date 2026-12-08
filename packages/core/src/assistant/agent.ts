@@ -189,7 +189,7 @@ function changeIdOf(result: unknown): string | null {
   return typeof id === "string" ? id : null;
 }
 
-/** The keys that carry pictures of places (decision 55). */
+/** The keys that carry pictures of places (decision 56). */
 const PICTURE_KEYS = new Set(["image", "images", "cover", "hiddenImages"]);
 /** The tools whose pictures the model works with: choosing a cover, hiding one. */
 const PICTURE_TOOLS = new Set(["get_place", "update_place", "refresh_place_images"]);

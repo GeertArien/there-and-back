@@ -1,4 +1,4 @@
-// Stars, regions and pictures of places (decision 55), through the tools on
+// Stars, regions and pictures of places (decision 56), through the tools on
 // a real SQLite database with the fake geocoder and the fixture pictures.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FixtureImages } from "../images/fixture.js";

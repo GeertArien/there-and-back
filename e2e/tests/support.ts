@@ -107,7 +107,7 @@ export interface Place {
   name: string;
   description: string;
   starred: boolean;
-  /** 0 to 3 (decision 55). */
+  /** 0 to 3 (decision 56). */
   stars: number;
   usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
   comments: Array<{ author: { kind: string; label: string }; text: string }>;

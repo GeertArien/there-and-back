@@ -57,7 +57,7 @@ export interface PlaceFields {
   lat: number;
   lon: number;
   description: string;
-  /** 0 to 3 (decision 55). */
+  /** 0 to 3 (decision 56). */
   stars: number;
   /** For grouping; "" when unknown. */
   region: string;
@@ -288,7 +288,7 @@ export interface PlaceRepository {
   /** Every place of every trip, without ideas and comments: for the background lookups. */
   listAllRows(): Promise<PlaceRow[]>;
   /**
-   * The background fill's write (decision 55): sets region and country from
+   * The background fill's write (decision 56): sets region and country from
    * a lookup, only while the place is still at these coordinates and not
    * looked up yet, and leaves updatedAt alone (it is not a change by
    * anyone). False when the place moved, was edited or is gone.
@@ -442,7 +442,7 @@ export interface Repositories {
   members: MemberRepository;
   sessions: SessionRepository;
   tokens: AccessTokenRepository;
-  /** Pictures of places from the image provider: a cache, not trip data (decision 55). */
+  /** Pictures of places from the image provider: a cache, not trip data (decision 56). */
   imageCache: ImageCacheRepository;
 }
 

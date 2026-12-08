@@ -1,4 +1,4 @@
-// Pictures of places (decision 55). Like routing and geocoding, the rest of
+// Pictures of places (decision 56). Like routing and geocoding, the rest of
 // core only sees these interfaces, so tests never need the network. Results
 // are public data from the provider, cached by place name and coordinates;
 // they are not trip data and never go through the change log.

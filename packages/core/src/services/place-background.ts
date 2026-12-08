@@ -1,4 +1,4 @@
-// The background work for places (decision 55): a place's region and
+// The background work for places (decision 56): a place's region and
 // country when its lookup did not give them (coordinates typed in, a move,
 // places from before regions existed), and its pictures. Started by the
 // server after it listens, never blocking the start:

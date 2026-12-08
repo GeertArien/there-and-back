@@ -33,7 +33,7 @@ export function SharingScreen() {
   }, [tripId]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full max-w-2xl flex-col gap-4">
       <BackLink tripId={tripId} fallback={{ to: tripPath(tripId, "route", "brief"), label: "Brief" }} />
       <section aria-labelledby="sharing-heading" className="flex flex-col gap-6">
         <h2 id="sharing-heading" className="font-display text-2xl">

@@ -27,7 +27,7 @@ export function BriefSection() {
   if (!trip.data) return <LoadState query={trip} what="the brief" />;
 
   return (
-    <section aria-labelledby="brief-heading" className="flex flex-col gap-6">
+    <section aria-labelledby="brief-heading" className="flex w-full max-w-2xl flex-col gap-6">
       {/* The segmented control above already says where we are. */}
       <h2 id="brief-heading" className="sr-only">
         {editing ? "Edit the brief" : "Brief"}

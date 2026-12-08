@@ -94,7 +94,7 @@ export const ideaInput = () =>
     bookAhead: z.boolean().optional().describe("True when it has to be booked before the trip."),
   });
 
-/** The star scale, said once wherever stars can be read or set (decision 55). */
+/** The star scale, said once wherever stars can be read or set (decision 56). */
 export const STARS =
   "stars: 3 = must see, 2 = want to, 1 = maybe, 0 = not starred (starred is the old yes/no, stars > 0).";
 

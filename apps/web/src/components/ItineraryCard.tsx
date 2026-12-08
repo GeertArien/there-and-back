@@ -1,5 +1,5 @@
 import { useId, useMemo, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Check, Copy, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,7 @@ import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { StarMark } from "@/components/place/StarMark";
 import { RouteTotals } from "@/components/RouteTotals";
 import { nights, shortDate } from "@/lib/format";
-import { routeShape, type OriginPoint } from "@/lib/route-shape";
+import { routeShape, type OriginPoint, type RouteShape } from "@/lib/route-shape";
 import type { ItineraryView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { placeViolations, violationText, type ViolationContext } from "@/lib/violations";
@@ -126,7 +126,11 @@ export function ItineraryCard({
         </DropdownMenu>
       </header>
 
-      <LazyRouteMap shape={shape} label={mapLabel} className="h-44 w-full" />
+      {links ? (
+        <CardMap shape={shape} label={mapLabel} to={links.itinerary} state={links.state} />
+      ) : (
+        <LazyRouteMap shape={shape} label={mapLabel} className="h-44 w-full" />
+      )}
 
       <section aria-label="Stops" className="flex flex-col">
         <ol className="flex flex-col divide-y divide-border">
@@ -190,7 +194,8 @@ export function ItineraryCard({
         </nav>
       ) : null}
 
-      <footer className="flex items-center justify-between gap-3 border-t pt-4">
+      {/* At the bottom of the card, so cards side by side have their Choose on one line. */}
+      <footer className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
         {itinerary.chosen ? (
           <>
             <p className="text-sm text-muted-foreground">This is the route you will travel.</p>
@@ -206,6 +211,16 @@ export function ItineraryCard({
       </footer>
     </article>
   );
+}
+
+/**
+ * The card's map stays still and light (several cards share a screen), and
+ * a tap on it opens the itinerary's page, where the map can be used. For
+ * keyboards and screen readers the itinerary's name is that link already.
+ */
+function CardMap({ shape, label, to, state }: { shape: RouteShape; label: string; to: string; state?: unknown }) {
+  const navigate = useNavigate();
+  return <LazyRouteMap shape={shape} label={label} className="h-44 w-full" onActivate={() => void navigate(to, { state })} />;
 }
 
 function RouteEnd({ label, date, children }: { label: string; date: string | null; children?: ReactNode }) {

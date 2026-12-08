@@ -14,7 +14,7 @@ export interface Place {
   /**
    * The first-level area people travel by, in English: for the UK England,
    * Scotland, Wales or Northern Ireland; elsewhere the state, province or
-   * region. Absent when the provider does not say (decision 55).
+   * region. Absent when the provider does not say (decision 56).
    */
   region?: string;
   /** The country's name in English, e.g. "United Kingdom". */

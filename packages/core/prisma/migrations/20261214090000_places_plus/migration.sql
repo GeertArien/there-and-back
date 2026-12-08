@@ -1,4 +1,4 @@
--- Stars, regions and pictures for places (decision 55).
+-- Stars, regions and pictures for places (decision 56).
 --
 -- The schema part is what `prisma migrate diff` generates; the one change by
 -- hand is the copy into the new Place table: `starred` becomes `stars`, a

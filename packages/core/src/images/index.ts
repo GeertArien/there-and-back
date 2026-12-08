@@ -1,4 +1,4 @@
-// Pictures of places (decision 55): the provider interface, the Wikimedia
+// Pictures of places (decision 56): the provider interface, the Wikimedia
 // and fixture providers, and the cache.
 export { createImages, imagesUserAgent, type Images, type ImagesDeps } from "./factory.js";
 export { FixtureImages, fixtureImageUrl } from "./fixture.js";

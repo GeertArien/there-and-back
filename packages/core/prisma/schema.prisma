@@ -88,12 +88,12 @@ model Place {
   // What the place is and why it is in the plan: one shared text (it was
   // Stop.reason).
   description     String   @default("")
-  // 0 = no stars, 1 = maybe, 2 = want to, 3 = must see (decision 55). Was a
+  // 0 = no stars, 1 = maybe, 2 = want to, 3 = must see (decision 56). Was a
   // starred boolean; a star then meant "favourite", so it became 3.
   stars           Int      @default(0)
   // For grouping ("Wales", "Scotland"): the first-level area people travel
   // by, and the country's name, in English; "" when unknown. Filled from
-  // the geocoder, or typed by a person (decision 55).
+  // the geocoder, or typed by a person (decision 56).
   region          String   @default("")
   country         String   @default("")
   // Where region and country came from: "" = not looked up yet (the
@@ -101,7 +101,7 @@ model Place {
   // lookup never overwrites "manual"; moving the place starts over.
   regionSource    String   @default("")
   // The person's choices among the pictures the image provider offered
-  // (decision 55); the pictures themselves are a cache, not trip data.
+  // (decision 56); the pictures themselves are a cache, not trip data.
   coverImageUrl   String?
   // string[] as JSON text. Not a Json column: a Json default on SQLite is
   // written as `DEFAULT []`, which SQLite does not read as JSON (see Trip).
@@ -203,7 +203,7 @@ model LegCache {
   @@unique([profile, fromLat, fromLon, toLat, toLon])
 }
 
-// Pictures of places from the image provider (decision 55), cached by
+// Pictures of places from the image provider (decision 56), cached by
 // provider, place name and coordinates rounded to 3 decimals (about 100 m),
 // so the same place in two trips is looked up once. Public data, not trip
 // data: never in the change log, shared by every trip. `images` is

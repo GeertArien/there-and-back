@@ -59,11 +59,12 @@ export function ItinerariesSection() {
       </h2>
 
       {list.length === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="max-w-2xl text-muted-foreground">
           No itineraries yet. The assistant can work out a few from the brief.
         </p>
       ) : (
-        <div className="flex flex-col gap-6">
+        // Side by side once there is room, to compare the options: two, then three across.
+        <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {list.map((it) => (
             <ItineraryCard
               key={it.id}

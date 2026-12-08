@@ -3,7 +3,7 @@ import { FixtureImages } from "./fixture.js";
 import type { PlaceImageProvider } from "./types.js";
 import { WikimediaImages } from "./wikimedia.js";
 
-// Builds the picture provider from env (decision 55), the way createGeo
+// Builds the picture provider from env (decision 56), the way createGeo
 // builds the geo providers: a wrong value fails at start-up with a message
 // naming the variable; no provider is not an error, places then simply
 // have no pictures.

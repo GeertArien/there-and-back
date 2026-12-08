@@ -182,7 +182,7 @@ function placeSnapshot(p: PlaceRecord): PlaceSnapshot {
 /**
  * A place snapshot as stored: written by this version, or by an earlier one
  * of the same format (v 2), whose places had `starred` instead of `stars`
- * and nothing about regions or pictures (decision 55).
+ * and nothing about regions or pictures (decision 56).
  */
 type StoredPlaceSnapshot = Omit<
   PlaceSnapshot,
@@ -194,7 +194,7 @@ type StoredPlaceSnapshot = Omit<
 
 /**
  * The region a restored place gets. Region and country can be filled in by
- * the background lookup, which is not a change (decision 55), so a snapshot
+ * the background lookup, which is not a change (decision 56), so a snapshot
  * taken before it landed says "not looked up yet". Putting that back would
  * throw the lookup away; while the place is at the same spot, the current
  * values stay. A place that moved (or is gone) gets "not looked up", and the

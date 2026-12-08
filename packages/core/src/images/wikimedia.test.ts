@@ -15,7 +15,7 @@ import {
 
 // Wikimedia could not be reached from where this was written, so these
 // answers are built from the MediaWiki API documentation (formatversion=2),
-// not recorded. The provider is marked unverified in decision 55 until it
+// not recorded. The provider is marked unverified in decision 56 until it
 // has been run against the live service.
 
 const BATH = { name: "Bath", lat: 51.38139, lon: -2.3597 };

@@ -11,7 +11,7 @@ import type { Actor } from "../tools/types.js";
 import { createServices } from "./create-services.js";
 import type { Services } from "./types.js";
 
-// An installation from before stars, regions and pictures (decision 55): a
+// An installation from before stars, regions and pictures (decision 56): a
 // starred place becomes 3 stars, the rest 0; regions start "not looked up";
 // a change logged with the old place snapshot (`starred`) can still be
 // undone, its star read as 3.

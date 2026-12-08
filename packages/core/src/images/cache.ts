@@ -1,6 +1,6 @@
 import type { PlaceImage } from "./types.js";
 
-// The picture cache's contract (decision 55), like the leg cache's: keyed by
+// The picture cache's contract (decision 56), like the leg cache's: keyed by
 // provider, place name and rounded coordinates, so the same place in two
 // trips is looked up once, and a renamed or moved place is looked up again.
 

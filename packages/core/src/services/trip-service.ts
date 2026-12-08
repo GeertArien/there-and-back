@@ -62,7 +62,7 @@ export interface ItineraryCompact {
   createdBy: CreatedBy;
   totalNights: number;
   stops: Array<{ stopId: string; placeId: string; placeName: string; nights: number }>;
-  /** A few of its places' pictures, in route order (derived, decision 55). */
+  /** A few of its places' pictures, in route order (derived, decision 56). */
   images: PlaceImageRef[];
 }
 
@@ -90,7 +90,7 @@ export interface TripDetail extends TripView, TripAccess {
   itineraries: ItineraryCompact[];
   /** The trip's places, most stars first, then by name (decisions 48, 55). */
   places: PlaceCompact[];
-  /** Pictures for the trip: its chosen itinerary's places, else its starred places, else any (decision 55). */
+  /** Pictures for the trip: its chosen itinerary's places, else its starred places, else any (decision 56). */
   cover: PlaceImageRef[];
 }
 

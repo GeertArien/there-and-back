@@ -32,7 +32,7 @@ export interface ResolvedPlace {
   lat: number;
   lon: number;
   /**
-   * From the lookup by name, when it said (decision 55): a new place starts
+   * From the lookup by name, when it said (decision 56): a new place starts
    * with them. Absent for coordinates given by the caller; the background
    * fill looks those up.
    */

@@ -97,7 +97,7 @@ declare module "fastify" {
 
 export interface AppServices {
   geo: Geo;
-  /** Pictures of places (decision 55): the provider, from env. */
+  /** Pictures of places (decision 56): the provider, from env. */
   images: Images;
   /** Settings → AI and the assistant's live provider, from the database. */
   ai: AiSettings;
@@ -243,7 +243,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const conversations = new ConversationStore();
   app.decorate("live", { feed, streams, conversations });
   app.addHook("preClose", async () => {
-    // The background lookups (decision 55) stop taking work; one running finishes on its own.
+    // The background lookups (decision 56) stop taking work; one running finishes on its own.
     // Optional chaining: tests hand in partial services without it.
     services.background?.stop();
     feed.close();

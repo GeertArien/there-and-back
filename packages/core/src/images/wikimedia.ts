@@ -34,7 +34,7 @@ import { ImagesUnavailableError, MAX_PLACE_IMAGES, type PlaceImage, type PlaceIm
 // generator=geosearch with prop=coordinates|pageprops|pageimages, and
 // generator=images / generator=geosearch on Commons with
 // prop=imageinfo&iiprop=url|size|mime|extmetadata. They have not yet been
-// checked against the live service from this code (see decision 55).
+// checked against the live service from this code (see decision 56).
 
 export const DEFAULT_WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php";
 export const DEFAULT_COMMONS_API = "https://commons.wikimedia.org/w/api.php";

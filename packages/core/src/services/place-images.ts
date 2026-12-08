@@ -1,4 +1,4 @@
-// Pictures of places as the tools show them (decision 55). The pictures are
+// Pictures of places as the tools show them (decision 56). The pictures are
 // derived: the provider's answers, cached by place name and coordinates.
 // What is stored on a place is only a person's choice among them: which
 // ones are hidden and which is the cover. A read never waits on the
