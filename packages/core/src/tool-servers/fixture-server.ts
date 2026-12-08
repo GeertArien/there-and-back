@@ -36,9 +36,9 @@ export interface FixtureToolServerOptions {
    * `demo` (the default): one `web_search` tool answering JSON, as the
    * built-in search used to. `gateway`: the two search tools as the owner's
    * MCP gateway names them (`search_searxng_web_search`,
-   * `search_web_url_read`), answering plain text in the shape a SearXNG MCP
-   * server uses. The gateway's real answers were not available to check
-   * this against.
+   * `search_web_url_read`), answering plain text in the shape common web
+   * search MCP servers use. The gateway's real answers were not available
+   * to check this against.
    */
   style?: "demo" | "gateway";
   /** Every call, for tests: the tool's name and its arguments. */
@@ -73,7 +73,7 @@ export function fixtureToolServer(options: FixtureToolServerOptions = {}): McpSe
   server.registerTool(
     "search_searxng_web_search",
     {
-      description: "Performs a web search using SearXNG and returns titles, descriptions and URLs.",
+      description: "Performs a web search and returns titles, descriptions and URLs.",
       inputSchema: {
         query: z.string().min(1).describe("The search query."),
         pageno: z.number().int().min(1).optional().describe("Search page number, starting at 1."),

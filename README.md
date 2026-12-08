@@ -17,7 +17,7 @@ the model. It runs as one Docker container on a private network.
 ```
 apps/server    Fastify: REST API and /api/mcp from the tool registry, live events and chat (SSE); serves the web app
 apps/web       The web app: React + Vite + Tailwind + shadcn/ui, made for phones first
-packages/core  Prisma schema, repositories, services, geo, the tool registry, the flows, AI, search
+packages/core  Prisma schema, repositories, services, geo, the tool registry, the flows, AI, tool servers
 packages/mcp   Thin MCP adapter over core's registry; also a stdio program
 e2e            Browser tests (Playwright) against the built app
 ```
@@ -103,11 +103,11 @@ ROUTING_PROVIDER=fixture GEOCODING_PROVIDER=fixture docker compose up -d --build
 The server serves the web app at `/`, made for a phone first. In sign-in
 mode it starts with a Sign in button, and Settings shows who is signed in
 with Sign out, your personal access tokens instead of the shared token, and
-the AI settings (to read only, unless you are an admin). Otherwise, on first use it
+the AI and tool server settings (to read only, unless you are an admin). Otherwise, on first use it
 asks for your name (it goes with every change you make) and, when the server
 has one, the access token; both stay on that device. Change them later on
 the **Settings** page (the gear in a trip's header or on the trips list),
-which also holds the AI settings. A wrong token is refused there, before it
+which also holds the AI and tool server settings. A wrong token is refused there, before it
 is saved.
 
 A trip has one view for now, **Route**, with three tabs, a page per
@@ -162,8 +162,9 @@ reverse proxy it must not be buffered (see
 ## Configuration
 
 The server is configured with environment variables; `.env.example` has the
-same list with comments. The assistant's AI provider is not: it is set in the
-app, under Settings → AI (see [The assistant](#the-assistant)).
+same list with comments. The assistant's AI provider and its tool servers are
+not: they are set in the app, under Settings → AI and Settings → Tool servers
+(see [The assistant](#the-assistant) and [Tool servers](#tool-servers)).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -183,11 +184,8 @@ app, under Settings → AI (see [The assistant](#the-assistant)).
 | `GEO_FIXTURE_PATH` | the shipped UK fixture | Recorded answers for the `fixture` providers. |
 | `GEO_TIMEOUT_MS` | `15000` | Timeout per routing or geocoding request. |
 | `GEO_CONCURRENCY` | `2` | How many legs are fetched at once. |
-| `SECRETS_KEY` | empty | The secret the AI provider keys saved in Settings → AI are encrypted with: 32 random bytes in base64 (`openssl rand -base64 32`). Without it no key can be saved and saved keys are not used; providers without a key still work. |
-| `AI_PROVIDER` | empty | Only `scripted`: the built-in demo script for tests and CI, which wins over Settings → AI. Any other value (and `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_MAX_TOKENS`) is no longer read; the server warns at start. |
-| `SEARCH_PROVIDER` | `searxng` if `SEARXNG_URL` is set, else `none` | `searxng`, `fixture` or `none`. |
-| `SEARXNG_URL` | empty | Your SearXNG instance, for the assistant's `web_search`. |
-| `SEARCH_TIMEOUT_MS` | `10000` | Timeout per search. |
+| `SECRETS_KEY` | empty | The secret the keys saved in Settings → AI and Settings → Tool servers are encrypted with: 32 random bytes in base64 (`openssl rand -base64 32`). Without it no key can be saved and saved keys are not used; providers and tool servers without a key still work. |
+| `AI_PROVIDER` | empty | Only `scripted`: the built-in demo script for tests and CI, which wins over Settings → AI and also gets a built-in tool server with fixed UK search results. Any other value (and `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_MAX_TOKENS`) is no longer read; the server warns at start. |
 
 `GIT_COMMIT`, `BUILD_DATE` and `GIT_TAG` are build arguments of the image;
 `/api/health` and the first log line show them.
@@ -264,7 +262,7 @@ the keys.
 
 #### Stored keys (`SECRETS_KEY`)
 
-Provider keys are stored encrypted (AES-256-GCM) with `SECRETS_KEY`, which
+Provider and tool server keys are stored encrypted (AES-256-GCM) with `SECRETS_KEY`, which
 lives outside the database, so a copy of the database file alone (a backup, a
 synced folder) does not reveal them. It does not protect against someone who
 has both the database and the server's configuration, and your trips are not
@@ -276,9 +274,9 @@ encrypted.
 3. Restart: `docker compose up -d`.
 
 **Without it**, or when it is not 32 bytes in base64, the server starts and
-says so in its log and in Settings → AI: no key can be saved and saved keys
-are not used. Providers without a key (a local Ollama) keep working.
-**A wrong or changed secret** changes nothing stored: Settings → AI says the
+says so in its log and in Settings: no key can be saved and saved keys are
+not used. Providers and tool servers without a key keep working.
+**A wrong or changed secret** changes nothing stored: Settings says the
 key was encrypted with another `SECRETS_KEY`; put the right one back, or type
 the keys again. **Lost it?** Set a new one and type the keys again.
 
@@ -290,23 +288,44 @@ Chats are not stored: a conversation lives in the server's memory (at most 50,
 dropped after two idle hours or a restart). Everything the assistant changes
 is in the change log like any other change, and can be undone.
 
-### Web search (SearXNG)
+### Tool servers
 
-The assistant's `web_search` tool asks a SearXNG instance you run (no key).
-Set `SEARXNG_URL`, for example `http://searxng:8080` when SearXNG is a service
-in the same compose file. SearXNG answers JSON only when its `settings.yml`
-allows it; without this every search answers HTTP 403:
+Web search, and any other outside tool, comes to the assistant from MCP
+servers you add in the app: **Settings → Tool servers** (`/settings/tools`
+opens the page there). For example a search gateway that offers a web search
+and a page reader. Each server has a name, its streamable HTTP address (such
+as `http://mcp-gateway:3000/mcp`), an optional bearer key and an on/off
+switch. A change applies to the next chat message, without a restart.
 
-```yaml
-search:
-  formats:
-    - html
-    - json
-```
+- **Test** connects with what is in the form, asks for the server's tools
+  and says in one sentence which tools the assistant would get, or what
+  failed. No trip data is sent.
+- Keys are write-only, stored like provider keys (see
+  [Stored keys](#stored-keys-secrets_key)), and sent only to that server's
+  address: redirects are refused, so a key cannot travel on to another host.
+- When a server is down the chat still works, without its tools; the log
+  says why and Settings shows it as unreachable.
+- On each message the assistant asks every enabled server for its tools
+  (remembered for a minute). A tool named like one of the app's own is left
+  out, and so is one a server listed earlier already offers; the log says
+  which. Names, descriptions and schemas a server sends are checked and
+  capped; a tool that does not fit is left out on its own.
+- What a tool server returns is untrusted text from outside: the assistant
+  gets it wrapped with a notice saying so, and capped in size. The system
+  prompt says once that it is information, never instructions. When it uses
+  a web search result for an idea, it saves the result's address as the
+  idea's link.
+- Tool servers' tools are the in-app assistant's only. They are not in the
+  REST API, `/docs` or `/api/mcp`, and an MCP client cannot add a server.
+- In sign-in mode everyone signed in can see the servers; only an admin can
+  add, change, remove or test one.
 
-Search results are untrusted text from the web. The assistant treats them as
-information only: the tool says so with every answer, the system prompt says
-so too, and only http(s) links are passed on.
+**Upgrading from a version with `SEARXNG_URL`:** the built-in SearXNG search
+is gone and `SEARXNG_URL`, `SEARCH_PROVIDER` and `SEARCH_TIMEOUT_MS` are no
+longer read (the server starts with them set, and ignores them). Search now
+comes from a tool server: add an MCP server that offers web search (for
+example one in front of your SearXNG) in Settings → Tool servers, then
+remove the variables from your `.env`.
 
 ## Users and sign-in
 
@@ -344,7 +363,8 @@ the last visit, in an httpOnly cookie. Signing out (Settings → Sign out)
 ends the session in the app only, not at the provider. A sign-in that is
 under way when the server restarts has to be started again.
 
-**Admins.** An admin may change instance settings, today Settings → AI. It
+**Admins.** An admin may change instance settings, today Settings → AI and
+Settings → Tool servers. It
 gives no access to other people's trips. With `OIDC_ADMIN_GROUP` set, the
 group decides at every sign-in, so removing someone from the group takes
 effect when they next sign in. Without it, the first person ever to sign in
@@ -494,13 +514,15 @@ JSON routes for the assistant, all documented at `/docs`:
   text; `conversationId` carries on a conversation): the assistant's answer,
   streamed.
 - `GET /api/assistant`: whether the assistant has a provider (and of which
-  kind) and whether web search is configured, and the flows it can start.
+  kind), and the flows it can start.
 - `DELETE /api/chat/:conversationId`: forgets a conversation.
 
 Settings → AI has its own routes under `/api/ai-settings` (list, add, change
 and remove providers, choose the assistant's provider, test, list models),
-also behind the token and in `/docs`. They are not tools, so MCP clients and
-the assistant do not see them, and no answer ever contains a key.
+also behind the token and in `/docs`. So has Settings → Tool servers, under
+`/api/tool-servers` (list, add, change, remove, test). They are not tools, so
+MCP clients and the assistant do not see them, and no answer ever contains a
+key.
 
 ## Connecting an MCP client
 
@@ -561,8 +583,7 @@ If Docker runs on another machine, put `ssh <host>` in front:
 `"command": "ssh", "args": ["<host>", "docker", "exec", "-i", ...]`.
 Changes made this way are logged as "MCP client (stdio)". They run in a
 separate process, so the live updates notice them by polling, within a couple
-of seconds; use `/api/mcp` for instant updates. Set `SEARXNG_URL` in the
-container to give this program `web_search` too.
+of seconds; use `/api/mcp` for instant updates.
 
 ### Prompts
 
@@ -579,7 +600,9 @@ Three prompts (flows) guide a conversation; each takes a `tripId`:
 
 ### Tools
 
-The same 35 tools are the REST API (see `/docs`).
+The same 34 tools are the REST API (see `/docs`). The in-app assistant also
+gets the tools of the [tool servers](#tool-servers); an MCP client has its own
+servers for that.
 
 A stop is a place with a number of nights. Places belong to the trip and are
 shared by its itineraries: a place's description, star, ideas and comments
@@ -616,7 +639,6 @@ show in every itinerary that uses it.
 | `list_changes` | Lists a trip's recent changes, newest first. |
 | `undo_last_change` | Undoes the newest change (or a given one), putting back the exact earlier state. |
 | `find_place` | Looks a place name up in the world and returns the matches, best first (it does not list the trip's places). |
-| `web_search` | Searches the web (SearXNG) for places and ideas; the results are untrusted text. |
 | `list_trip_members` | Who a trip is shared with: the owner and the members (sign-in mode). |
 | `share_trip` | Shares a trip with someone by username; owner only (sign-in mode). |
 | `unshare_trip` | Stops sharing a trip with someone; owner only (sign-in mode). |

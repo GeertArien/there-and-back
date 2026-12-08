@@ -1,6 +1,6 @@
 -- Tool servers for the assistant (decision 53). Schema by `prisma migrate
--- diff`. A new table only: nothing existing changes, and SEARXNG_URL from
--- before is simply no longer read.
+-- diff`. A new table only: nothing existing changes, and the old search
+-- variables are simply no longer read.
 
 -- CreateTable
 CREATE TABLE "McpServerConfig" (

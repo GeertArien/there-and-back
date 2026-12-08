@@ -7,20 +7,25 @@ own, with the same trip open.
 
 1. Update the container to the newest image and set, next to what stage 1
    needed: `SECRETS_KEY` (from `openssl rand -base64 32`; keep a copy apart
-   from your database backups) and `SEARXNG_URL`. See "Stored keys" and "Web
-   search" in the README. SearXNG must have the JSON format switched on. If
-   your `.env` still has `AI_PROVIDER`, `AI_API_KEY` or `AI_MODEL`, remove
+   from your database backups). See "Stored keys" in the README. Web search
+   now comes from a tool server added in Settings → Tool servers (see "Tool
+   servers" in the README); a `SEARXNG_URL` left in your `.env` is ignored.
+   If your `.env` still has `AI_PROVIDER`, `AI_API_KEY` or `AI_MODEL`, remove
    them: they are no longer read.
 2. Open `https://<your-host>/` on your phone. The first time it asks for your
    name and the access token. Use your own first name: it is shown next to
    the changes you make.
 3. Add the assistant's provider in the app: open a trip and tap the gear.
-   Settings is one page: **You** (your name), **Access** (the token) and
-   **AI**; scroll to **AI**. **Add a provider** (Anthropic with your API key),
-   tap **Test** (expect "The provider answered with claude-opus-5-5."), save,
+   Settings is one page: **You** (your name), **Access** (the token), **AI**
+   and **Tool servers**; scroll to **AI**. **Add a provider** (Anthropic
+   with your API key), tap **Test** (expect "The provider answered with claude-opus-5-5."), save,
    and under **Assistant** choose it and tap **Use this for the assistant**.
    Expect: "The assistant uses: Anthropic / claude-opus-5-5", the provider
    listed with "Key saved", and the key never shown again.
+4. For web search, under **Tool servers** tap **Add a tool server**: your
+   search gateway's address and key, then **Test**. Expect: one sentence
+   naming its tools (with a search-only key, `search_searxng_web_search`
+   and `search_web_url_read`). Save it.
 
 ## Things to try
 
@@ -164,7 +169,7 @@ page: reorder, add and remove stops, and change nights.
   tests on every change.
 
 These checks used a scripted stand-in for the AI model and recorded routing
-and search answers, because no AI key or SearXNG address was available yet.
+and search answers, because no AI key or search service was available yet.
 The first real conversation with a real model is yours; if it behaves oddly
 (asks several questions at once, stops half way, states distances that are
 not on the cards), that is useful to hear.

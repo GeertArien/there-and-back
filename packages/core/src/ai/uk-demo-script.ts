@@ -693,7 +693,7 @@ const isHttp = (url: unknown): url is string => typeof url === "string" && /^htt
 /**
  * Search results from a tool server's answer: `{ results: [...] }` (the
  * fixture server, structured or as JSON text), or plain text in blocks of
- * "Title: … / Description: … / URL: …" lines (a SearXNG MCP server).
+ * "Title: … / Description: … / URL: …" lines (common web search MCP servers).
  */
 function searchResults(result: ToolResultMessage): SearchHit[] {
   const content = outsideContent(result);
