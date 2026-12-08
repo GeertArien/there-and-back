@@ -1,10 +1,10 @@
 import { defineConfig } from "@playwright/test";
-import { BASE_URL, FAKE_AI_KEY, FAKE_AI_PORT, PORT, SIGNIN_URL, TOKEN } from "./env";
+import { BASE_URL, FAKE_AI_KEY, FAKE_AI_PORT, PORT, SIGNIN_URL, TOKEN, TOOL_SERVER_KEY, TOOL_SERVER_PORT } from "./env";
 
 // Browser tests against the built app, as it runs in the container: the
 // server from apps/server/dist serving apps/web/dist, with the scripted
-// assistant and the fixture routing, geocoding and search, so nothing here
-// touches the network. `pnpm build` first; `pnpm e2e` from the root.
+// assistant, the fixture routing and geocoding, and the built-in fixture
+// search tool server, so nothing here touches the network. `pnpm build` first; `pnpm e2e` from the root.
 
 const CI = Boolean(process.env.CI);
 
@@ -54,10 +54,11 @@ export default defineConfig({
         AI_PROVIDER: "scripted",
         ROUTING_PROVIDER: "fixture",
         GEOCODING_PROVIDER: "fixture",
-        SEARCH_PROVIDER: "fixture",
-        // The fake endpoint the Settings → AI test talks to (scripts/start-server.ts).
+        // The fake endpoints the Settings → AI and Tool servers tests talk to (scripts/start-server.ts).
         E2E_FAKE_AI_PORT: String(FAKE_AI_PORT),
         E2E_FAKE_AI_KEY: FAKE_AI_KEY,
+        E2E_TOOL_SERVER_PORT: String(TOOL_SERVER_PORT),
+        E2E_TOOL_SERVER_KEY: TOOL_SERVER_KEY,
       },
     },
     // The same build in sign-in mode, with the fake identity provider (signin.spec.ts).
@@ -75,7 +76,6 @@ export default defineConfig({
         AI_PROVIDER: "scripted",
         ROUTING_PROVIDER: "fixture",
         GEOCODING_PROVIDER: "fixture",
-        SEARCH_PROVIDER: "fixture",
       },
     },
   ],

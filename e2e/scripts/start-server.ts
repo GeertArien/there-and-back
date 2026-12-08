@@ -10,6 +10,9 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+// Straight from core's source (Node strips the types): both import packages only.
+import { startFakeToolServer, type FakeToolServer } from "../../packages/core/src/testing/fake-tool-server.ts";
+import { fixtureToolServer } from "../../packages/core/src/tool-servers/fixture-server.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const server = join(root, "apps", "server", "dist", "index.js");
@@ -35,8 +38,20 @@ const env = {
   SECRETS_KEY: process.env.SECRETS_KEY || randomBytes(32).toString("base64"),
 };
 const fakeAi = startFakeAiEndpoint();
+// A tool server like a search gateway's, for Settings → Tool servers and an
+// assistant run using its tools (tool-servers.spec.ts): streamable HTTP, one key.
+let toolServer: FakeToolServer | undefined;
+const toolServerPort = Number(process.env.E2E_TOOL_SERVER_PORT);
+if (toolServerPort) {
+  toolServer = await startFakeToolServer({
+    port: toolServerPort,
+    key: process.env.E2E_TOOL_SERVER_KEY,
+    server: () => fixtureToolServer({ style: "gateway" }),
+  });
+}
 const cleanUp = () => {
   fakeAi.close();
+  void toolServer?.close();
   rmSync(dir, { recursive: true, force: true });
 };
 
