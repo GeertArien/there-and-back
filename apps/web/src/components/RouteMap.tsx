@@ -125,7 +125,7 @@ export default function RouteMap({
         return;
       }
       fitting = true;
-      map.fitBounds(b, FIT);
+      map.fitBounds(b, fitOptions(interactive, labels));
       fitting = false;
       showingAll = true;
     };
@@ -213,7 +213,7 @@ export default function RouteMap({
       markers.clear();
       fittedRef.current = null;
     };
-  }, [interactive]);
+  }, [interactive, labels]);
 
   // What is drawn: again for every new shape, and when the system switches between light and dark.
   useEffect(() => {
@@ -292,7 +292,15 @@ export default function RouteMap({
   );
 }
 
-const FIT: L.FitBoundsOptions = { padding: [28, 28], maxZoom: 11 };
+/**
+ * Room around the route when it is fitted: on an interactive map the zoom
+ * buttons take the top right, and names shown above the pins need room at
+ * the top, so nothing drawn ends up under them.
+ */
+function fitOptions(interactive: boolean, labels: boolean): L.FitBoundsOptions {
+  if (!interactive) return { padding: [18, 18], maxZoom: 11 };
+  return { paddingTopLeft: [28, labels ? 52 : 32], paddingBottomRight: [64, 28], maxZoom: 11 };
+}
 
 /** "Fit the route": back to the whole route after zooming and panning. */
 const FitControl = L.Control.extend({
