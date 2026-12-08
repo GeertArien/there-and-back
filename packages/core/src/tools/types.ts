@@ -34,7 +34,11 @@ export interface ToolDef {
   rest: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
   run(ctx: ToolContext, input: unknown): Promise<unknown>;
 }
-export type ToolErrorCode = "invalid_input" | "not_found" | "forbidden" | "conflict" | "unavailable" | "internal";
+/**
+ * `tool_error` only comes from a tool server's tool that answered with an
+ * error of its own (decision 53); the registry's tools never use it.
+ */
+export type ToolErrorCode = "invalid_input" | "not_found" | "forbidden" | "conflict" | "unavailable" | "internal" | "tool_error";
 export type ToolOutcome =
   | { ok: true; result: unknown }
   | { ok: false; error: { code: ToolErrorCode; message: string; details?: unknown } };

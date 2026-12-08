@@ -1,10 +1,11 @@
 import { TRIP_ID_LABEL } from "../assistant/prompt.js";
-import type { AgentMessage, AssistantTurnRequest, ToolResultMessage } from "./provider.js";
+import type { AgentMessage, AssistantTurnRequest, ToolResultMessage, ToolSpec } from "./provider.js";
 import type { ScriptedTurn } from "./scripted-provider.js";
 
 // A deterministic stand-in for a model, for browser tests in CI and demos
-// (AI_PROVIDER=scripted). It runs with the fixture routing, geocoding and
-// search, so it only uses places recorded in src/geo/fixtures/uk.json and
+// (AI_PROVIDER=scripted). It runs with the fixture routing and geocoding,
+// and searches with whatever search tool a tool server offers (under
+// AI_PROVIDER=scripted the built-in fixture server, decision 53), so it only uses places recorded in src/geo/fixtures/uk.json and
 // every leg of its itineraries is a recorded route under 4.5 hours of driving
 // (the Channel Tunnel and the Dart ferry are crossings, not driving).
 //
@@ -26,8 +27,11 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 //                          create_itinerary "Coast and Wales" from the
 //                          sources' stops, at the same places (UK_DEMO_MIX)
 //                          → what came from where, and totals
-//   "ideas for Bath"     → get_trip → web_search → add_idea ×2 on the place
-//                          → confirmation
+//   "ideas for Bath"     → get_trip → a tool server's search tool (web_search,
+//                          else any *web_search) → its page reader (any
+//                          *url_read), when there is one, on the first result
+//                          → add_idea ×2 on the place → confirmation
+//   "read https://…"     → a tool server's page reader → what the page says
 //   "star Bath"          → get_trip → update_place (starred; "unstar" too)
 //   "comment on Bath: …" → get_trip → add_place_comment
 //   anything else        → a short reply
@@ -194,6 +198,7 @@ type Mode =
   | { kind: "generate"; tripId: string | null }
   | { kind: "mix"; tripId: string | null; request: string | null; since: number }
   | { kind: "ideas"; place: string }
+  | { kind: "read"; url: string }
   | { kind: "star"; place: string; starred: boolean }
   | { kind: "comment"; place: string; text: string }
   | { kind: "other" };
@@ -203,6 +208,7 @@ const isGenerate = (text: string) => text.includes("create itinerary options for
 const isMix = (text: string) => text.includes("by mixing parts of its existing itineraries");
 /** The people's words that the mix flow quotes, when they gave any. */
 const flowRequest = (text: string) => /"""\n([\s\S]*?)\n"""/.exec(text)?.[1]?.trim() || null;
+const readUrl = (text: string) => /^read (https?:\/\/\S+?)[.!?]?$/i.exec(text.trim())?.[1] ?? null;
 const ideasPlace = (text: string) => /ideas for ([\p{L}][\p{L}\s'.-]*?)[\s?!.]*$/iu.exec(text.trim())?.[1]?.trim() ?? null;
 /** "star Bath", "Unstar Bath.": the place and whether to star it. */
 function starRequest(text: string): { place: string; starred: boolean } | null {
@@ -248,6 +254,8 @@ function modeOf(messages: AgentMessage[]): Mode {
     if (comment) return isLast ? { kind: "comment", ...comment } : { kind: "other" };
     const star = starRequest(text);
     if (star) return isLast ? { kind: "star", ...star } : { kind: "other" };
+    const url = readUrl(text);
+    if (url) return isLast ? { kind: "read", url } : { kind: "other" };
     const place = ideasPlace(text);
     if (place) return isLast ? { kind: "ideas", place } : { kind: "other" };
   }
@@ -571,10 +579,20 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       const target = findPlace(parsed<TripResult>(tripResult), mode.place);
       if (!target) return { text: `This trip has no place called ${mode.place} yet.` };
 
-      const searchResult = last("web_search");
-      if (!searchResult) return { toolCalls: [call("web_search", { query: `${target.name} things to do`, limit: 5 })] };
+      // The search tool a tool server offers: the fixture's own name first, else any that searches the web.
+      const search = toolNamed(request, (n) => n === "web_search") ?? toolNamed(request, (n) => n.includes("web_search"));
+      if (!search) return { text: `No web search tool is available right now, so I cannot look up ideas for ${target.name}.` };
+      const searchResult = last(search.name);
+      if (!searchResult) {
+        const args: Record<string, unknown> = { query: `${target.name} things to do` };
+        if (hasProperty(search, "limit")) args.limit = 5;
+        return { toolCalls: [call(search.name, args)] };
+      }
+      const found = searchResults(searchResult);
+      // A page reader, when the server has one: read the first result before writing ideas from it.
+      const reader = toolNamed(request, (n) => n.includes("url_read"));
+      if (reader && found.length > 0 && !last(reader.name)) return { toolCalls: [call(reader.name, { url: found[0]!.url })] };
       const added = all("add_idea");
-      const found = parsed<{ results: Array<{ title: string; url: string; snippet: string }> }>(searchResult)?.results ?? [];
       if (added.length === 0) {
         const picks = found.slice(0, 2);
         if (picks.length === 0) return { text: `I found nothing useful for ${target.name}.` };
@@ -600,6 +618,16 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       return {
         text: `I added ${titles.length === 2 ? "two ideas" : "an idea"} to ${target.name}, in every itinerary that goes there: ${titles.join(" and ")}. Each links to its source.`,
       };
+    }
+
+    case "read": {
+      const reader = toolNamed(request, (n) => n.includes("url_read"));
+      if (!reader) return { text: "No tool to read web pages is available right now." };
+      const read = last(reader.name);
+      if (!read) return { toolCalls: [call(reader.name, { url: mode.url })] };
+      if (read.isError) return { text: "I could not read that page." };
+      const page = outsideText(read);
+      return { text: page ? `The page says: ${page.replace(/\s+/g, " ").trim().slice(0, 300)}` : "That page has no text I can read." };
     }
 
     case "star": {
@@ -630,9 +658,67 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
 
     case "other":
       return {
-        text: 'This is the scripted demo assistant. Try the brief interview, generating or mixing options, "ideas for Bath", "star Bath" or "comment on Bath: …".',
+        text: 'This is the scripted demo assistant. Try the brief interview, generating or mixing options, "ideas for Bath", "star Bath", "comment on Bath: …" or "read" and a web address.',
       };
   }
+}
+
+// --- Tools from tool servers ----------------------------------------------------
+
+/** A tool offered in this turn whose name fits. */
+function toolNamed(request: AssistantTurnRequest, fits: (name: string) => boolean): ToolSpec | undefined {
+  return request.tools.find((t) => fits(t.name));
+}
+
+function hasProperty(tool: ToolSpec, name: string): boolean {
+  const properties = (tool.inputSchema as { properties?: Record<string, unknown> }).properties;
+  return !!properties && Object.hasOwn(properties, name);
+}
+
+/** What a tool server returned: the `content` inside the outside-text wrapper. */
+function outsideContent(result: ToolResultMessage): unknown {
+  return parsed<{ content?: unknown }>(result)?.content ?? null;
+}
+
+/** A tool server's result as plain text. */
+function outsideText(result: ToolResultMessage): string {
+  const content = outsideContent(result);
+  return typeof content === "string" ? content : content === null ? "" : JSON.stringify(content);
+}
+
+type SearchHit = { title: string; url: string; snippet: string };
+
+const isHttp = (url: unknown): url is string => typeof url === "string" && /^https?:\/\//.test(url);
+
+/**
+ * Search results from a tool server's answer: `{ results: [...] }` (the
+ * fixture server, structured or as JSON text), or plain text in blocks of
+ * "Title: … / Description: … / URL: …" lines (a SearXNG MCP server).
+ */
+function searchResults(result: ToolResultMessage): SearchHit[] {
+  const content = outsideContent(result);
+  let data: unknown = content;
+  if (typeof content === "string") {
+    try {
+      data = JSON.parse(content);
+    } catch {
+      data = content;
+    }
+  }
+  const list = (data as { results?: unknown } | null)?.results;
+  if (Array.isArray(list)) {
+    return list.flatMap((r) => {
+      const hit = r as Partial<SearchHit>;
+      return isHttp(hit.url) ? [{ title: String(hit.title ?? hit.url), url: hit.url, snippet: String(hit.snippet ?? "") }] : [];
+    });
+  }
+  if (typeof data !== "string") return [];
+  return data.split(/\n\s*\n/).flatMap((block) => {
+    const field = (name: string) => new RegExp(`^${name}:[ \\t]*(.+)$`, "im").exec(block)?.[1]?.trim();
+    const url = field("URL");
+    if (!isHttp(url)) return [];
+    return [{ title: field("Title") ?? url, url, snippet: field("Description") ?? "" }];
+  });
 }
 
 /** The arguments the assistant gave for a tool call. */

@@ -1,11 +1,13 @@
 // The assistant's agent loop, our own code and no framework (after
 // clock-compass's runAgent): ask the provider for a turn, run the tool calls
-// through the registry, feed the results back, until a turn has no tool
-// calls, the step limit is reached or the run is aborted.
+// through the registry (or, for a tool from a tool server, through that
+// server), feed the results back, until a turn has no tool calls, the step
+// limit is reached or the run is aborted.
 import type { AgentMessage, AiProvider, AssistantTurnEvent, ToolResultMessage } from "../ai/provider.js";
 import type { Services } from "../services/types.js";
+import type { RemoteTools } from "../tool-servers/live.js";
 import { TOOLS } from "../tools/index.js";
-import { runTool, type Actor, type ToolDef } from "../tools/types.js";
+import { runTool, type Actor, type ToolDef, type ToolOutcome } from "../tools/types.js";
 import { toolSpecs } from "./tool-specs.js";
 
 export type DoneReason = "end" | "step-limit" | "max_tokens" | "refusal" | "aborted" | "other";
@@ -44,6 +46,12 @@ export interface AssistantOptions {
    * assistant sees and changes only that person's trips (decision 51).
    */
   actor?: Actor;
+  /**
+   * Tools from the tool servers (decision 53), offered after the registry's.
+   * They are the assistant's only: never in the registry, so never on REST
+   * or /api/mcp. The caller opens and closes them around the run.
+   */
+  remote?: RemoteTools;
 }
 
 export interface AssistantRun {
@@ -63,7 +71,11 @@ export interface AssistantRun {
  */
 export async function* runAssistant(options: AssistantOptions, run: AssistantRun): AsyncIterable<AssistantEvent> {
   const tools: ToolDef[] = [...(options.tools ?? TOOLS)];
-  const specs = toolSpecs(tools);
+  const registry = new Set(tools.map((t) => t.name));
+  // The registry's tools first; a server's tool never takes one of their names.
+  const remoteSpecs = options.remote ? await options.remote.tools({ reserved: registry, ...(run.signal ? { signal: run.signal } : {}) }) : [];
+  const remoteNames = new Set(remoteSpecs.map((s) => s.name));
+  const specs = [...toolSpecs(tools), ...remoteSpecs];
   const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
   const maxChars = options.maxToolResultChars ?? DEFAULT_MAX_TOOL_RESULT_CHARS;
   const ctx = { services: options.services, actor: options.actor ?? ASSISTANT_ACTOR };
@@ -110,7 +122,10 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
         return;
       }
       yield { type: "tool-call", id: call.id, name: call.name, args: call.args };
-      const outcome = await runTool(tools, call.name, call.args, ctx);
+      const outcome: ToolOutcome =
+        options.remote && !registry.has(call.name) && remoteNames.has(call.name)
+          ? await options.remote.call(call.name, call.args, run.signal)
+          : await runTool(tools, call.name, call.args, ctx);
       const result: ToolResultMessage = {
         role: "tool",
         toolCallId: call.id,
@@ -129,6 +144,7 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
             error: { code: outcome.error.code, message: outcome.error.message },
           };
 
+      // Only the registry's tools change the trip; a tool server's never counts as one that does.
       const changeId = outcome.ok && tools.find((t) => t.name === call.name)?.mutates ? changeIdOf(outcome.result) : null;
       if (changeId) {
         const change = await options.services.changes.get(changeId);

@@ -15,8 +15,8 @@ import {
   createPrismaStore,
   createAiSettings,
   createGeo,
-  createSearch,
   createServices,
+  createToolServerSettings,
   fixedAssistantAi,
   prisma,
   type AiProvider,
@@ -24,9 +24,9 @@ import {
   type FetchFn,
   type Geo,
   type PrismaClient,
-  type Search,
   type Services,
   type ToolDef,
+  type ToolServerSettings,
 } from "@there-and-back/core";
 import type { PromptDef } from "@there-and-back/mcp";
 import { ConversationStore } from "./chat/conversations.js";
@@ -39,6 +39,7 @@ import { eventRoutes } from "./routes/events.js";
 import { healthRoutes } from "./routes/health.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { registerToolRoutes } from "./routes/tools.js";
+import { toolServerRoutes } from "./routes/tool-servers.js";
 import { SseStreams } from "./sse.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -65,6 +66,15 @@ export interface BuildAppOptions {
    * `services` is not given; otherwise none, and `ai` decides.
    */
   aiSettings?: AiSettings;
+  /**
+   * Settings → Tool servers and the live snapshot of them the chat reads
+   * (decision 53); also serves /api/tool-servers. Default: the production
+   * wiring's when `services` is not given; otherwise none, and the
+   * assistant has only the registry's tools.
+   */
+  toolServers?: ToolServerSettings;
+  /** Where log lines go instead of stdout (tests read them). */
+  logStream?: { write(line: string): void };
   /** Timings of the live streams, shorter in tests. */
   live?: { pollMs?: number; graceMs?: number; pingMs?: number };
   /**
@@ -85,7 +95,8 @@ export interface AppServices {
   geo: Geo;
   /** Settings → AI and the assistant's live provider, from the database. */
   ai: AiSettings;
-  search: Search;
+  /** Settings → Tool servers and the assistant's live tool servers, from the database. */
+  toolServers: ToolServerSettings;
   /** The one emitter every change goes through; the SSE route subscribes. */
   events: TripEvents;
   services: Services;
@@ -94,19 +105,25 @@ export interface AppServices {
 }
 
 /**
- * The production wiring: geo and search providers from env (a
- * misconfiguration throws here, at start-up), the AI settings from the
- * database (first read by `ai.start()`), the shared database client and one
- * event emitter.
+ * The production wiring: geo providers from env (a misconfiguration throws
+ * here, at start-up), the AI settings and the tool servers from the database
+ * (first read by `ai.start()` and `toolServers.start()`), the shared
+ * database client and one event emitter.
  */
 export function createAppServices(
   env: NodeJS.ProcessEnv = process.env,
-  deps: { prisma?: PrismaClient; aiFetch?: FetchFn } = {},
+  deps: { prisma?: PrismaClient; aiFetch?: FetchFn; toolFetch?: FetchFn } = {},
 ): AppServices {
   const db = deps.prisma ?? prisma;
   const geo = createGeo(env, { prisma: db });
   const ai = createAiSettings({ prisma: db, env, ...(deps.aiFetch ? { fetch: deps.aiFetch } : {}) });
-  const search = createSearch(env);
+  // Until the app's logger exists, what the tool servers say goes to stderr.
+  const toolServers = createToolServerSettings({
+    prisma: db,
+    env,
+    ...(deps.toolFetch ? { fetch: deps.toolFetch } : {}),
+    log: (line) => console.warn(`warning: ${line}`),
+  });
   const events = new TripEvents();
   // One store, so the accounts' transactions queue with the services' own.
   const store = createPrismaStore(db);
@@ -115,9 +132,8 @@ export function createAppServices(
     legs: geo.legs,
     geocoder: geo.geocoder,
     events,
-    search: search.provider,
   });
-  return { geo, ai, search, events, services, accounts: new AccountService(store) };
+  return { geo, ai, toolServers, events, services, accounts: new AccountService(store) };
 }
 
 /**
@@ -128,7 +144,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const config = options.config ?? loadConfig();
   // Production keeps warnings (such as "the API is open") but drops the
   // per-request lines.
-  const app = Fastify({ logger: config.isProduction ? { level: "warn" } : true });
+  const level = config.isProduction ? "warn" : "info";
+  const app = Fastify({ logger: options.logStream ? { level, stream: options.logStream } : config.isProduction ? { level } : true });
 
   // Accept an empty body on application/json requests. Clients send that
   // header on bodyless POSTs (e.g. "choose this itinerary"), which Fastify
@@ -192,6 +209,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const aiSettings = options.aiSettings ?? wiring?.ai;
   // What the chat runs on, read per request: the live snapshot, or a fixed provider in tests.
   const assistant = aiSettings?.assistant ?? fixedAssistantAi(options.ai ?? null);
+  // The tool servers the chat reads per request (decision 53). Their lines
+  // (a server down, a tool left out) go to the app's log from now on.
+  const toolServers = options.toolServers ?? wiring?.toolServers;
+  toolServers?.live.setLog((line) => app.log.warn(line));
   const prompts = options.prompts ?? FLOWS;
 
   // The live streams: open SSE responses, the per-trip change feed and the
@@ -218,9 +239,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await registerToolRoutes(api, { tools, services });
       await mcpRoutes(api, { tools, services, prompts });
       await eventRoutes(api, { feed, streams, services });
-      await chatRoutes(api, { services, ai: assistant, conversations, streams });
-      // In a scope of its own: its error handler answers bad bodies in the app's shape.
+      await chatRoutes(api, { services, ai: assistant, ...(toolServers ? { tools: toolServers.live } : {}), conversations, streams });
+      // In scopes of their own: their error handlers answer bad bodies in the app's shape.
       if (aiSettings) await api.register(async (scope) => aiSettingsRoutes(scope, { service: aiSettings.service }));
+      if (toolServers) await api.register(async (scope) => toolServerRoutes(scope, { service: toolServers.service }));
     },
     { prefix: "/api" },
   );

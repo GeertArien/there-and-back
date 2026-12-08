@@ -52,7 +52,7 @@ describe("the registry", () => {
         "add_stop", "update_stop", "move_stop", "remove_stop", "add_idea", "update_idea", "remove_idea",
         "list_places", "get_place", "create_place", "update_place", "delete_place",
         "add_place_comment", "update_place_comment", "remove_place_comment",
-        "list_changes", "undo_last_change", "find_place", "web_search",
+        "list_changes", "undo_last_change", "find_place",
         "list_trip_members", "share_trip", "unshare_trip", "leave_trip", "list_users",
       ].sort(),
     );

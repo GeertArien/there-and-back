@@ -1,4 +1,3 @@
-import type { SearchProvider } from "../search/types.js";
 import type { AccessService } from "./access-service.js";
 import type { ChangeLog } from "./change-log.js";
 import type { TripEvents } from "./events.js";
@@ -32,6 +31,4 @@ export interface Services {
   access: AccessService;
   /** Who a trip is shared with: list, share, unshare, leave, and the users to pick from. */
   members: MemberService;
-  /** Web search for the web_search tool; null when none is configured. */
-  search: SearchProvider | null;
 }

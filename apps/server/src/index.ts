@@ -22,18 +22,20 @@ try {
   console.error((err as Error).message);
   process.exit(1);
 }
-const { geo, ai, search, services, accounts } = wiring;
-// The AI settings live in the database (Settings → AI). Warnings first: an
-// old AI_* variable that is still set, a missing SECRETS_KEY, saved keys
-// that cannot be used. Then which routing, geocoding, AI and search services
-// are in use (names, hosts and models; never a key or the secret).
+const { geo, ai, toolServers, services, accounts } = wiring;
+// The AI settings and the tool servers live in the database (Settings → AI,
+// Settings → Tool servers). Warnings first: an old AI_* variable that is
+// still set, a missing SECRETS_KEY, saved keys that cannot be used. Then
+// which routing, geocoding and AI services and which tool servers are in use
+// (names, hosts and models; never a key or the secret).
 const aiStart = await ai.start();
-for (const line of aiStart.warnings) console.warn(`warning: ${line}`);
+const toolStart = await toolServers.start();
+for (const line of [...aiStart.warnings, ...toolStart.warnings]) console.warn(`warning: ${line}`);
 console.log(geo.describe());
 console.log(aiStart.info);
-console.log(search.describe());
+console.log(toolStart.info);
 console.log(describeAuth(config));
-const app = await buildApp({ config, services, aiSettings: ai, accounts });
+const app = await buildApp({ config, services, aiSettings: ai, toolServers, accounts });
 
 try {
   await app.listen({ port: config.port, host: config.host });

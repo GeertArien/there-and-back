@@ -64,6 +64,8 @@ export interface SecretsBox {
 
 /** Where a provider's key is stored (part of what it is bound to). */
 export const providerKeyPlace = (providerId: string): string => `AiProviderConfig.apiKey/${providerId}`;
+/** Where a tool server's bearer key is stored (decision 53). */
+export const toolServerKeyPlace = (serverId: string): string => `McpServerConfig.apiKey/${serverId}`;
 
 const b64u = (buf: Buffer) => buf.toString("base64url");
 const label = (key: Buffer, what: string) => createHmac("sha256", key).update(`there-and-back/${what}`).digest();

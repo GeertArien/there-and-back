@@ -8,6 +8,7 @@ import {
   AccountService,
   createAiSettings,
   createPrismaStore,
+  createToolServerSettings,
   createServices,
   TripEvents,
   type Services,
@@ -80,6 +81,7 @@ async function start(extra: Record<string, string> = {}) {
     accounts,
     // The demo script, so the chat can run.
     aiSettings: createAiSettings({ prisma: db.prisma, env: { AI_PROVIDER: "scripted" } }),
+    toolServers: createToolServerSettings({ prisma: db.prisma, env: {} }),
   });
   apps.push(app);
   await app.ready();
@@ -281,6 +283,44 @@ describe("admins", () => {
       ).json().trip.id;
       expect((await app.inject({ method: "GET", url: `/api/trips/${annTrip}`, headers: bob })).statusCode).toBe(404);
     } finally {
+      provider.users.find((u) => u.preferred_username === "bob")!.groups = ["travellers"];
+    }
+  });
+
+  it("lets only the admin group add, change, remove or test tool servers; everyone can read them; tokens count as their user", async () => {
+    provider.users.find((u) => u.preferred_username === "bob")!.groups = ["travellers", "trip-admins"];
+    try {
+      const app = await start({ OIDC_ADMIN_GROUP: "trip-admins" });
+      const json = { "content-type": "application/json" };
+      const ann = await session(app, "ann");
+      const bob = await session(app, "bob");
+      const tokenOf = async (who: Record<string, string>) => ({
+        authorization: `Bearer ${(await app.inject({ method: "POST", url: "/api/me/tokens", headers: { ...who, ...json, ...CSRF }, payload: { name: "t" } })).json().secret}`,
+      });
+      const annToken = await tokenOf(ann);
+      const bobToken = await tokenOf(bob);
+      const send = (method: "POST" | "PATCH" | "DELETE", url: string, headers: Record<string, string>, payload?: unknown) =>
+        app.inject({ method, url, headers: { ...headers, ...CSRF, ...(payload ? json : {}) }, ...(payload ? { payload: payload as object } : {}) });
+      const body = { name: "Gateway", url: "http://127.0.0.1:9/mcp" };
+
+      for (const who of [ann, annToken]) {
+        expect((await app.inject({ method: "GET", url: "/api/tool-servers", headers: who })).statusCode).toBe(200);
+        expect((await send("POST", "/api/tool-servers", who, body)).statusCode).toBe(403);
+        expect((await send("POST", "/api/tool-servers/test", who, { url: body.url })).statusCode).toBe(403);
+      }
+      const added = await send("POST", "/api/tool-servers", bob, body);
+      expect(added.statusCode).toBe(201);
+      const id = added.json().id;
+      for (const who of [ann, annToken]) {
+        expect((await send("PATCH", `/api/tool-servers/${id}`, who, { enabled: false })).statusCode).toBe(403);
+        expect((await send("DELETE", `/api/tool-servers/${id}`, who)).statusCode).toBe(403);
+      }
+      expect((await send("PATCH", `/api/tool-servers/${id}`, bobToken, { enabled: false })).statusCode).toBe(200);
+      expect((await send("DELETE", `/api/tool-servers/${id}`, bobToken)).statusCode).toBe(204);
+      expect((await app.inject({ method: "GET", url: "/api/tool-servers", headers: ann })).json().servers).toEqual([]);
+    } finally {
+      // The tokens test below counts tokens from a clean start.
+      await db.prisma.accessToken.deleteMany();
       provider.users.find((u) => u.preferred_username === "bob")!.groups = ["travellers"];
     }
   });

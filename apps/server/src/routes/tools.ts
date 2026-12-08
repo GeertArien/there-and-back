@@ -17,6 +17,8 @@ const STATUS: Record<ToolErrorCode, number> = {
   conflict: 409,
   unavailable: 503,
   internal: 500,
+  // Never from a registry tool; only a tool server's tool answers it (decision 53).
+  tool_error: 502,
 };
 
 const ACTOR_HEADER = "x-actor";

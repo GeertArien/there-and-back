@@ -5,7 +5,8 @@
 //   docker exec -i <container> node packages/mcp/dist/index.js --user ann
 //
 // stdout carries the protocol, so everything this program says for people
-// (the geo and search lines, errors) goes to stderr.
+// (the geo line, errors) goes to stderr. Tool servers (decision 53) are the
+// in-app assistant's only, so this program neither reads nor offers them.
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
   AccountService,
@@ -14,7 +15,6 @@ import {
   TripEvents,
   createGeo,
   createPrismaStore,
-  createSearch,
   createServices,
   prisma,
 } from "@there-and-back/core";
@@ -22,17 +22,14 @@ import { buildMcpServer } from "./server.js";
 import { userArgument } from "./user-arg.js";
 
 let geo: ReturnType<typeof createGeo>;
-let search: ReturnType<typeof createSearch>;
 try {
   geo = createGeo(process.env, { prisma });
-  search = createSearch(process.env);
 } catch (err) {
   // A misconfigured provider: the message names the variable to fix.
   console.error((err as Error).message);
   process.exit(1);
 }
 console.error(geo.describe());
-console.error(search.describe());
 
 const store = createPrismaStore(prisma);
 
@@ -66,7 +63,7 @@ if (signIn) {
 // Its own emitter: this process has no SSE listeners. The server notices
 // these changes by polling the change log (see "Events" in docs/decisions.md).
 const events = new TripEvents();
-const services = createServices({ store, legs: geo.legs, geocoder: geo.geocoder, events, search: search.provider });
+const services = createServices({ store, legs: geo.legs, geocoder: geo.geocoder, events });
 
 await buildMcpServer({
   tools: TOOLS,

@@ -52,11 +52,11 @@ export { TOOLS } from "./tools/index.js";
 export { FLOWS, type Flow } from "./flows/index.js";
 export * from "./geo/index.js";
 
-// The assistant (stage 2): AI providers, web search, the agent loop.
+// The assistant (stage 2): AI providers, the agent loop, and tools from MCP
+// servers (decision 53).
 export * from "./ai/index.js";
-export * from "./search/index.js";
 export * from "./assistant/index.js";
-export { SEARCH_NOTICE } from "./tools/search-tools.js";
+export * from "./tool-servers/index.js";
 
 // Settings → AI: stored providers with encrypted keys. Not in the tool
 // registry and not in `Services`, so no tool (MCP or the assistant) reaches it.
@@ -83,11 +83,32 @@ export {
   parseSecretsKey,
   providerKeyPlace,
   secretsBox,
+  toolServerKeyPlace,
   secretsNotice,
   type Opened,
   type SecretsBox,
   type SecretsKeyState,
   type Unreadable,
 } from "./secrets/box.js";
-export { secretsReport } from "./secrets/report.js";
+export { keysReport, providerKeys, secretsReport, type KeySource } from "./secrets/report.js";
+
+// Settings → Tool servers (decision 53): like Settings → AI, not in the tool
+// registry and not in `Services`.
+export {
+  BUILT_IN_NOTE,
+  ToolServerSettingsError,
+  ToolServerSettingsService,
+  toolServerSecretsNotice,
+  type ToolServerInput,
+  type ToolServerProbe,
+  type ToolServerSettingsErrorCode,
+  type ToolServerTestResult,
+  type ToolServerView,
+  type ToolServersView,
+} from "./services/tool-server-settings-service.js";
+export {
+  PrismaToolServerRepository,
+  type StoredToolServer,
+  type ToolServerRepository,
+} from "./repositories/tool-server-repository.js";
 export { placeNotFoundMessage } from "./services/geocoding.js";

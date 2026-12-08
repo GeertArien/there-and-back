@@ -1,5 +1,5 @@
 {
-  "description": "Hand-written web search results for UK places, for tests, CI and demos (SEARCH_PROVIDER=fixture). A result matches when one of its keywords is a word of the query. Snippets are short summaries, not quotes.",
+  "description": "Hand-written web search results for UK places, served by the fixture tool server (tool-servers/fixture-server.ts) for tests, CI and the scripted demo. A result matches when one of its keywords is a word of the query. Snippets are short summaries, not quotes.",
   "results": [
     {
       "keywords": ["bath"],
