@@ -38,12 +38,25 @@ export default defineConfig({
   projects: [
     {
       name: "phone",
+      testIgnore: /desktop\.spec\.ts$/,
       use: {
         browserName: "chromium",
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 2,
         hasTouch: true,
         isMobile: true,
+      },
+    },
+    // The wide layout (decision 54): its own tests, at a laptop's size with a mouse.
+    {
+      name: "desktop",
+      testMatch: /desktop\.spec\.ts$/,
+      use: {
+        browserName: "chromium",
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 1,
+        hasTouch: false,
+        isMobile: false,
       },
     },
   ],
