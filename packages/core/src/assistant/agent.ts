@@ -142,7 +142,10 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
         role: "tool",
         toolCallId: call.id,
         name: call.name,
-        content: capped(JSON.stringify(outcome.ok ? (outcome.result ?? null) : { error: outcome.error }), maxChars),
+        content: capped(
+          outcome.ok ? resultForModel(call.name, outcome.result, registry.has(call.name)) : JSON.stringify({ error: outcome.error }),
+          maxChars,
+        ),
         ...(outcome.ok ? {} : { isError: true }),
       };
       messages.push(result);
@@ -184,6 +187,24 @@ function changeIdOf(result: unknown): string | null {
   if (typeof result !== "object" || result === null) return null;
   const id = (result as { changeId?: unknown }).changeId;
   return typeof id === "string" ? id : null;
+}
+
+/** The keys that carry pictures of places (decision 55). */
+const PICTURE_KEYS = new Set(["image", "images", "cover", "hiddenImages"]);
+/** The tools whose pictures the model works with: choosing a cover, hiding one. */
+const PICTURE_TOOLS = new Set(["get_place", "update_place", "refresh_place_images"]);
+
+/**
+ * A registry tool's result as the model reads it. Pictures are left out
+ * except where the place's pictures are the point: each one is a few
+ * hundred characters of URLs and credits the model has no use for, and
+ * with them an itinerary or the places list no longer fits the result cap.
+ * REST and MCP clients get the whole result. A tool server's result is
+ * passed as it is.
+ */
+export function resultForModel(name: string, result: unknown, fromRegistry = true): string {
+  if (!fromRegistry || PICTURE_TOOLS.has(name)) return JSON.stringify(result ?? null);
+  return JSON.stringify(result ?? null, (key, value: unknown) => (PICTURE_KEYS.has(key) ? undefined : value));
 }
 
 /** Long results are cut, with a marker the model cannot miss. */

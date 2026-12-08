@@ -5,7 +5,7 @@ import type { AgentMessage, AssistantTurnRequest, ToolResultMessage } from "../a
 import { ScriptedProvider, type Script } from "../ai/scripted-provider.js";
 import { createTestServices, type TestServices } from "../testing/index.js";
 import { TOOLS } from "../tools/index.js";
-import { runAssistant, type AssistantEvent, type AssistantOptions } from "./agent.js";
+import { resultForModel, runAssistant, type AssistantEvent, type AssistantOptions } from "./agent.js";
 import { toolSpecs } from "./tool-specs.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -368,5 +368,23 @@ describe("tools from tool servers", () => {
     } finally {
       await remote.close();
     }
+  });
+});
+
+describe("resultForModel", () => {
+  const image = { url: "https://upload.wikimedia.org/x.jpg", thumbUrl: "https://upload.wikimedia.org/t.jpg", credit: "A", license: "CC BY 4.0" };
+  const itinerary = { id: "i1", images: [image], stops: [{ id: "s1", placeName: "Bath", image, imagesPending: false }] };
+
+  it("leaves pictures out of registry results, except for the tools that are about a place's pictures", () => {
+    expect(JSON.parse(resultForModel("get_itinerary", itinerary))).toEqual({ id: "i1", stops: [{ id: "s1", placeName: "Bath", imagesPending: false }] });
+    expect(JSON.parse(resultForModel("get_trip", { id: "t1", cover: [image], places: [] }))).toEqual({ id: "t1", places: [] });
+    const place = { id: "p1", image, images: [image], hiddenImages: [], coverImageUrl: null };
+    expect(JSON.parse(resultForModel("get_place", place))).toEqual(place);
+    expect(JSON.parse(resultForModel("update_place", { changeId: "c", place }))).toEqual({ changeId: "c", place });
+  });
+
+  it("passes a tool server's result as it is", () => {
+    expect(JSON.parse(resultForModel("search", { images: [1] }, false))).toEqual({ images: [1] });
+    expect(resultForModel("list_trips", undefined)).toBe("null");
   });
 });

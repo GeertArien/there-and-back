@@ -93,10 +93,14 @@ export class PlaceBackground {
         return;
       }
       // Nothing there (the open sea) is an answer too: "" and not asked again.
-      const filled = await this.store.places.fillRegion(
-        place.id,
-        { lat: place.lat, lon: place.lon },
-        { region: found?.region ?? "", country: found?.countryName ?? "" },
+      // In the store's transaction queue, like every write: a write beside an
+      // open SQLite transaction can deadlock with it until both time out.
+      const filled = await this.store.transaction((repos) =>
+        repos.places.fillRegion(
+          place.id,
+          { lat: place.lat, lon: place.lon },
+          { region: found?.region ?? "", country: found?.countryName ?? "" },
+        ),
       );
       if (filled) this.events.emitRefresh({ tripId: place.tripId, reason: "place-details" });
     });

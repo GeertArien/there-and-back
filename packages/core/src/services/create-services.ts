@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../db/client.js";
 import type { Geocoder, LegService } from "../geo/types.js";
+import type { ImageCacheRepository } from "../images/cache.js";
 import type { PlaceImageProvider } from "../images/types.js";
 import { createPrismaStore } from "../repositories/store.js";
 import type { Store } from "../repositories/types.js";
@@ -47,7 +48,15 @@ export function createServices(options: CreateServicesOptions): Services {
   const changes = new ChangeLog(store, events);
   const geocoding = new GeocodingService(options.geocoder);
   const queue = new BackgroundQueue((key, err) => log?.(`places: background job ${key} failed: ${(err as Error)?.message ?? err}`));
-  const placeImages = new PlaceImageService(options.images ?? null, store.imageCache, queue, events, {
+  // The cache's writes go through the store's transaction queue, like every
+  // write: one beside an open SQLite transaction can deadlock with it until
+  // both time out. Reads need no queue.
+  const imageCache: ImageCacheRepository = {
+    findMany: (keys) => store.imageCache.findMany(keys),
+    put: (entry) => store.transaction((repos) => repos.imageCache.put(entry)),
+    delete: (key) => store.transaction((repos) => repos.imageCache.delete(key)),
+  };
+  const placeImages = new PlaceImageService(options.images ?? null, imageCache, queue, events, {
     ...options.imageOptions,
     ...(log ? { log } : {}),
   });
