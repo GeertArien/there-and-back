@@ -35,3 +35,16 @@ export const OLD_TRIP_TITLE = "From before sign-in";
 export const TOOL_SERVER_PORT = PORT + 4;
 export const TOOL_SERVER_URL = `http://127.0.0.1:${TOOL_SERVER_PORT}/mcp`;
 export const TOOL_SERVER_KEY = "e2e-tool-server-key";
+
+/**
+ * A second small MCP tool server, offering only GitHub-like issue tools
+ * (create and search, kept in memory), for the feature-request test. Kept
+ * apart from the one above so the other tests see the same tools as
+ * before. PORT + 5 stays free: the Tool servers test uses it as an address
+ * where nothing answers. Test values, not secrets.
+ */
+export const ISSUE_SERVER_PORT = PORT + 6;
+export const ISSUE_SERVER_URL = `http://127.0.0.1:${ISSUE_SERVER_PORT}/mcp`;
+export const ISSUE_SERVER_KEY = "e2e-issue-server-key";
+/** The server's FEATURE_REQUESTS_REPO in the tests. */
+export const FEATURE_REQUESTS_REPO = "example-org/there-and-back";

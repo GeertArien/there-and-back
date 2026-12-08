@@ -11,11 +11,13 @@ import {
   type AssistantEvent,
   type AssistantTools,
   type FlowName,
+  type IssueRepo,
   type Services,
 } from "@there-and-back/core";
 import { TurnRecorder, type ConversationStore } from "../chat/conversations.js";
 import { actorFor } from "../plugins/auth.js";
 import type { SseStreams } from "../sse.js";
+import { ACTOR_HEADER, actorFromHeader } from "./tools.js";
 
 export interface ChatRouteOptions {
   services: Services;
@@ -33,6 +35,12 @@ export interface ChatRouteOptions {
   tools?: AssistantTools;
   conversations: ConversationStore;
   streams: SseStreams;
+  /**
+   * FEATURE_REQUESTS_REPO (decision 54). Set, the assistant may file a
+   * feature request there when a tool server offers a tool that creates
+   * issues; core adds the prompt's section and guards the call.
+   */
+  featureRequestsRepo?: IssueRepo | null;
   /** Today's date for the prompt, YYYY-MM-DD; the server's date by default. */
   today?: () => string;
 }
@@ -219,6 +227,10 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         : body.message!;
       const turn = new TurnRecorder(conversation.history, { role: "user", content });
       const { system, tail } = assistantPrompt({ today: today(), trip: { id: trip.id, title: trip.title } });
+      // Who asks, for a feature request's last line: the signed-in person, else the name this device sends.
+      const featureRequests = options.featureRequestsRepo
+        ? { repo: options.featureRequestsRepo, requester: req.user?.displayName ?? actorFromHeader(req.headers[ACTOR_HEADER]).label }
+        : null;
 
       // This run's tool servers: tools listed once at its start, connections
       // closed when it ends, whatever happens.
@@ -230,7 +242,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
 
       try {
         for await (const event of runAssistant(
-          { provider, services, actor, ...(remote ? { remote } : {}) },
+          { provider, services, actor, featureRequests, ...(remote ? { remote } : {}) },
           { system, systemTail: tail, history: [...conversation.history], signal: abort.signal },
         )) {
           if (event.type === "message") turn.add(event.message);

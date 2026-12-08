@@ -5,9 +5,11 @@
 // limit is reached or the run is aborted.
 import type { AgentMessage, AiProvider, AssistantTurnEvent, ToolResultMessage } from "../ai/provider.js";
 import type { Services } from "../services/types.js";
+import { guardIssueCall } from "../tool-servers/issue-tools.js";
 import type { RemoteTools } from "../tool-servers/live.js";
 import { TOOLS } from "../tools/index.js";
 import { runTool, type Actor, type ToolDef, type ToolOutcome } from "../tools/types.js";
+import { featureRequestPrompt, type FeatureRequestsSetup } from "./prompt.js";
 import { toolSpecs } from "./tool-specs.js";
 
 export type DoneReason = "end" | "step-limit" | "max_tokens" | "refusal" | "aborted" | "other";
@@ -52,6 +54,13 @@ export interface AssistantOptions {
    * or /api/mcp. The caller opens and closes them around the run.
    */
   remote?: RemoteTools;
+  /**
+   * FEATURE_REQUESTS_REPO and who is asking (decision 54). Only this run
+   * knows which tools the tool servers offer, so it adds the prompt's
+   * feature-request section when one of them creates issues, and refuses
+   * an issue-creating call aimed at any other repository before it is sent.
+   */
+  featureRequests?: FeatureRequestsSetup | null;
 }
 
 export interface AssistantRun {
@@ -76,6 +85,9 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
   const remoteSpecs = options.remote ? await options.remote.tools({ reserved: registry, ...(run.signal ? { signal: run.signal } : {}) }) : [];
   const remoteNames = new Set(remoteSpecs.map((s) => s.name));
   const specs = [...toolSpecs(tools), ...remoteSpecs];
+  const featureRequests = featureRequestPrompt(options.featureRequests, remoteSpecs.map((s) => s.name));
+  const system = featureRequests ? `${run.system}\n\n${featureRequests.system}` : run.system;
+  const systemTail = featureRequests ? [run.systemTail, featureRequests.tail].filter(Boolean).join("\n") : run.systemTail;
   const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
   const maxChars = options.maxToolResultChars ?? DEFAULT_MAX_TOOL_RESULT_CHARS;
   const ctx = { services: options.services, actor: options.actor ?? ASSISTANT_ACTOR };
@@ -90,8 +102,8 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
 
     let end: Extract<AssistantTurnEvent, { type: "turn-end" }> | undefined;
     for await (const event of options.provider.assistantTurn({
-      system: run.system,
-      ...(run.systemTail ? { systemTail: run.systemTail } : {}),
+      system,
+      ...(systemTail ? { systemTail } : {}),
       messages,
       tools: specs,
       ...(options.maxTokens ? { maxTokens: options.maxTokens } : {}),
@@ -124,7 +136,7 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
       yield { type: "tool-call", id: call.id, name: call.name, args: call.args };
       const outcome: ToolOutcome =
         options.remote && !registry.has(call.name) && remoteNames.has(call.name)
-          ? await options.remote.call(call.name, call.args, run.signal)
+          ? await callRemote(options.remote, options.featureRequests, call.name, call.args, run.signal)
           : await runTool(tools, call.name, call.args, ctx);
       const result: ToolResultMessage = {
         role: "tool",
@@ -154,6 +166,18 @@ export async function* runAssistant(options: AssistantOptions, run: AssistantRun
     }
   }
   yield { type: "done", reason: "step-limit" };
+}
+
+/** A tool server's tool, after the feature-request guard: a refused call is never sent. */
+async function callRemote(
+  remote: RemoteTools,
+  featureRequests: FeatureRequestsSetup | null | undefined,
+  name: string,
+  args: unknown,
+  signal: AbortSignal | undefined,
+): Promise<ToolOutcome> {
+  const refused = featureRequests ? guardIssueCall(name, args, featureRequests.repo) : null;
+  return refused ?? remote.call(name, args, signal);
 }
 
 function changeIdOf(result: unknown): string | null {

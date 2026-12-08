@@ -239,7 +239,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await registerToolRoutes(api, { tools, services });
       await mcpRoutes(api, { tools, services, prompts });
       await eventRoutes(api, { feed, streams, services });
-      await chatRoutes(api, { services, ai: assistant, ...(toolServers ? { tools: toolServers.live } : {}), conversations, streams });
+      await chatRoutes(api, {
+        services,
+        ai: assistant,
+        ...(toolServers ? { tools: toolServers.live } : {}),
+        conversations,
+        streams,
+        featureRequestsRepo: config.featureRequestsRepo,
+      });
       // In scopes of their own: their error handlers answer bad bodies in the app's shape.
       if (aiSettings) await api.register(async (scope) => aiSettingsRoutes(scope, { service: aiSettings.service }));
       if (toolServers) await api.register(async (scope) => toolServerRoutes(scope, { service: toolServers.service }));

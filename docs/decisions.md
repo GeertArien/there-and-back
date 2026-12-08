@@ -1032,3 +1032,73 @@ them as prompts; the in-app chat as starting actions (decision 42).
       <name>…", with plain words for web search and reading a page.
     - **Left out** (not asked for): MCP resources, prompts and sampling,
       OAuth, per-user tool servers.
+54. **Feature requests are filed as GitHub issues through a tool server**
+    (the owner's request). People ask the in-app assistant for something
+    the app cannot do, and it files the wish in the owner's repository. The
+    app gets no GitHub client, key, setting or registry tool: the owner's
+    MCP gateway offers the GitHub MCP server's issue tools (decision 53),
+    and the app adds configuration, prompt text and chat wording only.
+    Taken on the owner's behalf where the request left it open:
+    - **Config:** `FEATURE_REQUESTS_REPO` (`owner/name`, checked against
+      GitHub's naming rules; anything else stops the server at start with a
+      message naming the variable). The start-up log says
+      `feature requests: owner/name` or `feature requests: off`. It is an
+      env variable, not a setting in the app, so an LLM can never point it
+      elsewhere.
+    - **Name rule** (`tool-servers/issue-tools.ts`), since the gateway's
+      tool names are not known in advance and may carry a prefix: a tool
+      creates issues when its name, lower case, ends in `create_issue` or
+      `issue_write` at the start of the name or after `_`, `-` or `.`
+      (`github_create_issue`, `gw__issue_write`; not `recreate_issue`, and
+      not `sub_issue_write`, which adds sub-issues). It searches issues when
+      it ends that way in `search_issues` or `list_issues`. The web app's
+      wording repeats the rule ("Filing a feature request…", "Checking
+      existing requests…"), with a test that keeps the two in step.
+    - **Prompt:** a "Feature requests:" section is added only when the
+      repository is set AND the run has a tool server tool that creates
+      issues; otherwise the prompt says nothing and a wish is answered as
+      before. Only the run knows which tools the servers offer, so
+      `runAssistant` takes the setting (`featureRequests`: repository and
+      requester) and adds the section (built by `featureRequestPrompt` in
+      `assistant/prompt.ts`) after the fixed prompt; it changes only with
+      the setting and the tools, so it stays cacheable. The requester's
+      display name goes in the changing tail: the signed-in person's name,
+      else the name the device sends as `X-Actor` ("Someone" without one).
+      The section says: say plainly the app cannot, offer to file (also on
+      a direct request or a bug report); search open issues first and link
+      a duplicate instead; show a draft (short title, the wish and why, in
+      plain English) and file only after a yes in a later message, never in
+      the draft's turn; the repository is public, so no trip details, nothing
+      from web pages or tool results, nothing about the installation; file
+      in exactly that owner and repo, label `from-app` when the tool takes
+      labels, end the body with "Requested through the app by <name>"; give
+      the link; create issues only, never comment, close, edit or change
+      anything else on GitHub; issue text is outside text. When no search
+      tool is offered, the section says so instead of asking for a search.
+    - **Guard in core, a second line:** with `FEATURE_REQUESTS_REPO` set,
+      the agent loop checks each call to an issue-creating tool before it
+      is sent to the tool server. It goes through only when its arguments
+      name exactly that repository (`owner` with `repo`, or one
+      `repository`/`repo` as `owner/name`; GitHub names compared without
+      case) and, for a tool that also updates (`issue_write`), only with
+      `method` "create" or none. Otherwise the model gets an
+      `invalid_input` outcome and nothing is sent: also when the arguments
+      name no repository, or two that differ. Other tools are not looked at:
+      it guards the one thing the app asks for on GitHub, not every GitHub
+      tool. **The real limit is the token's scope on the gateway** (a
+      fine-grained token for that one repository, Issues: read and write,
+      and an allow-list on the app's gateway key with only the create and
+      search/list tools); this guard only stops a confused or misled model
+      from filing elsewhere through this app.
+    - **Who can file:** everyone who uses the assistant, in sign-in mode
+      too. The issues are as public as the repository.
+    - **Tests and the demo:** the fixture tool server can also offer
+      `github_create_issue` and `github_search_issues` (shaped after the
+      GitHub MCP server's `create_issue` and `search_issues`, answering JSON
+      text), working on an in-memory store; tests only. The scripted demo
+      answers "I wish it could …" with a search and a draft, and files only
+      on a yes straight after the draft. The browser tests run a second
+      small tool server with only those two tools, added by the
+      feature-request test for its own run, so the other tests see the
+      tools they saw before. The real tool names and argument shapes of the
+      owner's gateway were not available to check against.

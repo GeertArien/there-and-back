@@ -185,6 +185,7 @@ not: they are set in the app, under Settings → AI and Settings → Tool server
 | `GEO_TIMEOUT_MS` | `15000` | Timeout per routing or geocoding request. |
 | `GEO_CONCURRENCY` | `2` | How many legs are fetched at once. |
 | `SECRETS_KEY` | empty | The secret the keys saved in Settings → AI and Settings → Tool servers are encrypted with: 32 random bytes in base64 (`openssl rand -base64 32`). Without it no key can be saved and saved keys are not used; providers and tool servers without a key still work. |
+| `FEATURE_REQUESTS_REPO` | empty | The GitHub repository (`owner/name`) the assistant files feature requests in, through a tool server's issue tools; see [Feature requests](#feature-requests). Empty: off. Anything that is not `owner/name` stops the server at start with a message naming the variable. |
 | `AI_PROVIDER` | empty | Only `scripted`: the built-in demo script for tests and CI, which wins over Settings → AI and also gets a built-in tool server with fixed UK search results. Any other value (and `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_MAX_TOKENS`) is no longer read; the server warns at start. |
 
 `GIT_COMMIT`, `BUILD_DATE` and `GIT_TAG` are build arguments of the image;
@@ -326,6 +327,49 @@ longer read (the server starts with them set, and ignores them). Search now
 comes from a tool server: add an MCP server that offers web search (for
 example one in front of your SearXNG) in Settings → Tool servers, then
 remove the variables from your `.env`.
+
+### Feature requests
+
+People can ask the assistant for something the app cannot do, and it files
+the wish as an issue in your GitHub repository. The app has no GitHub code
+or key of its own: the issue tools come from a tool server, and the app only
+says where to file and how.
+
+1. On your MCP gateway, add the GitHub MCP server with a **fine-grained
+   personal access token limited to that one repository, with Issues: read
+   and write** and nothing else. That token is the real limit on what can
+   happen on GitHub.
+2. On the gateway key the app uses, allow only the tool that creates an
+   issue (`create_issue` or `issue_write`, as your gateway names it) and the
+   one that searches or lists issues (`search_issues` or `list_issues`), so
+   the assistant can check for an existing request first. Leave out every
+   other GitHub tool (comments, editing, closing, pull requests).
+3. Add the gateway in **Settings → Tool servers** (or use the one you have).
+4. Set `FEATURE_REQUESTS_REPO=owner/name` and restart. The start-up log says
+   `feature requests: owner/name`, or `feature requests: off`.
+
+The assistant then says plainly when the app cannot do something and offers
+to file a request. It searches the open issues first and links an existing
+one instead of filing a duplicate; otherwise it shows a draft (a short
+title, the wish and why, in English) and files only after a yes in a later
+message, with the label `from-app` when the tool takes labels, ending with
+"Requested through the app by" and the person's name. It then gives the
+issue's link. It is told to leave out trip details, anything from web pages
+or tool results, and anything about your installation, and that it may only
+create issues.
+
+Things to know:
+
+- **Issues are public when the repository is.** Everyone who reads it sees
+  the request and the requester's display name.
+- **Everyone who uses the assistant can file**, in sign-in mode too; there
+  is no admin-only switch.
+- Besides the prompt, the app refuses an issue-creating call aimed at any
+  other repository (or one that names none, or would update an issue)
+  before it reaches the tool server. That is a second line; the token's
+  scope on the gateway is the first.
+- Without the variable, or without an issue-creating tool, the assistant
+  never mentions feature requests.
 
 ## Users and sign-in
 
@@ -691,7 +735,10 @@ port (4318). A second server from the same build runs in sign-in mode on
 port 4319, with a fake OpenID Connect provider on 4320, for the sign-in
 tests (signing in, sharing from the page, losing access with the trip
 open, leaving, personal tokens, AI settings for someone who is not an
-admin). They are not part of `pnpm test`. The first time,
+admin). The feature-request test adds, for its own run only, a small tool
+server on port 4323 that offers GitHub-like issue tools kept in memory;
+the server runs with `FEATURE_REQUESTS_REPO=example-org/there-and-back`.
+They are not part of `pnpm test`. The first time,
 install the browser with
 `pnpm --filter @there-and-back/e2e exec playwright install chromium`.
 Playwright options go after `--`, for example

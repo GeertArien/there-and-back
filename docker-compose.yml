@@ -43,6 +43,9 @@ services:
       # Without it no key can be saved. Keep a copy apart from your database
       # backups; if it is lost, type the keys again in Settings.
       SECRETS_KEY: "${SECRETS_KEY:-}"
+      # Optional: the GitHub repository (owner/name) the assistant files
+      # feature requests in, through a tool server's issue tools. Empty: off.
+      FEATURE_REQUESTS_REPO: "${FEATURE_REQUESTS_REPO:-}"
     volumes:
       - there-and-back-data:/data
     restart: unless-stopped

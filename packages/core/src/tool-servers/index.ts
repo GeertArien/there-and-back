@@ -14,4 +14,23 @@ export {
   type RemoteTool,
   type ToolServerLimits,
 } from "./rules.js";
-export { fixtureSearch, fixtureToolServer, type FixtureSearchResult, type FixtureToolServerOptions } from "./fixture-server.js";
+export {
+  guardIssueCall,
+  isIssueCreateTool,
+  isIssueSearchTool,
+  parseRepo,
+  repoName,
+  sameRepo,
+  targetRepo,
+  type IssueRepo,
+} from "./issue-tools.js";
+export {
+  fixtureIssueSearch,
+  fixtureIssueStore,
+  fixtureSearch,
+  fixtureToolServer,
+  type FixtureIssue,
+  type FixtureIssueStore,
+  type FixtureSearchResult,
+  type FixtureToolServerOptions,
+} from "./fixture-server.js";

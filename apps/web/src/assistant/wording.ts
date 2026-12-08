@@ -44,11 +44,21 @@ export const TOOL_WORDING: Readonly<Record<string, string>> = {
 /** While the model writes, between tools. */
 export const THINKING = "Thinking…";
 
+// Core's issue-tool name rule (tool-servers/issue-tools.ts), repeated here so
+// the bundle needs nothing of core's runtime; a test keeps the two in step.
+const endsWithPart = (name: string, part: string) => new RegExp(`(?:^|[_.-])${part}$`).test(name);
+const isIssueCreateName = (lower: string) =>
+  !endsWithPart(lower, "sub_issue_write") && (endsWithPart(lower, "create_issue") || endsWithPart(lower, "issue_write"));
+const isIssueSearchName = (lower: string) => endsWithPart(lower, "search_issues") || endsWithPart(lower, "list_issues");
+
 /** The line for a running tool: the app's own, a tool server's, or a plain one. */
 export function toolWording(name: string): string {
   if (Object.hasOwn(TOOL_WORDING, name)) return TOOL_WORDING[name]!;
   const lower = name.toLowerCase();
   if (lower.includes("web_search")) return "Searching the web…";
+  // Feature requests filed as GitHub issues (decision 54); the same name rule as core's.
+  if (isIssueCreateName(lower)) return "Filing a feature request…";
+  if (isIssueSearchName(lower)) return "Checking existing requests…";
   if (lower.includes("url_read") || lower.includes("read_url") || lower.includes("fetch_url")) return "Reading a web page…";
   // Only names a tool server could give (letters, digits, _ and -); anything else is not shown.
   if (/^[A-Za-z0-9_-]{1,64}$/.test(name)) return `Using ${name}…`;
