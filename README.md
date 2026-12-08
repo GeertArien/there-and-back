@@ -123,10 +123,14 @@ stop, per leg and per place:
   longest drive, a small map and what is wrong with it in plain sentences.
   Copy, rename, delete, or choose the one you will travel. The old
   addresses (`…/route/options`, `…/route/compare`, `…/route/mix`) lead here.
-- **Places**: every place of the trip, those with most stars first, each with a star
-  to tap, the itineraries it is used in and how many ideas and comments it
-  has. Places no itinerary uses stay listed. **Add a place** adds one by
-  name.
+- **Places**: every place of the trip, grouped under quiet headings by
+  region ("Wales", "Scotland"; with the country next to each region when
+  the trip crosses a border), most stars first within each, or **By
+  stars** as one list (the choice is remembered on each device). Each row
+  has the place's picture, the itineraries it is used in, how many ideas
+  and comments it has, and three stars to tap: 3 must see, 2 want to, 1
+  maybe; tap the current number again to clear it. Places no itinerary
+  uses stay listed. **Add a place** adds one by name.
 - **An itinerary's page** (tap its name, or **Edit stops**): the detailed
   overview of one itinerary, with a larger map and its stops as one list from
   home and back, the drive between each pair, nights, dates and totals. Tap
@@ -139,13 +143,27 @@ stop, per leg and per place:
   leaving, what in the itinerary has to be booked ahead, and its place to
   read (description, map, ideas, number of comments) with **Open place**.
 - **A place's page**: where a place is changed. A place (its name,
-  description, stars, ideas and comments) is shared by every itinerary that
-  uses it, and the page says so: renaming moves it in all of them. It lists
+  description, stars, region, pictures, ideas and comments) is shared by
+  every itinerary that uses it, and the page says so: renaming moves it in
+  all of them. Its pictures are a slideshow at the top (swipe, or the
+  arrows), always with who made the shown one and its licence, linked to
+  its page; a tap opens it larger. The picture's menu chooses the cover,
+  hides a picture (and shows hidden ones again) and looks for pictures
+  again. The region can be typed (any name, e.g. "Cotswolds") or looked
+  up again. It lists
   the itineraries that use it, with their nights; comments show who wrote
   them and when. A place can be deleted once no itinerary uses it.
 - **A leg's page**: from where to where, the driving, each ferry or car
   shuttle train and the time door to door, the brief's limit measured on
   the driving only, a map, and the previous and next legs.
+
+**Pictures** (see [Pictures of places](#pictures-of-places)) show
+wherever they help recognise a place, and nowhere they get in the way: a
+band of up to four on each trip in the trips list and on its Brief, up to
+three beside each itinerary card's map, a strip of the places at the top of
+an itinerary's page with a small one per stop, the cover on a stop's page
+and in a pin's box on the map. Nothing moves by itself; a place without
+pictures simply has none.
 
 **Maps.** The maps on these pages can be moved and zoomed: + and −, a
 button that fits the whole route again, dragging and pinching. Stops are

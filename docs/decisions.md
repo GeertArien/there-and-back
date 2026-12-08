@@ -1354,3 +1354,88 @@ them as prompts; the in-app chat as starting actions (decision 42).
       the store's transaction queue like every other write: a write beside
       an open SQLite transaction can deadlock with it until Prisma's
       timeout, which the browser tests showed.
+57. **Stars, groups and pictures in the web app** (the owner's requests,
+    on top of decision 56; core, MCP and the server are unchanged). Taken
+    on the owner's behalf:
+    - **Three stars, one control.** Where stars can be changed (a row of
+      Places, a place's page) they are a radio group named "Stars for
+      Bath", each star labelled with its meaning ("2 stars: want to"). A
+      tap on the n-th star sets n; a tap on the current number clears
+      them. Tab reaches the group once; the arrow keys, Home, End and 0–3
+      pick a number at once and save it when they pause for 0.7 s or focus
+      leaves, so going from 0 to 3 is one change, not three; Enter or
+      Space saves at once. The new number shows straight away and the
+      notice has Undo ("Gave Bath 2 stars.", "Removed Bath's stars.", the
+      change log's words). Star changes run one after the other, so quick
+      taps reach the server in order. The web app no longer sends
+      `starred`. Where stars cannot be changed (an itinerary's stops and
+      cards, a stop's page) they are as many small stars after the name,
+      read as "(2 stars: want to)". The meaning is said once on Places
+      ("3 stars: must see · 2: want to · 1: maybe"), as a word beside the
+      stars on a place's page, and in each star's tooltip; not on every
+      row.
+    - **Groups on Places.** By region by default: a quiet heading per
+      region, regions in alphabetical order, the places most stars first,
+      then by name. When the trip's places are in more than one country,
+      the country follows each region's name in the heading ("Limburg
+      Belgium", "Limburg Netherlands" stay apart) and the groups go by
+      country first; a place in a known country without a region goes
+      under the country's name. Places nobody could place come last under
+      "Elsewhere". Without any region in one country there is nothing to
+      group: one list without headings and no choice offered. "By stars"
+      is one flat list, three stars first. The choice is two small
+      buttons above the list, remembered per device in `localStorage`
+      (`there-and-back.places-view`); by region until changed. The list
+      orders itself (`lib/place-groups.ts`), so it no longer depends on
+      the server's order. Pointing at a heading lights up its places' pins
+      on the map beside the list (the map's `highlight` takes several
+      keys). The place's page shows "Wales · United Kingdom" under the
+      name; tapping it opens a small sheet to type a region (any name, up
+      to 80 characters) or **Look it up again** (`region: null`). The
+      country is not edited by hand: nobody asked, and it comes right
+      from the lookup. The itinerary page does not repeat the region per
+      stop: the rows already carry a number, a picture, the name, stars,
+      dates and nights.
+    - **Pictures, one way of loading them.** Every picture goes through
+      one component: `loading="lazy"` (the first slide of a slideshow is
+      eager), `decoding="async"`, `referrerpolicy="no-referrer"`, width
+      and height or a fixed frame so nothing moves when it arrives, and a
+      picture that fails to load removes its frame instead of showing a
+      broken icon. Small sizes use `thumbUrl`, the slideshow and the large
+      view `url`. Nothing advances by itself, so reduced motion needs no
+      special case beyond scrolling without smooth animation. No new
+      dependency: the slideshow and the strip are CSS scroll snapping.
+    - **Attribution is never dropped.** The place's slideshow, the stop's
+      cover and the large view always show "Author, Licence" under the
+      picture, the author linking to the picture's page on Wikimedia and
+      the licence to its text. The Brief's band has "Picture credits",
+      folded (four credits in a row outweighed the pictures), with the
+      same links. Small pictures (rows, cards, the strip, the trips list,
+      map boxes) carry the credit in their tooltip; the full line is one
+      tap away on the place's page. Links to Wikimedia open in a new tab
+      without a referrer.
+    - **Where pictures are.** A place's page: a slideshow above the name
+      (3:2, at most 26 rem tall; swipe, arrows on the picture, arrow keys
+      when it has focus, a "2 / 4" counter), a tap opens a larger view in
+      a dialog (no lightbox library). Its **…** menu on the picture: Use
+      as cover (not for the cover itself), Hide this picture (hiding the
+      cover also gives the cover back to the next picture), Hidden
+      pictures (n), which lists them with Show again, and Look for
+      pictures again. While pictures are pending and there are none, a
+      muted frame says "Looking for pictures of Bath…"; with none, no
+      frame at all, and the menu moves next to the stars. Hide, cover and
+      show go through `update_place` with Undo; looking again changes no
+      plan, so its notice has no Undo. The Places list and an itinerary's
+      stop rows (while reading) have a small square picture before the
+      name; when some have one, the others keep a quiet empty square so
+      the names stay in line. An itinerary's page has a strip of its
+      places (route order, each named and opening its stop) between the
+      header and the list; on the wide layout it spans both columns, so
+      the map keeps its full height beside the list and still starts in
+      the window at 1280×800. An itinerary card has up to three pictures
+      in a column beside its map, the same height as the map, so the card
+      grows no taller. The trips list has a band of up to four (the
+      trip's `cover`) above each trip's name, the Brief the same band
+      larger; without pictures both look as before. A stop's page shows
+      its place's cover; a stop's box on the map shows it too, at a fixed
+      size.
