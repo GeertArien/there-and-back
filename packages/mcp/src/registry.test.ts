@@ -34,11 +34,13 @@ describe("the real registry over MCP", () => {
   const json = (res: Awaited<ReturnType<Client["callTool"]>>) =>
     JSON.parse((res.content as { text: string }[])[0]!.text) as Record<string, unknown>;
 
-  it("lists all 35 tools with usable input schemas", async () => {
+  it("lists all 34 tools with usable input schemas", async () => {
     const { tools } = await client.listTools();
-    // 21 from stage 1, web_search (stage 2), the place tools and the sharing tools.
-    expect(tools).toHaveLength(35);
-    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["web_search", "list_places", "add_place_comment"]));
+    // 21 from stage 1, the place tools and the sharing tools. Web search now
+    // comes from tool servers (decision 53), which are the assistant's only.
+    expect(tools).toHaveLength(34);
+    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["list_places", "add_place_comment"]));
+    expect(tools.map((t) => t.name)).not.toContain("web_search");
     expect(tools.map((t) => t.name).sort()).toEqual(TOOLS.map((t) => t.name).sort());
     for (const tool of tools) {
       expect(tool.description, tool.name).toBeTruthy();

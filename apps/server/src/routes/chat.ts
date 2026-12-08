@@ -9,6 +9,7 @@ import {
   runAssistant,
   type AssistantAi,
   type AssistantEvent,
+  type AssistantTools,
   type FlowName,
   type Services,
 } from "@there-and-back/core";
@@ -24,6 +25,12 @@ export interface ChatRouteOptions {
    * provider: the assistant is unavailable.
    */
   ai: AssistantAi;
+  /**
+   * The live snapshot of Settings → Tool servers (decision 53): each run
+   * opens a session on it for the servers' tools and closes it at the end.
+   * None: the assistant has only the registry's tools.
+   */
+  tools?: AssistantTools;
   conversations: ConversationStore;
   streams: SseStreams;
   /** Today's date for the prompt, YYYY-MM-DD; the server's date by default. */
@@ -87,7 +94,7 @@ const errorBody = (code: string, message: string, details?: unknown) => ({
  * - `DELETE /chat/:conversationId`: forgets a conversation.
  */
 export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOptions): Promise<void> {
-  const { services, ai, conversations, streams } = options;
+  const { services, ai, tools, conversations, streams } = options;
   const today = options.today ?? (() => new Date().toISOString().slice(0, 10));
   const security = [{ bearerAuth: [] }];
   const flows = FLOWS.filter((f) => (CHAT_FLOWS as readonly string[]).includes(f.name)).map((f) => ({
@@ -104,7 +111,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         operationId: "assistant_status",
         summary: "Whether the assistant is available",
         description:
-          "Whether the assistant has an AI provider (chosen in Settings → AI, or the scripted demo) and of which kind, whether web search is configured, and the flows the chat can start.",
+          "Whether the assistant has an AI provider (chosen in Settings → AI, or the scripted demo) and of which kind, and the flows the chat can start.",
         tags: ["assistant"],
         security,
         response: {
@@ -113,7 +120,6 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
             properties: {
               available: { type: "boolean" },
               provider: { type: ["string", "null"], description: 'e.g. "anthropic"; null without a provider.' },
-              search: { type: "boolean", description: "Whether web_search has a provider." },
               flows: {
                 type: "array",
                 items: {
@@ -123,14 +129,14 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
                 },
               },
             },
-            required: ["available", "provider", "search", "flows"],
+            required: ["available", "provider", "flows"],
           },
         },
       },
     },
     async () => {
       const current = ai.current();
-      return { available: current !== null, provider: current?.kind ?? null, search: services.search !== null, flows };
+      return { available: current !== null, provider: current?.kind ?? null, flows };
     },
   );
 
@@ -214,6 +220,9 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
       const turn = new TurnRecorder(conversation.history, { role: "user", content });
       const { system, tail } = assistantPrompt({ today: today(), trip: { id: trip.id, title: trip.title } });
 
+      // This run's tool servers: tools listed once at its start, connections
+      // closed when it ends, whatever happens.
+      const remote = tools?.session();
       const stream = streams.start(reply);
       // The client left (or the server is closing): stop the model.
       stream.onClose(() => abort.abort());
@@ -221,7 +230,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
 
       try {
         for await (const event of runAssistant(
-          { provider, services, actor },
+          { provider, services, actor, ...(remote ? { remote } : {}) },
           { system, systemTail: tail, history: [...conversation.history], signal: abort.signal },
         )) {
           if (event.type === "message") turn.add(event.message);
@@ -236,6 +245,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         }
       } finally {
         turn.finish();
+        await remote?.close().catch((err: unknown) => req.log.warn({ err }, "closing the tool servers failed"));
         conversation.run = null;
         conversation.lastUsed = Date.now();
         stream.end();

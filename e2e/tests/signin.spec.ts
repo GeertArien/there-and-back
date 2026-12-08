@@ -274,21 +274,28 @@ test("a personal access token made in Settings works against the API until it is
   await ann.context.close();
 });
 
-test("someone who is not an admin reads the AI settings; the admin can change them", async ({ browser }) => {
+test("someone who is not an admin reads the AI and tool server settings; the admin can change them", async ({ browser }) => {
   const ann = await person(browser);
   const bob = await person(browser);
   // Ann was the first ever to sign in (the first test), so she is the admin.
   await signIn(ann.page, "Ann");
   await signIn(bob.page, "Bob");
+  const adminOnly = "Only an admin of this app can change these settings.";
 
   await bob.page.goto("/settings/ai");
-  await expect(bob.page.getByText("Only an admin of this app can change these settings.")).toBeVisible();
+  const bobAi = bob.page.getByRole("region", { name: "AI", exact: true });
+  await expect(bobAi.getByText(adminOnly)).toBeVisible();
   await expect(bob.page.getByRole("button", { name: "Add a provider" })).toHaveCount(0);
   await expect(bob.page.getByLabel("Provider", { exact: true })).toHaveCount(0);
+  const bobTools = bob.page.getByRole("region", { name: "Tool servers" });
+  await expect(bobTools.getByText(adminOnly)).toBeVisible();
+  await expect(bobTools).toContainText("The assistant uses no tool servers, so it cannot search the web.");
+  await expect(bob.page.getByRole("button", { name: "Add a tool server" })).toHaveCount(0);
 
   await ann.page.goto("/settings/ai");
   await expect(ann.page.getByRole("button", { name: "Add a provider" })).toBeVisible();
-  await expect(ann.page.getByText("Only an admin of this app can change these settings.")).toHaveCount(0);
+  await expect(ann.page.getByRole("button", { name: "Add a tool server" })).toBeVisible();
+  await expect(ann.page.getByText(adminOnly)).toHaveCount(0);
 
   await ann.context.close();
   await bob.context.close();

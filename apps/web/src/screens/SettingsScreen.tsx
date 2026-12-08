@@ -7,9 +7,11 @@ import { AiSection } from "@/components/settings/AiSection";
 import { NameField, TokenField } from "@/components/settings/fields";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { TokensSection } from "@/components/settings/TokensSection";
+import { ToolServersSection } from "@/components/settings/ToolServersSection";
 import { checkToken, errorMessage, signOut } from "@/lib/api";
 import { authStore } from "@/lib/stores/auth";
 import { aiSettingsQuery } from "@/lib/queries/ai-settings";
+import { toolServersQuery } from "@/lib/queries/tool-servers";
 import { settingsBackTo } from "@/lib/settings-nav";
 import { cleanName, settingsStore } from "@/lib/stores/settings";
 import { useStore } from "@/lib/stores/store";
@@ -18,44 +20,49 @@ import { cn } from "@/lib/utils";
 
 /**
  * Settings, one page (decision 45): You (the name in the change log),
- * Access (the token) and AI (the assistant's provider). `/settings/ai`
- * opens it at the AI section. The back link returns to the page Settings
+ * Access (the token), AI (the assistant's provider) and Tool servers (the
+ * assistant's outside tools, decision 53). `/settings/ai` and
+ * `/settings/tools` open it at that section. The back link returns to the page Settings
  * was opened from, or to the trips.
  *
  * Signed in (decisions 51 and 52): You shows who is signed in, with Sign
  * out; Access tokens takes the place of Access (the shared token is not
- * accepted then); AI only reads for someone who is not an admin.
+ * accepted then); AI and Tool servers only read for someone who is not an
+ * admin.
  */
-export function SettingsScreen({ section }: { section?: "ai" }) {
+export function SettingsScreen({ section }: { section?: "ai" | "tools" }) {
   const location = useLocation();
   const navigate = useNavigate();
   const backTo = settingsBackTo(location.state);
   const aiHeading = useRef<HTMLHeadingElement>(null);
+  const toolsHeading = useRef<HTMLHeadingElement>(null);
   // Signed in (decision 51), the name comes from the sign-in and there is no
   // shared token: You shows who is signed in, with Sign out.
   const signedIn = useStore(authStore, (s) => s.mode === "oidc");
   const isAdmin = useStore(authStore, (s) => s.user?.isAdmin ?? false);
 
-  // The AI section's height is only known once its settings are loaded;
-  // scrolling to it before then would stop short of it.
+  // A section's place is only known once the sections above it are loaded;
+  // scrolling before then would stop short of it.
   const aiSettled = useQuery(aiSettingsQuery).status !== "pending";
+  const toolsSettled = useQuery(toolServersQuery).status !== "pending";
   const arrived = useRef<string | null>(null);
 
   // A new page starts at its top, not where the trip was scrolled to; on
-  // /settings/ai the AI section's heading is at the top instead, with focus
-  // (so a screen reader starts there too). Once per arrival.
+  // /settings/ai or /settings/tools that section's heading is at the top
+  // instead, with focus (so a screen reader starts there too). Once per arrival.
   useEffect(() => {
     if (arrived.current === location.key) return;
-    if (section !== "ai") {
+    if (!section) {
       arrived.current = location.key;
       window.scrollTo(0, 0);
       return;
     }
-    if (!aiSettled) return;
+    if (!aiSettled || (section === "tools" && !toolsSettled)) return;
     arrived.current = location.key;
-    aiHeading.current?.scrollIntoView({ block: "start" });
-    aiHeading.current?.focus({ preventScroll: true });
-  }, [section, location.key, aiSettled]);
+    const heading = (section === "ai" ? aiHeading : toolsHeading).current;
+    heading?.scrollIntoView({ block: "start" });
+    heading?.focus({ preventScroll: true });
+  }, [section, location.key, aiSettled, toolsSettled]);
 
   const back = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -92,6 +99,7 @@ export function SettingsScreen({ section }: { section?: "ai" }) {
           </>
         )}
         <AiSection headingRef={aiHeading} readOnly={signedIn && !isAdmin} />
+        <ToolServersSection headingRef={toolsHeading} readOnly={signedIn && !isAdmin} />
         <p className="border-t pt-8 text-sm text-muted-foreground">The theme follows your device&rsquo;s light or dark setting.</p>
       </main>
     </div>

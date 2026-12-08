@@ -87,7 +87,7 @@ async function richTrip(owner: Actor, title = "Ann's trip") {
 type Ids = Awaited<ReturnType<typeof richTrip>>;
 
 /** Tools that read or change no particular trip. Anything else must take a trip reference. */
-const NOT_TRIP_SCOPED = ["list_trips", "create_trip", "find_place", "web_search", "list_users"];
+const NOT_TRIP_SCOPED = ["list_trips", "create_trip", "find_place", "list_users"];
 /** Id-like input keys that do not point into a trip. */
 const NOT_TRIP_REFS = ["userId"];
 

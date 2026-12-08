@@ -1,16 +1,16 @@
 // The scripted UK demo through the real HTTP chat endpoint, on fixture
-// geocoding, recorded fixture routes and fixture search: what the browser
-// tests in CI run against (AI_PROVIDER=scripted).
+// geocoding, recorded fixture routes and the built-in fixture tool server
+// (in process): what the browser tests in CI run against (AI_PROVIDER=scripted).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
   CachedLegService,
   FixtureGeocoder,
   FixtureRouting,
-  FixtureSearch,
   InMemoryLegCacheRepository,
   ScriptedProvider,
   loadGeoFixture,
+  createToolServerSettings,
   ukDemoScript,
 } from "@there-and-back/core";
 import { createTestServices, type TestServices } from "@there-and-back/core/testing";
@@ -31,12 +31,15 @@ beforeAll(async () => {
   t = await createTestServices({
     geocoder: new FixtureGeocoder(fixture),
     legs: new CachedLegService(new FixtureRouting(fixture), new InMemoryLegCacheRepository()),
-    search: new FixtureSearch(),
   });
+  // AI_PROVIDER=scripted adds the built-in fixture tool server, as on the browser tests' server.
+  const toolServers = createToolServerSettings({ prisma: t.db.prisma, env: { AI_PROVIDER: "scripted" } });
+  await toolServers.start();
   app = await buildApp({
     config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
     services: t.services,
     ai: new ScriptedProvider(ukDemoScript),
+    toolServers,
   });
   base = await listen(app);
   tripId = (await t.services.trips.create({ kind: "person", label: "Test" }, { title: "UK summer" })).trip.id;

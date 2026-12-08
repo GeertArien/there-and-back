@@ -3,7 +3,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
-  FixtureSearch,
   ScriptedProvider,
   flowMessage,
   type AiProvider,
@@ -359,23 +358,12 @@ describe("GET /api/assistant", () => {
 
   it("without a provider", async () => {
     const { base } = await start(null);
-    expect(await status(base)).toEqual({ available: false, provider: null, search: false, flows });
+    expect(await status(base)).toEqual({ available: false, provider: null, flows });
   });
 
-  it("with a provider but no search", async () => {
+  it("with a provider (search, like any outside tool, comes from tool servers and is not reported here)", async () => {
     const { base } = await start(new ScriptedProvider(() => ({ text: "x" })));
-    expect(await status(base)).toEqual({ available: true, provider: "scripted", search: false, flows });
-  });
-
-  it("with a provider and search", async () => {
-    const withSearch = await createTestServices({ search: new FixtureSearch() });
-    try {
-      const { base } = await start(new ScriptedProvider(() => ({ text: "x" })), withSearch.services);
-      expect(await status(base)).toEqual({ available: true, provider: "scripted", search: true, flows });
-    } finally {
-      await Promise.all(apps.splice(0).map(closeApp));
-      await withSearch.cleanup();
-    }
+    expect(await status(base)).toEqual({ available: true, provider: "scripted", flows });
   });
 
   it("needs the token", async () => {

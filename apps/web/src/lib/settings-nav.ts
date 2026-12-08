@@ -6,6 +6,8 @@
 export const SETTINGS_PATH = "/settings";
 /** The Settings page, scrolled to its AI section. */
 export const AI_SETTINGS_PATH = "/settings/ai";
+/** The Settings page, scrolled to its Tool servers section. */
+export const TOOL_SETTINGS_PATH = "/settings/tools";
 
 /** What a link to Settings puts in the history state. */
 export interface SettingsFrom {

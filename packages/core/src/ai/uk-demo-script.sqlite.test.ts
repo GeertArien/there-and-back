@@ -1,5 +1,6 @@
 // The scripted UK demo end to end through the agent loop, with the real
-// services on fixture geocoding, recorded fixture routes and fixture search:
+// services on fixture geocoding, recorded fixture routes and the built-in
+// fixture tool server (in process, over the MCP SDK's in-memory transport):
 // exactly what the browser tests in CI run against.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAssistant, type AssistantEvent } from "../assistant/agent.js";
@@ -8,8 +9,11 @@ import { FixtureGeocoder, FixtureRouting, loadGeoFixture } from "../geo/fixture.
 import { InMemoryLegCacheRepository } from "../geo/leg-cache.js";
 import { CachedLegService } from "../geo/leg-service.js";
 import { roundPoint } from "../geo/math.js";
-import { FixtureSearch } from "../search/fixture.js";
-import { createTestServices, type TestServices } from "../testing/index.js";
+import { DEMO_TOOL_SERVER } from "../tool-servers/factory.js";
+import { AssistantTools } from "../tool-servers/live.js";
+import { UNTRUSTED_NOTICE } from "../tool-servers/rules.js";
+import { createTestServices, startFakeToolServer, type TestServices } from "../testing/index.js";
+import { fixtureToolServer } from "../tool-servers/fixture-server.js";
 import type { AgentMessage } from "./provider.js";
 import { ScriptedProvider } from "./scripted-provider.js";
 import { UK_DEMO_ITINERARIES, UK_DEMO_MIX, ukDemoScript } from "./uk-demo-script.js";
@@ -19,13 +23,14 @@ let t: TestServices;
 let tripId: string;
 const mainProvider = new ScriptedProvider(ukDemoScript);
 const mainHistory: AgentMessage[] = [];
+const toolServers = new AssistantTools(async () => [DEMO_TOOL_SERVER]);
 
 beforeAll(async () => {
   t = await createTestServices({
     geocoder: new FixtureGeocoder(fixture),
     legs: new CachedLegService(new FixtureRouting(fixture), new InMemoryLegCacheRepository()),
-    search: new FixtureSearch(),
   });
+  await toolServers.reload();
   tripId = (await t.services.trips.create({ kind: "person", label: "Test" }, { title: "UK summer" })).trip.id;
 }, 60_000);
 
@@ -37,17 +42,24 @@ interface Conversation {
   tripId: string;
   history: AgentMessage[];
   provider: ScriptedProvider;
+  /** The tool servers; the built-in fixture by default. */
+  tools?: AssistantTools;
 }
 
 /** One user message through the loop; the conversation (by default the main one) carries on. */
 async function say(content: string, conversation?: Conversation) {
-  const { tripId: trip, history, provider } = conversation ?? { tripId, history: mainHistory, provider: mainProvider };
+  const { tripId: trip, history, provider, tools = toolServers } = conversation ?? { tripId, history: mainHistory, provider: mainProvider };
   history.push({ role: "user", content });
   const { system, tail } = assistantPrompt({ today: "2026-12-02", trip: { id: trip, title: "UK summer" } });
   const events: AssistantEvent[] = [];
-  for await (const event of runAssistant({ provider, services: t.services }, { system, systemTail: tail, history: [...history] })) {
-    events.push(event);
-    if (event.type === "message") history.push(event.message);
+  const remote = tools.session();
+  try {
+    for await (const event of runAssistant({ provider, services: t.services, remote }, { system, systemTail: tail, history: [...history] })) {
+      events.push(event);
+      if (event.type === "message") history.push(event.message);
+    }
+  } finally {
+    await remote.close();
   }
   const text = events.flatMap((e) => (e.type === "text" ? [e.delta] : [])).join("");
   const calls = events.flatMap((e) => (e.type === "tool-call" ? [e.name] : []));
@@ -177,6 +189,9 @@ describe("ukDemoScript through runAssistant", () => {
     const { calls, text } = await say("Can you find some ideas for Bath?");
     expect(calls).toEqual(["get_trip", "web_search", "add_idea", "add_idea"]);
     expect(text).toMatch(/two ideas to Bath, in every itinerary that goes there/);
+    // The search came from the tool server, wrapped as outside text.
+    const searched = mainHistory.filter((m) => m.role === "tool" && m.name === "web_search").at(-1);
+    expect(JSON.parse((searched as { content: string }).content)).toMatchObject({ notice: UNTRUSTED_NOTICE, source: "Demo search (built in)" });
 
     const bath = (await t.services.places.list(tripId)).find((p) => p.name === "Bath")!;
     const { ideas } = await t.services.places.get(bath.id);
@@ -358,5 +373,57 @@ describe("ukDemoScript after the brief interview", () => {
     const late = await say("Yes", conversation);
     expect(late.calls).toEqual([]);
     expect(await t.services.itineraries.list(conversation.tripId, "compact")).toHaveLength(0);
+  });
+});
+
+describe("ukDemoScript with the owner's gateway", () => {
+  // The gateway's tools as it names them, served by the fixture over
+  // Streamable HTTP with a key. Checked against these names only: the real
+  // gateway could not be reached from where this was written.
+  it('searches with search_searxng_web_search, reads the first page with search_web_url_read, and links the ideas', async () => {
+    const key = "gateway-test-key";
+    const calls: Array<{ name: string; args: unknown }> = [];
+    const gateway = await startFakeToolServer({ key, server: () => fixtureToolServer({ style: "gateway", calls }) });
+    const tools = new AssistantTools(async () => [{ id: "gw", name: "Gateway", url: gateway.url, key }]);
+    try {
+      await tools.reload();
+      const trip = (await t.services.trips.create({ kind: "person", label: "Test" }, { title: "Gateway trip" })).trip.id;
+      await t.services.places.create({ kind: "person", label: "Test" }, { tripId: trip, name: "York" });
+      const conversation: Conversation = { tripId: trip, history: [], provider: new ScriptedProvider(ukDemoScript), tools };
+      const { calls: toolCalls, text } = await say("ideas for York", conversation);
+      expect(conversation.provider.requests[0]!.tools.filter((s) => s.name.startsWith("search_")).map((s) => s.name)).toEqual([
+        "search_searxng_web_search",
+        "search_web_url_read",
+      ]);
+      expect(toolCalls).toEqual(["get_trip", "search_searxng_web_search", "search_web_url_read", "add_idea", "add_idea"]);
+      expect(calls).toEqual([
+        { name: "search_searxng_web_search", args: { query: "York things to do" } },
+        { name: "search_web_url_read", args: { url: "https://yorkminster.org/" } },
+      ]);
+      expect(text).toMatch(/two ideas to York/);
+      const york = (await t.services.places.list(trip)).find((p) => p.name === "York")!;
+      const { ideas } = await t.services.places.get(york.id);
+      expect(ideas.map((i) => i.link)).toEqual(["https://yorkminster.org/", expect.stringMatching(/^https:\/\//)]);
+      expect(ideas[0]!.title).toBe("York Minster");
+
+      const read = await say("read https://yorkminster.org/", conversation);
+      expect(read.calls).toEqual(["search_web_url_read"]);
+      expect(read.text).toMatch(/^The page says: # York Minster – official site One of the largest Gothic cathedrals/);
+    } finally {
+      await gateway.close();
+    }
+  });
+});
+
+describe("ukDemoScript without a tool server", () => {
+  it("says there is no web search instead of inventing ideas", async () => {
+    const tools = new AssistantTools(async () => []);
+    await tools.reload();
+    const trip = (await t.services.trips.create({ kind: "person", label: "Test" }, { title: "Offline trip" })).trip.id;
+    await t.services.places.create({ kind: "person", label: "Test" }, { tripId: trip, name: "Bath" });
+    const conversation: Conversation = { tripId: trip, history: [], provider: new ScriptedProvider(ukDemoScript), tools };
+    const { calls, text } = await say("ideas for Bath", conversation);
+    expect(calls).toEqual(["get_trip"]);
+    expect(text).toBe("No web search tool is available right now, so I cannot look up ideas for Bath.");
   });
 });

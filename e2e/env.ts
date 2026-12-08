@@ -25,3 +25,13 @@ export const OIDC_CLIENT_ID = "there-and-back-e2e";
 export const OIDC_CLIENT_SECRET = "e2e-fake-client-secret";
 /** The trip in the sign-in server's database from before users: the first to sign in gets it. */
 export const OLD_TRIP_TITLE = "From before sign-in";
+
+/**
+ * A small MCP tool server the start script runs next to the server, offering
+ * a search and a page reader under the names a gateway would give them, for
+ * the Settings → Tool servers test: it answers only this key. A test value,
+ * not a secret.
+ */
+export const TOOL_SERVER_PORT = PORT + 4;
+export const TOOL_SERVER_URL = `http://127.0.0.1:${TOOL_SERVER_PORT}/mcp`;
+export const TOOL_SERVER_KEY = "e2e-tool-server-key";

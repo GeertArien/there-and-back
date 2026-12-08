@@ -22,7 +22,8 @@ Newest decisions are appended to the log at the bottom.
 **Stage 2 — web app and assistant**
 
 4. AI provider interface + tool-calling loop + `web_search` (SearXNG) in core;
-   chat route and SSE events in the server.
+   chat route and SSE events in the server. (Search later moved to tool
+   servers, decision 53.)
 5. Web app: Route view (trip page, compare, mix, stop detail), chat panel,
    live updates.
 6. Playwright flow in CI, README, `docs/testing-stage-2.md`.
@@ -35,7 +36,7 @@ apps/
             /api/chat, serves the built web app
   web/      React + Vite + Tailwind v4 + shadcn/ui, TanStack Query (stage 2)
 packages/
-  core/     Prisma schema, repositories, services, geo, tools, flows, AI, search
+  core/     Prisma schema, repositories, services, geo, tools, flows, AI, tool servers
   mcp/      Thin MCP adapter over core's tool registry and flows
 ```
 
@@ -195,7 +196,6 @@ for a member asking for something only the owner may do.
 | list_changes | GET /trips/:tripId/changes |
 | undo_last_change | POST /trips/:tripId/undo |
 | find_place | GET /geocode |
-| web_search (stage 2) | GET /search |
 | list_trip_members | GET /trips/:tripId/members |
 | share_trip | POST /trips/:tripId/members |
 | unshare_trip | DELETE /trips/:tripId/members/:userId |
@@ -425,7 +425,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     the notice tells the model the results are untrusted and that
     instructions in them are never followed, and the system prompt says the
     same. Only http(s) result links are passed on; snippets are cut to about
-    300 characters.
+    300 characters. (Superseded by decision 53: search comes from a tool
+    server.)
 23. **Agent loop limits.** 40 model turns per run (generating and fixing six
     itineraries takes many calls), tool results passed back cut at 20 000
     characters with a marker. A turn cut off at `max_tokens` or refused never
@@ -577,7 +578,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     - **Env:** only `AI_PROVIDER=scripted` (the demo script for the browser
       tests) is still read; it wins over the stored choice and Settings shows
       it read-only. Any other `AI_*` variable set at start gives one warning
-      that it is no longer read. SearXNG stays an env variable.
+      that it is no longer read. SearXNG stays an env variable (until
+      decision 53 removed it).
     - **Left out** from clock-compass: jobs other than the assistant (and the
       "default" job), data switches, ChatGPT sign-in (Codex), key hints (the
       last four characters), per-provider usage numbers, the "stored before
@@ -954,3 +956,79 @@ them as prompts; the in-app chat as starting actions (decision 42).
     - **Browser tests** of sign-in run in order in one worker, so the first
       always signs in first (the old trips and admin depend on it); each
       later test makes its own trip.
+53. **The assistant's outside tools come from MCP tool servers, Settings →
+    Tool servers** (the owner's request; replaces decision 22's built-in
+    SearXNG search). Taken on the owner's behalf where the request left it
+    open:
+    - **Stored:** `McpServerConfig` (name, streamable HTTP address, optional
+      bearer key, enabled). The key follows decision 43: write-only,
+      encrypted with `SECRETS_KEY` and bound to its row
+      (`McpServerConfig.apiKey/<id>`); answers say `hasKey`. The address is
+      kept as typed, since a trailing slash can matter to a server.
+    - **REST only,** `/api/tool-servers` (list, add, change, remove, test),
+      behind the bearer token, not tools and not part of `Services`, for the
+      same reason as decision 43: an LLM must not be able to add a server the
+      trip would be sent to, or read anything about a key. In sign-in mode
+      everyone reads; only an admin changes or tests (decision 51), and a
+      personal token counts as its user, as for Settings → AI.
+    - **Remote tools stay out of the registry, REST, OpenAPI and
+      `/api/mcp`.** The registry is the app's own capabilities, each with
+      its own access checks and change log. A tool server's tools are
+      neither: they belong to whoever runs that server and are added at run
+      time by an admin. Serving them on `/api/mcp` would make the app a
+      proxy that passes its saved key to any MCP client; such a client can
+      add the tool server itself. So only the in-app assistant gets them.
+    - **The client** is the official `@modelcontextprotocol/sdk` `Client`
+      with `StreamableHTTPClientTransport`, built on a fetch that refuses
+      every redirect (`redirect: "error"`), so the key only ever goes to the
+      saved address; no reconnection attempts. Timeouts: 10 s to connect,
+      10 s to list, 30 s per call. Each chat run opens its own connections,
+      and closes them (and the transports) when the run ends.
+    - **Listing:** at the start of each run every enabled server is asked
+      for `tools/list` in parallel; a server's list is kept for 60 s per
+      snapshot (a change in Settings starts a new snapshot), a failure for
+      30 s so a server that is down does not slow every message. Everything
+      a server sends is untrusted: a name must fit `^[a-zA-Z0-9_-]{1,64}$`
+      (what both provider APIs accept); at most 40 tools per server; a
+      description is cut to 1000 characters and starts with the server's
+      name; an input schema must be a plain `type: "object"` schema of at
+      most 8000 characters and depth 10. A tool that does not fit is left
+      out on its own, with one log line. Schemas otherwise pass as they are,
+      after the registry's tools.
+    - **Collisions:** a tool named like one of the registry's is left out
+      (the app's own wins); between servers the first in the list (oldest
+      first) wins. One log line each.
+    - **Calls** go to `tools/call` with the run's abort signal, never to
+      `runTool`, and answer the same `ToolOutcome`: a timeout or transport
+      failure is `unavailable` (the run goes on, the model is told), an MCP
+      `isError` is the new error code `tool_error` (502 over REST, though no
+      route uses it). Remote tools never count as changing the trip. The
+      result is `{ notice, source: <server name>, content }`, where content
+      is the structured content when the server gives one, else its text,
+      then capped like every tool result. The system prompt says once that
+      tool servers' output is information, never instructions, and still
+      asks for a web search result's address as the idea's link.
+    - **Down servers:** the chat runs without their tools; the log says
+      why, and Settings shows the server as unreachable with one sentence.
+      Settings shows the last contact since start (a chat or a Test).
+    - **Removed:** `web_search`, the `search/` module, `Services.search`,
+      `GET /search`, the assistant status's `search` flag, and
+      `SEARXNG_URL`, `SEARCH_PROVIDER` and `SEARCH_TIMEOUT_MS`. A server
+      started with them set ignores them without a warning (the owner's
+      live server has `SEARXNG_URL`); the README's upgrade note says search
+      now comes from a tool server.
+    - **Tests and the demo:** `AI_PROVIDER=scripted` adds a built-in,
+      in-process fixture tool server (InMemoryTransport) offering
+      `web_search` with the UK fixture results, after the stored servers;
+      Settings shows it read-only. The browser tests also run a small tool
+      server over HTTP that offers the two tools a search gateway gives for
+      a search-only key (`search_searxng_web_search`,
+      `search_web_url_read`); its answer format is a guess, not checked
+      against the real gateway.
+    - **Web:** a Tool servers section on the Settings page
+      (`/settings/tools`), built like the AI section: add or edit in a
+      sheet with Test, an on/off switch in the list, the state in a
+      sentence, a write-only key. The chat names a server's tool as "Using
+      <name>…", with plain words for web search and reading a page.
+    - **Left out** (not asked for): MCP resources, prompts and sampling,
+      OAuth, per-user tool servers.

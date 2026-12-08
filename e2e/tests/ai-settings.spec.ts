@@ -38,7 +38,7 @@ test("Settings → AI: a provider's key is write-only", async ({ page, context }
     await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "AI" })).toBeVisible();
     // This server runs the demo script (AI_PROVIDER=scripted): shown, not changeable.
-    await expect(page.getByRole("note")).toContainText("AI_PROVIDER=scripted");
+    await expect(page.getByRole("region", { name: "AI", exact: true }).getByRole("note")).toContainText("AI_PROVIDER=scripted");
   });
 
   const row = page.getByRole("button", { name: `${name}: edit` });

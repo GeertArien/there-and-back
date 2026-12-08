@@ -249,6 +249,21 @@ model AiAssistantSetting {
   updatedAt  DateTime         @updatedAt
 }
 
+// A tool server for the assistant, added and edited in Settings → Tool
+// servers (decision 53): an MCP server reached over streamable HTTP whose
+// tools the assistant may call. `apiKey` is the bearer key in its stored form
+// only (encrypted with SECRETS_KEY, bound to this row, see
+// src/secrets/box.ts), never the key itself and never returned by the API.
+model McpServerConfig {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  url       String
+  apiKey    String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 // --- Users and sign-in (decision 51) -----------------------------------------
 // Only used when the server signs people in with OpenID Connect
 // (OIDC_ISSUER_URL set). In single-user mode these tables stay empty and

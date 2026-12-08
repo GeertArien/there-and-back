@@ -1,5 +1,4 @@
 import type { Geocoder, LegService } from "../geo/types.js";
-import type { SearchProvider } from "../search/types.js";
 import { createServices } from "../services/create-services.js";
 import { TripEvents, type TripEvent } from "../services/events.js";
 import type { Services } from "../services/types.js";
@@ -26,13 +25,12 @@ export interface TestServices {
 /**
  * The real services on a fresh test database, with the fake geo services.
  * Pass `geocoder: null` to run without a geocoder, `legs` to use other legs
- * (e.g. recorded fixture routes) and `search` to give web_search a provider.
+ * (e.g. recorded fixture routes).
  */
 export async function createTestServices(
   options: {
     geocoder?: Geocoder | null;
     legs?: LegService;
-    search?: SearchProvider | null;
     validators?: readonly ItineraryValidator[];
   } = {},
 ): Promise<TestServices> {
@@ -47,7 +45,6 @@ export async function createTestServices(
     legs: options.legs ?? legs,
     geocoder: options.geocoder === undefined ? geocoder : options.geocoder,
     events,
-    search: options.search ?? null,
     ...(options.validators ? { validators: options.validators } : {}),
   });
   return {

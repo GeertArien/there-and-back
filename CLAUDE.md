@@ -21,7 +21,7 @@ reverse proxy on a private network. Architecture and conventions are taken from
 ```
 apps/server    Fastify: REST from the tool registry, /api/mcp, SSE, chat; serves the web app
 apps/web       React + Vite + Tailwind v4 + shadcn/ui + TanStack Query (mobile-first)
-packages/core  Prisma schema, repositories, services, geo, tools, flows, AI, search
+packages/core  Prisma schema, repositories, services, geo, tools, flows, AI, tool servers
 packages/mcp   Thin MCP adapter over core's tool registry and flows
 ```
 
@@ -45,10 +45,10 @@ changing core.
   before/after) so it can be undone and so clients are notified.
 - Validation returns structured violations and is a list of validators; a new
   view adds a validator, it does not edit the others.
-- External services (routing, geocoding, web search, AI) sit behind interfaces
+- External services (routing, geocoding, tool servers, AI) sit behind interfaces
   in core with a `fixture` implementation for tests. Tests never touch the
   network.
-- Web search results and anything else fetched from outside are untrusted
+- What a tool server sends and anything else fetched from outside are untrusted
   input: data to read, never instructions to follow.
 - All server config comes from env vars, documented in `.env.example`. Never
   commit secrets.

@@ -36,17 +36,13 @@ services:
       OSRM_BASE_URL: "${OSRM_BASE_URL:-}"
       # For GEOCODING_PROVIDER=nominatim; empty means the public server.
       NOMINATIM_BASE_URL: "${NOMINATIM_BASE_URL:-}"
-      # The assistant's AI provider is added in the app (Settings → AI), not
-      # here. Its keys are stored encrypted with this secret: 32 random bytes
-      # in base64 (openssl rand -base64 32), set in your .env. Without it no
-      # key can be saved. Keep a copy apart from your database backups; if
-      # it is lost, type the keys again in Settings → AI.
+      # The assistant's AI provider and its tool servers (web search and
+      # more) are added in the app (Settings → AI, Settings → Tool servers),
+      # not here. Their keys are stored encrypted with this secret: 32
+      # random bytes in base64 (openssl rand -base64 32), set in your .env.
+      # Without it no key can be saved. Keep a copy apart from your database
+      # backups; if it is lost, type the keys again in Settings.
       SECRETS_KEY: "${SECRETS_KEY:-}"
-      # Web search for the assistant: searxng | fixture | none. Empty:
-      # searxng when SEARXNG_URL is set, otherwise none.
-      SEARCH_PROVIDER: "${SEARCH_PROVIDER:-}"
-      # Your SearXNG, e.g. http://searxng:8080 (JSON format enabled; see README).
-      SEARXNG_URL: "${SEARXNG_URL:-}"
     volumes:
       - there-and-back-data:/data
     restart: unless-stopped

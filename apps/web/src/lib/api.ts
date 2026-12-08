@@ -267,7 +267,6 @@ export interface AssistantFlow {
 export interface AssistantStatus {
   available: boolean;
   provider: string | null;
-  search: boolean;
   flows: AssistantFlow[];
 }
 
@@ -343,6 +342,67 @@ export const testAiProvider = (input: AiProbeInput) => call<{ ok: boolean; messa
 
 export const listAiModels = (input: AiProbeInput) =>
   call<{ models: string[]; source: "provider" | "suggestions" }>("POST", "/ai-settings/models", { body: input });
+
+// --- Settings → Tool servers -----------------------------------------------------
+// MCP servers whose tools the assistant may use (decision 53). Not tools
+// either; keys are write-only, a server only says `hasKey`.
+
+export interface ToolServerStatus {
+  state: "ok" | "unreachable" | "unknown";
+  /** Why it is unreachable, in one sentence. */
+  message: string | null;
+  tools: string[];
+  checkedAt: string | null;
+}
+
+export interface ToolServerView {
+  id: string;
+  name: string;
+  url: string;
+  hasKey: boolean;
+  keyProblem: string | null;
+  warning: string | null;
+  enabled: boolean;
+  status: ToolServerStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ToolServers {
+  secrets: { state: "ok" | "missing" | "invalid"; canSaveKeys: boolean; notice: string | null };
+  builtIn: { name: string; message: string } | null;
+  servers: ToolServerView[];
+}
+
+/** `apiKey`: a new key, null to remove, absent to keep. */
+export interface ToolServerInput {
+  name?: string;
+  url?: string;
+  apiKey?: string | null;
+  enabled?: boolean;
+}
+
+export interface ToolServerTest {
+  ok: boolean;
+  message: string;
+  tools: string[];
+}
+
+export const getToolServers = (signal?: AbortSignal) => call<ToolServers>("GET", "/tool-servers", { signal });
+
+export const addToolServer = (input: ToolServerInput) => call<ToolServerView>("POST", "/tool-servers", { body: input });
+
+export const updateToolServer = (id: string, input: ToolServerInput) =>
+  call<ToolServerView>("PATCH", `/tool-servers/${seg(id)}`, { body: input });
+
+export async function removeToolServer(id: string): Promise<void> {
+  const response = await apiFetch(`/tool-servers/${seg(id)}`, { method: "DELETE" });
+  if (!response.ok) throw await errorFrom(response);
+}
+
+/** A saved server, what is typed, or both (typed values win for this test only). */
+export const testToolServer = (input: { serverId?: string; url?: string; apiKey?: string | null }) =>
+  call<ToolServerTest>("POST", "/tool-servers/test", { body: input });
 
 // --- Stops, ideas and places ---------------------------------------------------
 
