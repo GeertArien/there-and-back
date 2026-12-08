@@ -1,5 +1,17 @@
 import { defineConfig } from "@playwright/test";
-import { BASE_URL, FAKE_AI_KEY, FAKE_AI_PORT, PORT, SIGNIN_URL, TOKEN, TOOL_SERVER_KEY, TOOL_SERVER_PORT } from "./env";
+import {
+  BASE_URL,
+  FAKE_AI_KEY,
+  FAKE_AI_PORT,
+  FEATURE_REQUESTS_REPO,
+  ISSUE_SERVER_KEY,
+  ISSUE_SERVER_PORT,
+  PORT,
+  SIGNIN_URL,
+  TOKEN,
+  TOOL_SERVER_KEY,
+  TOOL_SERVER_PORT,
+} from "./env";
 
 // Browser tests against the built app, as it runs in the container: the
 // server from apps/server/dist serving apps/web/dist, with the scripted
@@ -59,6 +71,10 @@ export default defineConfig({
         E2E_FAKE_AI_KEY: FAKE_AI_KEY,
         E2E_TOOL_SERVER_PORT: String(TOOL_SERVER_PORT),
         E2E_TOOL_SERVER_KEY: TOOL_SERVER_KEY,
+        // Feature requests (feature-requests.spec.ts): the repository, and the issue tools' server.
+        FEATURE_REQUESTS_REPO,
+        E2E_ISSUE_SERVER_PORT: String(ISSUE_SERVER_PORT),
+        E2E_ISSUE_SERVER_KEY: ISSUE_SERVER_KEY,
       },
     },
     // The same build in sign-in mode, with the fake identity provider (signin.spec.ts).

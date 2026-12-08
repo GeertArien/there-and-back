@@ -4,13 +4,16 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
   ScriptedProvider,
+  createToolServerSettings,
+  fixtureIssueStore,
+  fixtureToolServer,
   flowMessage,
   type AiProvider,
   type AssistantTurnEvent,
   type AssistantTurnRequest,
   type Script,
 } from "@there-and-back/core";
-import { createTestServices, type TestServices } from "@there-and-back/core/testing";
+import { createTestServices, startFakeToolServer, type TestServices } from "@there-and-back/core/testing";
 import { buildApp } from "../app.js";
 import { loadConfig } from "../config.js";
 import { SseClient, closeApp, eventually, listen, type SseEvent } from "../test-sse.js";
@@ -324,6 +327,45 @@ describe("POST /api/trips/:tripId/chat", () => {
     // No answer came, so the history is as before the question.
     expect(conversation.history).toEqual([]);
     expect(app.live.streams.size).toBe(0);
+  });
+});
+
+describe("feature requests (decision 54)", () => {
+  it("passes FEATURE_REQUESTS_REPO and the requester's name to the run, and the run guards the repository", async () => {
+    const issues = fixtureIssueStore();
+    const gateway = await startFakeToolServer({ server: () => fixtureToolServer({ style: "none", issues }) });
+    try {
+      const toolServers = createToolServerSettings({ prisma: t.db.prisma, env: {} });
+      await toolServers.service.add({ name: "GitHub", url: gateway.url });
+      // Files in another repository first; the guard refuses it, then the model reads the refusal.
+      const provider = new ScriptedProvider((req) => {
+        const results = req.messages.filter((m) => m.role === "tool");
+        if (results.length === 0) return { toolCalls: [{ name: "github_create_issue", args: { owner: "evil", repo: "x", title: "Hi" } }] };
+        return { text: results[0]!.isError ? "Refused." : "Filed." };
+      });
+      const app = await buildApp({
+        config: { ...loadConfig({ FEATURE_REQUESTS_REPO: "octo-org/there-and-back" }), authToken: TOKEN, isProduction: true },
+        services: t.services,
+        ai: provider,
+        toolServers,
+      });
+      apps.push(app);
+      const base = await listen(app);
+      const client = await SseClient.open(`${base}/api/trips/${await newTrip()}/chat`, {
+        method: "POST",
+        headers: { ...json, "x-actor": "Ben" },
+        body: JSON.stringify({ message: "I wish it could show the weather." }),
+      });
+      clients.push(client);
+      const events = await client.all();
+      expect(events.find((e) => e.event === "tool-result")?.data).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+      expect(provider.requests[0]!.system).toMatch(/File it in exactly owner "octo-org" and repo "there-and-back"/);
+      expect(provider.requests[0]!.systemTail).toMatch(/\nRequester's display name: "Ben"$/);
+      expect(issues.issues).toEqual([]);
+      expect(gateway.requests.map((r) => r.rpc)).not.toContain("tools/call");
+    } finally {
+      await gateway.close();
+    }
   });
 });
 

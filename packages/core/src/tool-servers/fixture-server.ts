@@ -38,18 +38,77 @@ export interface FixtureToolServerOptions {
    * MCP gateway names them (`search_searxng_web_search`,
    * `search_web_url_read`), answering plain text in the shape common web
    * search MCP servers use. The gateway's real answers were not available
-   * to check this against.
+   * to check this against. `none`: no search tools, only the issue tools
+   * below (a second server, as a GitHub gateway would be).
    */
-  style?: "demo" | "gateway";
+  style?: "demo" | "gateway" | "none";
   /** Every call, for tests: the tool's name and its arguments. */
   calls?: Array<{ name: string; args: unknown }>;
+  /**
+   * Tests only: also offer a pair of GitHub-like issue tools,
+   * `github_create_issue` and `github_search_issues` (a gateway's prefix in
+   * front of the GitHub MCP server's names), working on this store. The
+   * store is passed in because a server over HTTP is made afresh for every
+   * request, and the issues must outlive it.
+   */
+  issues?: FixtureIssueStore;
+}
+
+/** A fixture issue, in the parts the tools give back. */
+export interface FixtureIssue {
+  number: number;
+  owner: string;
+  repo: string;
+  title: string;
+  body: string;
+  labels: string[];
+  state: "open" | "closed";
+  html_url: string;
+}
+
+/** The issues the fixture's issue tools file and search, kept in memory. */
+export interface FixtureIssueStore {
+  issues: FixtureIssue[];
+}
+
+export function fixtureIssueStore(issues: FixtureIssue[] = []): FixtureIssueStore {
+  return { issues: [...issues] };
+}
+
+/**
+ * The search the fixture does: GitHub qualifiers (`repo:x/y`, `is:open`)
+ * pick the issues, and every other word of the query must be in the title
+ * or the body. Good enough to find "the same request" in a test.
+ */
+export function fixtureIssueSearch(
+  store: FixtureIssueStore,
+  query: string,
+  scope: { owner?: string | undefined; repo?: string | undefined } = {},
+): FixtureIssue[] {
+  const terms: string[] = [];
+  let repo = scope.owner && scope.repo ? `${scope.owner}/${scope.repo}`.toLowerCase() : null;
+  let state: string | null = null;
+  for (const word of query.toLowerCase().split(/\s+/).filter(Boolean)) {
+    const qualifier = /^(repo|is|state):(.+)$/.exec(word);
+    if (!qualifier) terms.push(word.replace(/[^\p{L}\p{N}-]+/gu, ""));
+    else if (qualifier[1] === "repo") repo = qualifier[2]!;
+    else if (qualifier[2] === "open" || qualifier[2] === "closed") state = qualifier[2];
+  }
+  return store.issues.filter((issue) => {
+    if (repo && `${issue.owner}/${issue.repo}`.toLowerCase() !== repo) return false;
+    if (state && issue.state !== state) return false;
+    const text = `${issue.title} ${issue.body}`.toLowerCase();
+    return terms.filter(Boolean).every((t) => text.includes(t));
+  });
 }
 
 /** A new MCP server with the fixture's tools; connect it to one transport. */
 export function fixtureToolServer(options: FixtureToolServerOptions = {}): McpServer {
   const server = new McpServer({ name: "there-and-back-fixture-search", version: "0.0.0" });
   const record = (name: string, args: unknown) => options.calls?.push({ name, args });
+  if (options.issues) registerIssueTools(server, options.issues, record);
 
+  if (options.style === "none") return server;
   if ((options.style ?? "demo") === "demo") {
     server.registerTool(
       "web_search",
@@ -102,4 +161,65 @@ export function fixtureToolServer(options: FixtureToolServerOptions = {}): McpSe
     },
   );
   return server;
+}
+
+/**
+ * The issue tools, shaped after the GitHub MCP server's `create_issue` and
+ * `search_issues` (owner, repo, title, body, labels; a search query with
+ * GitHub's qualifiers) and answering JSON text as it does. Its real answers
+ * were not available to check this against.
+ */
+function registerIssueTools(server: McpServer, store: FixtureIssueStore, record: (name: string, args: unknown) => void): void {
+  server.registerTool(
+    "github_create_issue",
+    {
+      description: "Create a new issue in a GitHub repository.",
+      inputSchema: {
+        owner: z.string().min(1).describe("Repository owner."),
+        repo: z.string().min(1).describe("Repository name."),
+        title: z.string().min(1).describe("Issue title."),
+        body: z.string().optional().describe("Issue body content."),
+        labels: z.array(z.string()).optional().describe("Labels to apply to this issue."),
+      },
+    },
+    async (args) => {
+      record("github_create_issue", args);
+      const number = 100 + store.issues.length + 1;
+      const issue: FixtureIssue = {
+        number,
+        owner: args.owner,
+        repo: args.repo,
+        title: args.title,
+        body: args.body ?? "",
+        labels: args.labels ?? [],
+        state: "open",
+        html_url: `https://github.com/${args.owner}/${args.repo}/issues/${number}`,
+      };
+      store.issues.push(issue);
+      const text = JSON.stringify({ number, html_url: issue.html_url, title: issue.title, state: issue.state });
+      return { content: [{ type: "text", text }] };
+    },
+  );
+  server.registerTool(
+    "github_search_issues",
+    {
+      description: "Search for issues in GitHub repositories using issues search syntax.",
+      inputSchema: {
+        query: z.string().min(1).describe("Search query using GitHub issues search syntax."),
+        owner: z.string().optional().describe("Optional repository owner."),
+        repo: z.string().optional().describe("Optional repository name."),
+      },
+    },
+    async (args) => {
+      record("github_search_issues", args);
+      const items = fixtureIssueSearch(store, args.query, { owner: args.owner, repo: args.repo }).map((i) => ({
+        number: i.number,
+        title: i.title,
+        state: i.state,
+        html_url: i.html_url,
+        labels: i.labels.map((name) => ({ name })),
+      }));
+      return { content: [{ type: "text", text: JSON.stringify({ total_count: items.length, incomplete_results: false, items }) }] };
+    },
+  );
 }

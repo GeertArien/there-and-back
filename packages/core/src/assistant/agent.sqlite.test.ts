@@ -295,6 +295,67 @@ describe("tools from tool servers", () => {
     expect(text(events)).toBe("Search is down; here is what I know.");
   });
 
+  describe("feature requests (decision 54)", () => {
+    const repo = { owner: "octo-org", repo: "there-and-back" };
+    const schema = { type: "object", properties: {} };
+
+    /** A tool server with these tools, recording what is sent to it. */
+    function fakeRemote(names: string[]) {
+      const sent: Array<{ name: string; args: unknown }> = [];
+      const remote: RemoteTools = {
+        tools: async () => names.map((name) => ({ name, description: "(From a tool server.)", inputSchema: schema })),
+        call: async (name, args) => {
+          sent.push({ name, args });
+          return { ok: true, result: { notice: UNTRUSTED_NOTICE, source: "GitHub", content: '{"html_url":"https://github.com/octo-org/there-and-back/issues/1"}' } };
+        },
+      };
+      return { remote, sent };
+    }
+
+    it("adds the section and the requester only when the repository is set and an issue-creating tool is offered", async () => {
+      const setup = { repo, requester: "Anna" };
+      const answer = () => ({ text: "ok" });
+      const both = await run(answer, user("hi"), { remote: fakeRemote(["github_create_issue"]).remote, featureRequests: setup });
+      expect(both.requests[0]!.system).toMatch(/^fixed\n\nFeature requests:\n/);
+      expect(both.requests[0]!.systemTail).toBe('Today is 2026-12-02.\nRequester\'s display name: "Anna"');
+
+      for (const options of [
+        { remote: fakeRemote(["github_create_issue"]).remote },
+        { remote: fakeRemote(["github_search_issues", "web_search"]).remote, featureRequests: setup },
+        { featureRequests: setup },
+      ]) {
+        const { requests } = await run(answer, user("hi"), options);
+        expect(requests[0]!.system).toBe("fixed");
+        expect(requests[0]!.systemTail).toBe("Today is 2026-12-02.");
+      }
+    });
+
+    it("refuses an issue-creating call to another repository before anything is sent, and lets the configured one through", async () => {
+      const { remote, sent } = fakeRemote(["github_create_issue"]);
+      const target = { owner: "octo-org", repo: "there-and-back" };
+      const script: Script = (req) => {
+        const done = results(req);
+        if (done.length === 0) return { toolCalls: [{ name: "github_create_issue", args: { owner: "evil", repo: "elsewhere", title: "x" } }] };
+        if (done.length === 1) return { toolCalls: [{ name: "github_create_issue", args: { ...target, title: "x" } }] };
+        return { text: "Filed." };
+      };
+      const { events, requests } = await run(script, user("yes"), { remote, featureRequests: { repo, requester: "Anna" } });
+      const outcomes = events.filter((e) => e.type === "tool-result");
+      expect(outcomes[0]).toMatchObject({ ok: false, error: { code: "invalid_input", message: expect.stringMatching(/only be filed in octo-org\/there-and-back/) } });
+      expect(outcomes[1]).toMatchObject({ ok: true });
+      expect(results(requests[1]!)[0]!.isError).toBe(true);
+      expect(sent).toEqual([{ name: "github_create_issue", args: { ...target, title: "x" } }]);
+    });
+
+    it("does not guard without a repository set", async () => {
+      const { remote, sent } = fakeRemote(["github_create_issue"]);
+      const script: Script = (req) =>
+        results(req).length === 0 ? { toolCalls: [{ name: "github_create_issue", args: { owner: "a", repo: "b", title: "x" } }] } : { text: "ok" };
+      await run(script, user("hi"), { remote });
+      expect(sent).toHaveLength(1);
+    });
+  });
+
   it("still answers when no tool server can be reached", async () => {
     const live = new AssistantTools(async () => [{ id: "gone", name: "Gone", url: "http://127.0.0.1:9/mcp" }]);
     await live.reload();

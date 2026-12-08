@@ -21,7 +21,7 @@ const STATUS: Record<ToolErrorCode, number> = {
   tool_error: 502,
 };
 
-const ACTOR_HEADER = "x-actor";
+export const ACTOR_HEADER = "x-actor";
 const ACTOR_MAX = 40;
 const DEFAULT_ACTOR = "Someone";
 

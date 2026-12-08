@@ -11,10 +11,14 @@ export {
 } from "./agent.js";
 export {
   ASSISTANT_SYSTEM_PROMPT,
+  REQUESTER_LABEL,
   TRIP_ID_LABEL,
   assistantPrompt,
   assistantPromptTail,
+  featureRequestPrompt,
+  featureRequestRepoIn,
   flowMessage,
+  type FeatureRequestsSetup,
   type FlowName,
   type PromptTailInput,
 } from "./prompt.js";

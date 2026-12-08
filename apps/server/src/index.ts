@@ -1,5 +1,5 @@
 import { buildApp, createAppServices } from "./app.js";
-import { describeAuth, loadConfig, type ServerConfig } from "./config.js";
+import { describeAuth, describeFeatureRequests, loadConfig, type ServerConfig } from "./config.js";
 import { shortVersion, versionFromEnv } from "./version.js";
 
 // The first log line names the build, so a log shows which version ran.
@@ -9,7 +9,7 @@ let config: ServerConfig;
 try {
   config = loadConfig();
 } catch (err) {
-  // An incomplete sign-in setup: the message names the variable to fix.
+  // An incomplete sign-in setup or a malformed FEATURE_REQUESTS_REPO: the message names the variable to fix.
   console.error((err as Error).message);
   process.exit(1);
 }
@@ -35,6 +35,7 @@ console.log(geo.describe());
 console.log(aiStart.info);
 console.log(toolStart.info);
 console.log(describeAuth(config));
+console.log(describeFeatureRequests(config));
 const app = await buildApp({ config, services, aiSettings: ai, toolServers, accounts });
 
 try {

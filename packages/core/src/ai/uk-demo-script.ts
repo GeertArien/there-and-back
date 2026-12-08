@@ -1,4 +1,5 @@
-import { TRIP_ID_LABEL } from "../assistant/prompt.js";
+import { REQUESTER_LABEL, TRIP_ID_LABEL, featureRequestRepoIn } from "../assistant/prompt.js";
+import { isIssueCreateTool, isIssueSearchTool } from "../tool-servers/issue-tools.js";
 import type { AgentMessage, AssistantTurnRequest, ToolResultMessage, ToolSpec } from "./provider.js";
 import type { ScriptedTurn } from "./scripted-provider.js";
 
@@ -34,6 +35,12 @@ import type { ScriptedTurn } from "./scripted-provider.js";
 //   "read https://…"     → a tool server's page reader → what the page says
 //   "star Bath"          → get_trip → update_place (starred; "unstar" too)
 //   "comment on Bath: …" → get_trip → add_place_comment
+//   "I wish it could …"  → when the prompt has the feature-request section
+//                          (decision 54): a tool server's issue search →
+//                          the existing request's link, or a draft and a
+//                          question, never filed in this turn; "yes" in
+//                          the next message → its issue-creating tool → the
+//                          issue's link. Without the section: it cannot.
 //   anything else        → a short reply
 
 // --- The demo data -------------------------------------------------------------
@@ -201,6 +208,8 @@ type Mode =
   | { kind: "read"; url: string }
   | { kind: "star"; place: string; starred: boolean }
   | { kind: "comment"; place: string; text: string }
+  /** A wish for something the app cannot do; `file` once the person said yes to the draft. */
+  | { kind: "feature"; wish: string; file: boolean }
   | { kind: "other" };
 
 const isInterview = (text: string) => text.includes("complete the brief of trip");
@@ -224,6 +233,14 @@ function commentRequest(text: string): { place: string; text: string } | null {
 const acceptsOffer = (text: string) =>
   /^\s*(yes|yeah|yep|sure|ok(ay)?|please|go ahead|do it)\b/i.test(text) || /\bgenerate\b.*\boptions?\b/i.test(text);
 const flowTripId = (text: string) => /tripId "([^"]+)"/.exec(text)?.[1] ?? null;
+/** "I wish it could show the weather.", "Feature request: dark mode": the wish, in the person's words. */
+function featureWish(text: string): string | null {
+  const t = text.trim();
+  const wish = /\bi wish (?:it|the app|this app|you) could\s+(.+?)[\s.!?]*$/i.exec(t)?.[1] ?? /^(?:feature request|request a feature)\s*:\s*(.+?)[\s.!?]*$/i.exec(t)?.[1];
+  return wish?.trim() || null;
+}
+/** How the draft ends; a yes only files when the answer before it asked this. */
+const FILE_QUESTION = "Shall I file it?";
 
 function modeOf(messages: AgentMessage[]): Mode {
   const users = messages.filter((m) => m.role === "user");
@@ -248,6 +265,15 @@ function modeOf(messages: AgentMessage[]): Mode {
       const since = messages.indexOf(users[i]!);
       if (answers.length === 0) return { kind: "mix", tripId: flowTripId(text), request, since };
       if (!request && answers.length === 1) return { kind: "mix", tripId: flowTripId(text), request: answers[0]!, since };
+      return { kind: "other" };
+    }
+    const wish = featureWish(text);
+    if (wish) {
+      if (isLast) return { kind: "feature", wish, file: false };
+      // Filed only on a yes straight after the draft, never in the draft's own turn.
+      const reply = users.slice(i + 1);
+      const asked = assistantTextBefore(messages, messages.indexOf(users.at(-1)!)).includes(FILE_QUESTION);
+      if (reply.length === 1 && acceptsOffer(reply[0]!.content) && asked) return { kind: "feature", wish, file: true };
       return { kind: "other" };
     }
     const comment = commentRequest(text);
@@ -656,11 +682,121 @@ export function ukDemoScript(request: AssistantTurnRequest): ScriptedTurn {
       return { text: `I added your comment to ${target.name}.` };
     }
 
+    case "feature":
+      return featureTurn(request, mode, last);
+
     case "other":
       return {
         text: 'This is the scripted demo assistant. Try the brief interview, generating or mixing options, "ideas for Bath", "star Bath", "comment on Bath: …" or "read" and a web address.',
       };
   }
+}
+
+// --- Feature requests (decision 54) ------------------------------------------------
+
+/** The draft the script writes from a wish: generic, the wish only, ending with who asked. */
+export function featureDraft(wish: string, requester: string): { title: string; body: string } {
+  const plain = sentence(wish);
+  const title = `${plain.charAt(0).toUpperCase()}${plain.slice(1)}`.slice(0, 80);
+  return {
+    title,
+    body: `It would help to be able to ${plain} in the app, so it does not have to be kept somewhere else.\n\nRequested through the app by ${requester}`,
+  };
+}
+
+/** The words a search for the same wish uses: its longer words, at most four. */
+const wishTerms = (wish: string) =>
+  wish
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 4)
+    .slice(0, 4);
+
+function featureTurn(
+  request: AssistantTurnRequest,
+  mode: Extract<Mode, { kind: "feature" }>,
+  last: (name: string) => ToolResultMessage | undefined,
+): ScriptedTurn {
+  const repo = featureRequestRepoIn(request.system);
+  const create = toolNamed(request, isIssueCreateTool);
+  // No section in the prompt (no repository set, or no tool to create issues): answered as before.
+  if (!repo || !create) return { text: `This app cannot ${sentence(mode.wish)}.` };
+  const requester = requesterIn(request) ?? "Someone";
+  const draft = featureDraft(mode.wish, requester);
+
+  if (mode.file) {
+    const filed = last(create.name);
+    if (!filed) {
+      const args: Record<string, unknown> = { owner: repo.owner, repo: repo.repo, title: draft.title, body: draft.body };
+      if (hasProperty(create, "method")) args.method = "create";
+      if (hasProperty(create, "labels")) args.labels = ["from-app"];
+      return { toolCalls: [call(create.name, args)] };
+    }
+    if (filed.isError) return { text: "I could not file the feature request. Please try again later." };
+    const url = issueUrl(outsideContent(filed));
+    return { text: url ? `Filed: ${url}` : "I filed the feature request, but the tool gave no link." };
+  }
+
+  const search = toolNamed(request, isIssueSearchTool);
+  const found = search ? last(search.name) : undefined;
+  if (search && !found) {
+    const query = `repo:${repo.owner}/${repo.repo} is:issue is:open ${wishTerms(mode.wish).join(" ")}`.trim();
+    return { toolCalls: [call(search.name, { query })] };
+  }
+  const existing = found && !found.isError ? issueHits(outsideContent(found))[0] : undefined;
+  if (existing) {
+    return { text: `This app cannot ${sentence(mode.wish)} yet, but someone already asked for it: ${existing.title}, ${existing.url}. I will not file it twice.` };
+  }
+  return {
+    text:
+      `This app cannot ${sentence(mode.wish)} yet. I can file a feature request in ${repo.owner}/${repo.repo}. Here is the draft:\n\n` +
+      `**${draft.title}**\n\n${draft.body}\n\n${FILE_QUESTION}`,
+  };
+}
+
+function requesterIn(request: AssistantTurnRequest): string | null {
+  const line = request.systemTail?.split("\n").find((l) => l.startsWith(REQUESTER_LABEL));
+  return line ? line.slice(REQUESTER_LABEL.length).trim().replace(/^"|"$/g, "") || null : null;
+}
+
+/** An issue's link from a tool's answer: `html_url`, else `url` (JSON, or JSON text). */
+function issueUrl(content: unknown): string | null {
+  const data = jsonOf(content) as { html_url?: unknown; url?: unknown } | null;
+  const url = data?.html_url ?? data?.url;
+  return isHttp(url) ? url : null;
+}
+
+/** Issues from a search or list answer: `{ items: [...] }` or a plain list. */
+function issueHits(content: unknown): Array<{ title: string; url: string }> {
+  const data = jsonOf(content);
+  const items = Array.isArray(data) ? data : (data as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((item) => {
+    const i = item as { title?: unknown; html_url?: unknown; url?: unknown };
+    const url = isHttp(i.html_url) ? i.html_url : isHttp(i.url) ? i.url : null;
+    return url ? [{ title: String(i.title ?? url), url }] : [];
+  });
+}
+
+function jsonOf(content: unknown): unknown {
+  if (typeof content !== "string") return content;
+  try {
+    return JSON.parse(content);
+  } catch {
+    return null;
+  }
+}
+
+/** The assistant's words between the user message before `index` and it. */
+function assistantTextBefore(messages: AgentMessage[], index: number): string {
+  let i = index - 1;
+  const texts: string[] = [];
+  while (i >= 0 && messages[i]!.role !== "user") {
+    const m = messages[i]!;
+    if (m.role === "assistant") texts.unshift(m.text);
+    i--;
+  }
+  return texts.join("\n");
 }
 
 // --- Tools from tool servers ----------------------------------------------------

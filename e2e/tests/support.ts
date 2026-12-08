@@ -142,6 +142,15 @@ export class Api {
     return (text ? JSON.parse(text) : null) as T;
   }
 
+  /** Adds a tool server in Settings → Tool servers; returns its id. */
+  async addToolServer(server: { name: string; url: string; apiKey?: string }): Promise<string> {
+    return (await this.call<{ id: string }>("POST", "tool-servers", server)).id;
+  }
+
+  async removeToolServer(id: string): Promise<void> {
+    await this.call("DELETE", `tool-servers/${id}`);
+  }
+
   async createTrip(title: string): Promise<string> {
     const result = await this.call<{ trip: { id: string } }>("POST", "trips", { title });
     return result.trip.id;

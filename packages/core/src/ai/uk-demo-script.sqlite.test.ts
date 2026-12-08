@@ -4,7 +4,7 @@
 // exactly what the browser tests in CI run against.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAssistant, type AssistantEvent } from "../assistant/agent.js";
-import { assistantPrompt, flowMessage } from "../assistant/prompt.js";
+import { assistantPrompt, flowMessage, type FeatureRequestsSetup } from "../assistant/prompt.js";
 import { FixtureGeocoder, FixtureRouting, loadGeoFixture } from "../geo/fixture.js";
 import { InMemoryLegCacheRepository } from "../geo/leg-cache.js";
 import { CachedLegService } from "../geo/leg-service.js";
@@ -13,7 +13,7 @@ import { DEMO_TOOL_SERVER } from "../tool-servers/factory.js";
 import { AssistantTools } from "../tool-servers/live.js";
 import { UNTRUSTED_NOTICE } from "../tool-servers/rules.js";
 import { createTestServices, startFakeToolServer, type TestServices } from "../testing/index.js";
-import { fixtureToolServer } from "../tool-servers/fixture-server.js";
+import { fixtureIssueStore, fixtureToolServer } from "../tool-servers/fixture-server.js";
 import type { AgentMessage } from "./provider.js";
 import { ScriptedProvider } from "./scripted-provider.js";
 import { UK_DEMO_ITINERARIES, UK_DEMO_MIX, ukDemoScript } from "./uk-demo-script.js";
@@ -44,17 +44,19 @@ interface Conversation {
   provider: ScriptedProvider;
   /** The tool servers; the built-in fixture by default. */
   tools?: AssistantTools;
+  /** FEATURE_REQUESTS_REPO and who asks; none by default. */
+  featureRequests?: FeatureRequestsSetup;
 }
 
 /** One user message through the loop; the conversation (by default the main one) carries on. */
 async function say(content: string, conversation?: Conversation) {
-  const { tripId: trip, history, provider, tools = toolServers } = conversation ?? { tripId, history: mainHistory, provider: mainProvider };
+  const { tripId: trip, history, provider, tools = toolServers, featureRequests } = conversation ?? { tripId, history: mainHistory, provider: mainProvider };
   history.push({ role: "user", content });
   const { system, tail } = assistantPrompt({ today: "2026-12-02", trip: { id: trip, title: "UK summer" } });
   const events: AssistantEvent[] = [];
   const remote = tools.session();
   try {
-    for await (const event of runAssistant({ provider, services: t.services, remote }, { system, systemTail: tail, history: [...history] })) {
+    for await (const event of runAssistant({ provider, services: t.services, remote, featureRequests }, { system, systemTail: tail, history: [...history] })) {
       events.push(event);
       if (event.type === "message") history.push(event.message);
     }
@@ -425,5 +427,66 @@ describe("ukDemoScript without a tool server", () => {
     const { calls, text } = await say("ideas for Bath", conversation);
     expect(calls).toEqual(["get_trip"]);
     expect(text).toBe("No web search tool is available right now, so I cannot look up ideas for Bath.");
+  });
+});
+
+describe("ukDemoScript and feature requests (decision 54)", () => {
+  const repo = { owner: "octo-org", repo: "there-and-back" };
+  const issues = fixtureIssueStore();
+  const calls: Array<{ name: string; args: unknown }> = [];
+  // The fixture's issue tools, in process, next to its search.
+  const github = new AssistantTools(async () => [{ id: "gh", name: "GitHub", inProcess: () => fixtureToolServer({ issues, calls }) }]);
+
+  async function conversation(featureRequests?: FeatureRequestsSetup): Promise<Conversation> {
+    await github.reload();
+    const trip = (await t.services.trips.create({ kind: "person", label: "Test" }, { title: "Wishes" })).trip.id;
+    return { tripId: trip, history: [], provider: new ScriptedProvider(ukDemoScript), tools: github, ...(featureRequests ? { featureRequests } : {}) };
+  }
+
+  it("searches and shows a draft without filing, then files on yes and gives the link", async () => {
+    const chat = await conversation({ repo, requester: "Anna" });
+    const draft = await say("I wish it could show the weather at each stop.", chat);
+    expect(draft.calls).toEqual(["github_search_issues"]);
+    expect(calls).toEqual([{ name: "github_search_issues", args: { query: "repo:octo-org/there-and-back is:issue is:open show weather each stop" } }]);
+    expect(issues.issues).toEqual([]);
+    expect(draft.text).toMatch(/^This app cannot show the weather at each stop yet\. I can file a feature request in octo-org\/there-and-back\. Here is the draft:/);
+    expect(draft.text).toMatch(/\*\*Show the weather at each stop\*\*/);
+    expect(draft.text).toMatch(/Requested through the app by Anna\n\nShall I file it\?$/);
+
+    const filed = await say("Yes, please.", chat);
+    expect(filed.calls).toEqual(["github_create_issue"]);
+    expect(issues.issues).toEqual([
+      expect.objectContaining({
+        owner: "octo-org",
+        repo: "there-and-back",
+        title: "Show the weather at each stop",
+        labels: ["from-app"],
+        body: expect.stringMatching(/Requested through the app by Anna$/),
+      }),
+    ]);
+    expect(filed.text).toBe("Filed: https://github.com/octo-org/there-and-back/issues/101");
+
+    // The same wish again: the existing request is found and nothing is filed.
+    const again = await say("I wish it could show the weather at each stop.", await conversation({ repo, requester: "Ben" }));
+    expect(again.calls).toEqual(["github_search_issues"]);
+    expect(again.text).toMatch(/someone already asked for it: Show the weather at each stop, https:\/\/github\.com\/octo-org\/there-and-back\/issues\/101/);
+    expect(issues.issues).toHaveLength(1);
+  });
+
+  it("files nothing on a yes that does not follow a draft", async () => {
+    const chat = await conversation({ repo, requester: "Anna" });
+    await say("I wish it could print a packing list.", chat);
+    await say("star Bath", chat);
+    const later = await say("yes", chat);
+    expect(later.calls).toEqual([]);
+    expect(issues.issues.map((i) => i.title)).not.toContain("Print a packing list");
+  });
+
+  it("answers as before without a repository set, even with the issue tools there", async () => {
+    const chat = await conversation();
+    const { calls: used, text } = await say("I wish it could show the weather at each stop.", chat);
+    expect(used).toEqual([]);
+    expect(text).toBe("This app cannot show the weather at each stop.");
+    expect(chat.provider.requests[0]!.system).not.toMatch(/Feature requests:/);
   });
 });

@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 // Straight from core's source (Node strips the types): both import packages only.
 import { startFakeToolServer, type FakeToolServer } from "../../packages/core/src/testing/fake-tool-server.ts";
-import { fixtureToolServer } from "../../packages/core/src/tool-servers/fixture-server.ts";
+import { fixtureIssueStore, fixtureToolServer } from "../../packages/core/src/tool-servers/fixture-server.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const server = join(root, "apps", "server", "dist", "index.js");
@@ -49,9 +49,22 @@ if (toolServerPort) {
     server: () => fixtureToolServer({ style: "gateway" }),
   });
 }
+// Only GitHub-like issue tools, on a port of their own (feature-requests.spec.ts);
+// the issues live as long as this script.
+let issueServer: FakeToolServer | undefined;
+const issueServerPort = Number(process.env.E2E_ISSUE_SERVER_PORT);
+if (issueServerPort) {
+  const issues = fixtureIssueStore();
+  issueServer = await startFakeToolServer({
+    port: issueServerPort,
+    key: process.env.E2E_ISSUE_SERVER_KEY,
+    server: () => fixtureToolServer({ style: "none", issues }),
+  });
+}
 const cleanUp = () => {
   fakeAi.close();
   void toolServer?.close();
+  void issueServer?.close();
   rmSync(dir, { recursive: true, force: true });
 };
 

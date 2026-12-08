@@ -1,3 +1,5 @@
+import { parseRepo, type IssueRepo } from "@there-and-back/core";
+
 /** Server configuration, read once from the environment (see .env.example). */
 export interface ServerConfig {
   port: number;
@@ -12,6 +14,11 @@ export interface ServerConfig {
   /** Where the built web app lives; unset means apps/web/dist. */
   webDistPath: string | undefined;
   isProduction: boolean;
+  /**
+   * FEATURE_REQUESTS_REPO (decision 54): the GitHub repository the assistant
+   * files feature requests in, through a tool server's issue tools. Null: off.
+   */
+  featureRequestsRepo: IssueRepo | null;
 }
 
 export interface OidcConfig {
@@ -66,7 +73,15 @@ function oidcFrom(env: NodeJS.ProcessEnv): OidcConfig | null {
   };
 }
 
-/** Throws a ConfigError for an incomplete sign-in setup. */
+function featureRequestsRepoFrom(env: NodeJS.ProcessEnv): IssueRepo | null {
+  const raw = value(env.FEATURE_REQUESTS_REPO);
+  if (!raw) return null;
+  const repo = parseRepo(raw);
+  if (!repo) throw new ConfigError(`FEATURE_REQUESTS_REPO must be a GitHub repository as owner/name, e.g. octo-org/there-and-back; got: ${raw}`);
+  return repo;
+}
+
+/** Throws a ConfigError for an incomplete sign-in setup or a malformed FEATURE_REQUESTS_REPO. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   return {
     port: Number(env.PORT ?? 3000),
@@ -75,6 +90,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     oidc: oidcFrom(env),
     webDistPath: env.WEB_DIST_PATH || undefined,
     isProduction: env.NODE_ENV === "production",
+    featureRequestsRepo: featureRequestsRepoFrom(env),
   };
 }
 
@@ -90,4 +106,10 @@ export function describeAuth(config: ServerConfig): string {
     return `auth: oidc (${host}; ${groups.join(", ")})${ignored}`;
   }
   return config.authToken ? "auth: shared token" : "auth: open (API_AUTH_TOKEN is not set)";
+}
+
+/** The start-up line about feature requests: on (and where to) or off. */
+export function describeFeatureRequests(config: ServerConfig): string {
+  const repo = config.featureRequestsRepo;
+  return repo ? `feature requests: ${repo.owner}/${repo.repo}` : "feature requests: off";
 }

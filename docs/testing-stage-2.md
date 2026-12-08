@@ -138,6 +138,13 @@ page: reorder, add and remove stops, and change nights.
 - [ ] Ask the assistant: *"Find a few things to do in Bath and add them as
       ideas"*. Expect: it searches the web, then adds ideas that each have a
       link to where it found them; each addition has an Undo button.
+- [ ] Only once `FEATURE_REQUESTS_REPO` is set and your gateway offers the
+      GitHub issue tools (see "Feature requests" in the README): tell the
+      assistant *"I wish it could show the weather at each stop"*. Expect: it
+      says the app cannot, checks for an existing request, and shows a short
+      draft without your trip's places or dates, and files nothing yet.
+      Answer *"yes"*. Expect: one new issue in that repository, labelled
+      `from-app`, ending with your name, and its link in the chat.
 
 **Together**
 
