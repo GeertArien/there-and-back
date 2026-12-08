@@ -14,18 +14,22 @@
 import type { Geocoder } from "../geo/types.js";
 import { GeoUnavailableError } from "../geo/types.js";
 import type { PlaceRow, Store } from "../repositories/types.js";
-import type { BackgroundQueue } from "./background.js";
+import { RetryLater, type BackgroundQueue } from "./background.js";
 import type { TripEvents } from "./events.js";
 import type { PlaceImageService } from "./place-images.js";
 
 export interface PlaceBackgroundOptions {
   log?: (line: string) => void;
+  /** How often every place is looked at again, for lookups whose retry is due. Default 15 min. */
+  rescanMs?: number;
+  now?: () => number;
 }
 
 export class PlaceBackground {
-  /** Places whose region lookup failed since start; tried again at the next start. */
-  private readonly failedRegions = new Set<string>();
+  /** Places whose region lookup failed: asked again once their pause is over. */
+  private readonly regionRetry: RetryLater;
   private unsubscribe: (() => void) | null = null;
+  private rescan: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly store: Store,
@@ -34,7 +38,9 @@ export class PlaceBackground {
     private readonly events: TripEvents,
     private readonly queue: BackgroundQueue,
     private readonly options: PlaceBackgroundOptions = {},
-  ) {}
+  ) {
+    this.regionRetry = new RetryLater(options.now ?? Date.now);
+  }
 
   /**
    * Starts the queue, follows changes, and queues what every place still
@@ -44,10 +50,16 @@ export class PlaceBackground {
     if (this.unsubscribe) return;
     this.queue.start();
     this.unsubscribe = this.events.subscribe((e) => void this.scanTrip(e.tripId));
+    // Lookups that failed (a busy or unreachable service) are due again
+    // after a pause; a quiet trip has no reads or changes to notice that.
+    this.rescan = setInterval(() => void this.scanAll(), this.options.rescanMs ?? 15 * 60 * 1000);
+    this.rescan.unref();
     this.scan(await this.store.places.listAllRows());
   }
 
   stop(): void {
+    if (this.rescan) clearInterval(this.rescan);
+    this.rescan = null;
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.queue.stop();
@@ -56,6 +68,14 @@ export class PlaceBackground {
   /** Resolves when the queue has nothing left (tests, shutdown). */
   idle(): Promise<void> {
     return this.queue.idle();
+  }
+
+  private async scanAll(): Promise<void> {
+    try {
+      this.scan(await this.store.places.listAllRows());
+    } catch (err) {
+      this.options.log?.(`places: could not read the places for the background lookups: ${(err as Error).message}`);
+    }
   }
 
   private async scanTrip(tripId: string): Promise<void> {
@@ -77,7 +97,7 @@ export class PlaceBackground {
   }
 
   private scheduleRegion(p: PlaceRow): void {
-    if (!this.geocoder || this.failedRegions.has(p.id)) return;
+    if (!this.geocoder || this.regionRetry.waiting(p.id)) return;
     const geocoder = this.geocoder;
     this.queue.add(`region|${p.id}`, async () => {
       // Read again: it may have moved, been edited or deleted while waiting.
@@ -88,8 +108,10 @@ export class PlaceBackground {
         found = await geocoder.reverse(place.lat, place.lon);
       } catch (err) {
         if (!(err instanceof GeoUnavailableError)) throw err;
-        this.failedRegions.add(place.id);
-        this.options.log?.(`places: no region for ${place.name} for now: ${err.message}`);
+        const wait = this.regionRetry.failed(place.id);
+        this.options.log?.(
+          `places: no region for ${place.name} for now (trying again in ${Math.round(wait / 60_000)} min): ${err.message}`,
+        );
         return;
       }
       // Nothing there (the open sea) is an answer too: "" and not asked again.

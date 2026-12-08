@@ -1,0 +1,124 @@
+{
+  "batchcomplete": true,
+  "continue": {
+    "gsroffset": 10,
+    "continue": "gsroffset||"
+  },
+  "query": {
+    "pages": [
+      {
+        "pageid": 16775,
+        "ns": 0,
+        "title": "Kyoto Protocol",
+        "index": 2,
+        "pageimage": "Kyoto_Protocol_parties.svg"
+      },
+      {
+        "pageid": 37652,
+        "ns": 0,
+        "title": "Kyoto",
+        "index": 1,
+        "coordinates": [
+          {
+            "lat": 35.01161,
+            "lon": 135.76811,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Kiyomizu-dera,_Kyoto,_November_2016_-02.jpg"
+      },
+      {
+        "pageid": 179770,
+        "ns": 0,
+        "title": "Kyoto Prefecture",
+        "index": 4,
+        "coordinates": [
+          {
+            "lat": 35.02166667,
+            "lon": 135.75561111,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Kiyomizu_Dera_In_Autumn_(245582905).jpeg"
+      },
+      {
+        "pageid": 187911,
+        "ns": 0,
+        "title": "Kyoto University",
+        "index": 6,
+        "coordinates": [
+          {
+            "lat": 35.026212,
+            "lon": 135.780842,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Kyoto_University_emblem.svg"
+      },
+      {
+        "pageid": 376377,
+        "ns": 0,
+        "title": "Kyōto Station",
+        "index": 10,
+        "coordinates": [
+          {
+            "lat": 34.98555556,
+            "lon": 135.75861111,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Kyoto-STA_Central.jpg"
+      },
+      {
+        "pageid": 969924,
+        "ns": 0,
+        "title": "Cosmology of Kyoto",
+        "index": 8
+      },
+      {
+        "pageid": 1913508,
+        "ns": 0,
+        "title": "Kyoto Sanga FC",
+        "index": 5
+      },
+      {
+        "pageid": 2236783,
+        "ns": 0,
+        "title": "Kyoto Animation",
+        "index": 7,
+        "pageimage": "Kyoto_Animation_Co.,_Ltd._headquarters.jpg"
+      },
+      {
+        "pageid": 14560862,
+        "ns": 0,
+        "title": "Kyoto (disambiguation)",
+        "index": 3,
+        "pageprops": {
+          "disambiguation": ""
+        }
+      },
+      {
+        "pageid": 61306679,
+        "ns": 0,
+        "title": "Kyoto Animation arson attack",
+        "index": 9,
+        "coordinates": [
+          {
+            "lat": 34.93305556,
+            "lon": 135.79294444,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Kyoto_animation_arson_attack_1_20190721.jpg"
+      }
+    ]
+  },
+  "limits": {
+    "coordinates": 500
+  }
+}

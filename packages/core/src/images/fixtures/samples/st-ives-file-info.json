@@ -1,0 +1,801 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "ns": 6,
+        "title": "File:Porthgwidden Beach - geograph.org.uk - 1263150.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 73048,
+            "width": 640,
+            "height": 480,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Porthgwidden_Beach_-_geograph.org.uk_-_1263150.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Porthgwidden_Beach_-_geograph.org.uk_-_1263150.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/13990405",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Porthgwidden Beach - geograph.org.uk - 1263150",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "From <a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/photo/1263150\">geograph.org.uk</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/profile/4264\">Chris Allen</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 2.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/2.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Official portrait of Andrew George MP crop 2.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 2467984,
+            "width": 1500,
+            "height": 2000,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Official_portrait_of_Andrew_George_MP_crop_2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Andrew_George_MP_crop_2.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/151020922",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Official portrait of Andrew George MP crop 2",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://members.parliament.uk/member/227/portrait\">https://members.parliament.uk/member/227/portrait</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "©House of Commons / photography by Roger Harris",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Knill's Monument - geograph.org.uk - 107848.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 84776,
+            "width": 640,
+            "height": 480,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/74/Knill%27s_Monument_-_geograph.org.uk_-_107848.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Knill%27s_Monument_-_geograph.org.uk_-_107848.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/9210948",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Knill's Monument - geograph.org.uk - 107848",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "From <a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/photo/107848\">geograph.org.uk</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/profile/769\">Sheila Russell</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 2.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/2.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:John Payne memorial.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 2124585,
+            "width": 1897,
+            "height": 2783,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/John_Payne_memorial.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:John_Payne_memorial.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/5130424",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "John Payne memorial",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:(aeropagitica)&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:(aeropagitica) (page does not exist)\">(aeropagitica)</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:John Nott 02.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 66704,
+            "width": 365,
+            "height": 365,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/4/44/John_Nott_02.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:John_Nott_02.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/156457631",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "John Nott 02",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "This image has been <b>extracted</b> from another file",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "Unknown photographer",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Hepworth bronze Epidaurous.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 5777409,
+            "width": 4608,
+            "height": 3456,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Hepworth_bronze_Epidaurous.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Hepworth_bronze_Epidaurous.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/201612611",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Hepworth bronze Epidaurous",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Coejonathan&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Coejonathan (page does not exist)\">Coejonathan</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Barbara Hepworth Single Form Battersea.JPG",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 15511084,
+            "width": 3744,
+            "height": 5616,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Barbara_Hepworth_Single_Form_Battersea.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Barbara_Hepworth_Single_Form_Battersea.JPG",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/12270721",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Barbara Hepworth Single Form Battersea",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span> (<span lang=\"en\" dir=\"ltr\">Original text: <i><bdi lang=\"\">I (<a href=\"https://en.wikipedia.org/wiki/User:QuentinUK\" class=\"extiw\" title=\"en:User:QuentinUK\">QuentinUK</a> (<a href=\"https://en.wikipedia.org/wiki/User_talk:QuentinUK\" class=\"extiw\" title=\"en:User talk:QuentinUK\">talk</a>)) created this work entirely by myself.</bdi></i></span>)",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/User:QuentinUK\" class=\"extiw\" title=\"en:User:QuentinUK\">QuentinUK</a> (<a href=\"https://en.wikipedia.org/wiki/User_talk:QuentinUK\" class=\"extiw\" title=\"en:User talk:QuentinUK\">talk</a>)",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Barbara Hepworth (1966) by Erling Mandelmann.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 13553,
+            "width": 202,
+            "height": 300,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Barbara_Hepworth_%281966%29_by_Erling_Mandelmann.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Barbara_Hepworth_(1966)_by_Erling_Mandelmann.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/11470965",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Barbara Hepworth (1966) by Erling Mandelmann",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"http://www.erlingmandelmann.ch/portraits_all/viewer.php?sujet=Hepworth_Barbara&amp;nopage=6\">photo©ErlingMandelmann.ch</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Erling_Mandelmann\" class=\"extiw\" title=\"w:en:Erling Mandelmann\"><span title=\"Danish photographer (1935-2018)\">Erling Mandelmann</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:St Ives Street - panoramio (2).jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 1462619,
+            "width": 2403,
+            "height": 3029,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/St_Ives_Street_-_panoramio_%282%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:St_Ives_Street_-_panoramio_(2).jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/55092585",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "St Ives Street - panoramio (2)",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://web.archive.org/web/20161025124625/http://www.panoramio.com/photo/77389916\">https://web.archive.org/web/20161025124625/http://www.panoramio.com/photo/77389916</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/20161025124626/http://www.panoramio.com/user/163555?with_photo_id=77389916\">Lobster1</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:St Ives Poem.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 157016,
+            "width": 1600,
+            "height": 1200,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/St_Ives_Poem.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:St_Ives_Poem.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/174620096",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "St Ives Poem",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Fin.Seaman\" title=\"User:Fin.Seaman\">Fin.Seaman</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:St Ives Lifeboat Station viewed across the harbour.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 351036,
+            "width": 1024,
+            "height": 768,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/St_Ives_Lifeboat_Station_viewed_across_the_harbour.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:St_Ives_Lifeboat_Station_viewed_across_the_harbour.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/11831320",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "St Ives Lifeboat Station viewed across the harbour",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Geof_Sheppard\" title=\"User:Geof Sheppard\">Geof Sheppard</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:St Ives Guildhall (6649).jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 3557000,
+            "width": 2848,
+            "height": 4288,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/St_Ives_Guildhall_%286649%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:St_Ives_Guildhall_(6649).jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/47675870",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "St Ives Guildhall (6649)",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "Wikimedia UK",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Nilfanion\" title=\"User:Nilfanion\">Nilfanion</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:St Ives Cornwall Harbour promenade.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 12811128,
+            "width": 5616,
+            "height": 3159,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/St_Ives_Cornwall_Harbour_promenade.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:St_Ives_Cornwall_Harbour_promenade.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/109704596",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "St Ives Cornwall Harbour promenade",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Otto_Domes&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Otto Domes (page does not exist)\">Otto Domes</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:H I Babbage - Waiting for the Tide (St Ives Fishing Fleet) - Sarjeant Gallery.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 134125,
+            "width": 800,
+            "height": 686,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/H_I_Babbage_-_Waiting_for_the_Tide_%28St_Ives_Fishing_Fleet%29_-_Sarjeant_Gallery.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:H_I_Babbage_-_Waiting_for_the_Tide_(St_Ives_Fishing_Fleet)_-_Sarjeant_Gallery.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/96208886",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>Waiting for the Tide (St Ives Fishing Fleet) <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q102036773#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></i></div></div><div style=\"display: none;\">title QS:P1476,en:\"Waiting for the Tide (St Ives Fishing Fleet) <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q102036773#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Len,\"Waiting for the Tide (St Ives Fishing Fleet) <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q102036773#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://www.wikidata.org/wiki/Q78901710\" class=\"extiw\" title=\"d:Q78901710\"><span title=\"Australian born New Zealand artist (1875–1916)\">Herbert Ivan Babbage</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://collection.sarjeant.org.nz/explore\">https://collection.sarjeant.org.nz/explore</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Christopher Wood (1901-1930) - Cornish Fishermen, The Quay, St Ives - ABDAG000003 - Aberdeen City Council (Archives, Gallery and Museums Collection).jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 3914994,
+            "width": 2319,
+            "height": 1941,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Christopher_Wood_%281901-1930%29_-_Cornish_Fishermen%2C_The_Quay%2C_St_Ives_-_ABDAG000003_-_Aberdeen_City_Council_%28Archives%2C_Gallery_and_Museums_Collection%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Christopher_Wood_(1901-1930)_-_Cornish_Fishermen,_The_Quay,_St_Ives_-_ABDAG000003_-_Aberdeen_City_Council_(Archives,_Gallery_and_Museums_Collection).jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/112260689",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\nCornish Fishermen, The Quay, St Ives</div>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Christopher_Wood_(painter)\" class=\"extiw\" title=\"w:en:Christopher Wood (painter)\"><span title=\"English painter (1901-1930)\">Christopher Wood</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "Aberdeen City Council (Archives, Gallery and Museums Collection)",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:April in St Ives.JPG",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 1575135,
+            "width": 3280,
+            "height": 2460,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/April_in_St_Ives.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:April_in_St_Ives.JPG",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/32711671",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "April in St Ives",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Vdemedina&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Vdemedina (page does not exist)\">Vdemedina</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:2009 cornwall.st ives90-1.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 3086231,
+            "width": 2487,
+            "height": 1816,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/2009_cornwall.st_ives90-1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:2009_cornwall.st_ives90-1.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/191814235",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "2009 cornwall.st ives90-1",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "Commons",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "Char",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 2.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/2.0",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "ns": 6,
+        "title": "File:Stives1.jpg",
+        "missing": true,
+        "known": true,
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 141750,
+            "width": 800,
+            "height": 600,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Stives1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Stives1.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/1087056",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Stives1",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "photo shooting",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "waterborough",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 51251097,
+        "ns": 6,
+        "title": "File:George Charles Beresford - Virginia Woolf in 1902 - Restoration.jpg",
+        "imagerepository": "shared",
+        "imageinfo": [
+          {
+            "size": 2952959,
+            "width": 2924,
+            "height": 3994,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/George_Charles_Beresford_-_Virginia_Woolf_in_1902_-_Restoration.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:George_Charles_Beresford_-_Virginia_Woolf_in_1902_-_Restoration.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/50293324",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "George Charles Beresford - Virginia Woolf in 1902 - Restoration",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://bfox.wordpress.com/2010/12/24/virginia-woolf/\">Filippo Venturi Photography Blog</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:George_Charles_Beresford\" class=\"extiw\" title=\"w:en:George Charles Beresford\"><span title=\"British photographer (1864–1938)\">George Charles Beresford</span></a></bdi> / <bdi><a href=\"https://en.wikipedia.org/wiki/User:Adam_Cuerden\" class=\"extiw\" title=\"en:User:Adam Cuerden\">Adam Cuerden</a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 56483954,
+        "ns": 6,
+        "title": "File:St Ives Harbour Beach (2011) by Walter Scott (1974- ).jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 2384797,
+            "width": 3487,
+            "height": 2740,
+            "url": "https://upload.wikimedia.org/wikipedia/en/0/0b/St_Ives_Harbour_Beach_%282011%29_by_Walter_Scott_%281974-_%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://en.wikipedia.org/wiki/File:St_Ives_Harbour_Beach_(2011)_by_Walter_Scott_(1974-_).jpg",
+            "descriptionshorturl": "https://en.wikipedia.org/wiki/Special:Redirect/page/56483954",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "St Ives Harbour Beach (2011) by Walter Scott (1974- )",
+                "source": "mediawiki-metadata"
+              },
+              "Credit": {
+                "value": "<p>This image is my own work\n</p>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<p><a href=\"//en.wikipedia.org/wiki/User:Walter_H_Scott\" title=\"User:Walter H Scott\">Walter H Scott</a>\n</p>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC-BY-SA-4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "source": "commons-desc-page"
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      }
+    ]
+  }
+}

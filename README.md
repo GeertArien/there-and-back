@@ -265,6 +265,9 @@ where they come from.
   `en.wikipedia.org` and `commons.wikimedia.org` with a User-Agent naming
   the app and this repository; the browser loads the pictures from
   `upload.wikimedia.org`. Answers are kept 90 days (an empty one 7 days).
+  When Wikimedia is busy (it rate-limits shared addresses), a lookup waits
+  and retries a few times, and otherwise tries again later, from 10
+  minutes up to a few hours; the log says so.
 - **fixture**: generated placeholder pictures for the UK fixture places,
   for tests, CI and demos. No network.
 - **none** (the default without a geocoder): no pictures.

@@ -1,0 +1,758 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 72982,
+        "ns": 0,
+        "title": "Bath Abbey",
+        "index": -1,
+        "coordinates": [
+          {
+            "lat": 51.38138889,
+            "lon": -2.35888889,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_Abbey_from_the_South_West.jpg"
+      },
+      {
+        "pageid": 539584,
+        "ns": 0,
+        "title": "Roman Baths (Bath)",
+        "index": 0,
+        "coordinates": [
+          {
+            "lat": 51.3809,
+            "lon": -2.3595,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Roman_Baths_in_Bath_Spa,_England_-_July_2006.jpg"
+      },
+      {
+        "pageid": 539612,
+        "ns": 0,
+        "title": "Pulteney Bridge",
+        "index": 1,
+        "coordinates": [
+          {
+            "lat": 51.38305556,
+            "lon": -2.35777778,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Puente_Pulteney,_Bath,_Inglaterra,_2014-08-12,_DD_51.JPG"
+      },
+      {
+        "pageid": 1794799,
+        "ns": 0,
+        "title": "King Edward's School, Bath",
+        "index": 2,
+        "coordinates": [
+          {
+            "lat": 51.3863,
+            "lon": -2.3436,
+            "primary": true,
+            "globe": "earth"
+          }
+        ]
+      },
+      {
+        "pageid": 2385950,
+        "ns": 0,
+        "title": "Bath Spa railway station",
+        "index": 3,
+        "coordinates": [
+          {
+            "lat": 51.3775,
+            "lon": -2.3564,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "2017_at_Bath_Spa_-_Dorchester_Street_entrance.JPG"
+      },
+      {
+        "pageid": 4674266,
+        "ns": 0,
+        "title": "Recreation Ground, Bath",
+        "index": 4,
+        "coordinates": [
+          {
+            "lat": 51.38222222,
+            "lon": -2.35527778,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_Recreation_rugby_ground,_2015.jpg"
+      },
+      {
+        "pageid": 5939592,
+        "ns": 0,
+        "title": "North Road Quarry, Bath",
+        "index": 5,
+        "coordinates": [
+          {
+            "lat": 51.37997,
+            "lon": -2.33617,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "North_Road_Quarry,_Bath.jpg"
+      },
+      {
+        "pageid": 6839309,
+        "ns": 0,
+        "title": "Bath Locks",
+        "index": 6,
+        "coordinates": [
+          {
+            "lat": 51.37694444,
+            "lon": -2.35180556,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_deep_lock.JPG"
+      },
+      {
+        "pageid": 7900603,
+        "ns": 0,
+        "title": "Heart Bath",
+        "index": 7,
+        "coordinates": [
+          {
+            "lat": 51.3782,
+            "lon": -2.3576,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "The_Heart_Network_logo.svg"
+      },
+      {
+        "pageid": 8282958,
+        "ns": 0,
+        "title": "Great Pulteney Street",
+        "index": 8,
+        "coordinates": [
+          {
+            "lat": 51.3844,
+            "lon": -2.3543,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "GreatPulteneyStreet.jpg"
+      },
+      {
+        "pageid": 9720721,
+        "ns": 0,
+        "title": "St Mary the Virgin's Church, Bathwick",
+        "index": 9,
+        "coordinates": [
+          {
+            "lat": 51.38416667,
+            "lon": -2.35111111,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "St_Mary's_Church,_Bathwick,_2015.jpg"
+      },
+      {
+        "pageid": 9738714,
+        "ns": 0,
+        "title": "St Matthew's Church, Widcombe",
+        "index": 10,
+        "coordinates": [
+          {
+            "lat": 51.37638889,
+            "lon": -2.35194444,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "St_Matthew's_Church,_Widcombe.jpg"
+      },
+      {
+        "pageid": 9798610,
+        "ns": 0,
+        "title": "St John's Church, Bath",
+        "index": 11,
+        "coordinates": [
+          {
+            "lat": 51.37982,
+            "lon": -2.35558,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "St_John_the_Evangelist,_Bath,_with_hall_and_office.jpg"
+      },
+      {
+        "pageid": 9898049,
+        "ns": 0,
+        "title": "St Mary's Church, Bathwick",
+        "index": 12,
+        "coordinates": [
+          {
+            "lat": 51.38416667,
+            "lon": -2.35111111,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bathwick_Old_Church_(1818).jpg"
+      },
+      {
+        "pageid": 13945042,
+        "ns": 0,
+        "title": "Holburne Museum",
+        "index": 13,
+        "coordinates": [
+          {
+            "lat": 51.38566,
+            "lon": -2.3511,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "The_Holburne_Museum,_July_2016.jpg"
+      },
+      {
+        "pageid": 16086647,
+        "ns": 0,
+        "title": "Bath bus station",
+        "index": 14,
+        "coordinates": [
+          {
+            "lat": 51.3779,
+            "lon": -2.3591,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_Bus_Station_First_66729_WX54XCO_42910_WX05RVU.jpg"
+      },
+      {
+        "pageid": 19445429,
+        "ns": 0,
+        "title": "SouthGate",
+        "index": 15,
+        "coordinates": [
+          {
+            "lat": 51.3786,
+            "lon": -2.3583,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Southgate_Place,_Bath,_from_east.jpg"
+      },
+      {
+        "pageid": 20338840,
+        "ns": 0,
+        "title": "St Thomas à Becket Church, Widcombe",
+        "index": 16,
+        "coordinates": [
+          {
+            "lat": 51.373425,
+            "lon": -2.346556,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "St_Thomas_a_Becket_Church,_Widcombe_(geograph_978274).jpg"
+      },
+      {
+        "pageid": 20340107,
+        "ns": 0,
+        "title": "Widcombe, Bath",
+        "index": 17,
+        "coordinates": [
+          {
+            "lat": 51.376,
+            "lon": -2.352,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Widcombe_Crescent_Bath.jpg"
+      },
+      {
+        "pageid": 20344930,
+        "ns": 0,
+        "title": "Widcombe Manor House",
+        "index": 18,
+        "coordinates": [
+          {
+            "lat": 51.3735,
+            "lon": -2.3471,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Widcombemanor_restored.jpg"
+      },
+      {
+        "pageid": 22423064,
+        "ns": 0,
+        "title": "Ralph Allen's Town House",
+        "index": 19,
+        "coordinates": [
+          {
+            "lat": 51.3808,
+            "lon": -2.3586,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Ralph_Allen_Town_House,_Bath._-_geograph.org.uk_-_1759922.jpg"
+      },
+      {
+        "pageid": 23705886,
+        "ns": 0,
+        "title": "Grand Pump Room",
+        "index": 20,
+        "coordinates": [
+          {
+            "lat": 51.38111111,
+            "lon": -2.35944444,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Grand_Pump_Room_Bath.jpg"
+      },
+      {
+        "pageid": 23739919,
+        "ns": 0,
+        "title": "Guildhall, Bath",
+        "index": 21,
+        "coordinates": [
+          {
+            "lat": 51.38194444,
+            "lon": -2.35888889,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_MMB_06_Crown_Court.jpg"
+      },
+      {
+        "pageid": 23753010,
+        "ns": 0,
+        "title": "Duke Street, Bath",
+        "index": 22,
+        "coordinates": [
+          {
+            "lat": 51.38027778,
+            "lon": -2.35555556,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Duke_Street_Bath.jpg"
+      },
+      {
+        "pageid": 23754309,
+        "ns": 0,
+        "title": "Sydney Place, Bath",
+        "index": 23,
+        "coordinates": [
+          {
+            "lat": 51.38583333,
+            "lon": -2.35138889,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Sydney_Place_Bath.jpg"
+      },
+      {
+        "pageid": 23791740,
+        "ns": 0,
+        "title": "North Parade, Bath",
+        "index": 24,
+        "coordinates": [
+          {
+            "lat": 51.38083333,
+            "lon": -2.35666667,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "North_Parade_bridge.jpg"
+      },
+      {
+        "pageid": 23793196,
+        "ns": 0,
+        "title": "South Parade, Bath",
+        "index": 25,
+        "coordinates": [
+          {
+            "lat": 51.37994444,
+            "lon": -2.35619444,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "South_Parade_Bath.jpg"
+      },
+      {
+        "pageid": 24003504,
+        "ns": 0,
+        "title": "Laura Place, Bath",
+        "index": 26,
+        "coordinates": [
+          {
+            "lat": 51.38363889,
+            "lon": -2.35630556,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Laura_Place_Bath.jpg"
+      },
+      {
+        "pageid": 24152009,
+        "ns": 0,
+        "title": "Bathwick Hill",
+        "index": 27,
+        "coordinates": [
+          {
+            "lat": 51.37944444,
+            "lon": -2.34277778,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bathwick_Hill,_Bath,_Somerset,_UK_-_Diliff.jpg"
+      },
+      {
+        "pageid": 24191597,
+        "ns": 0,
+        "title": "Johnstone Street, Bath",
+        "index": 28,
+        "coordinates": [
+          {
+            "lat": 51.38305556,
+            "lon": -2.35583333,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Johnstone_Street,_Bath.JPG"
+      },
+      {
+        "pageid": 24211579,
+        "ns": 0,
+        "title": "Widcombe Crescent, Bath",
+        "index": 29,
+        "coordinates": [
+          {
+            "lat": 51.375,
+            "lon": -2.34972222,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Widcombe_Crescent_Bath.jpg"
+      },
+      {
+        "pageid": 24413322,
+        "ns": 0,
+        "title": "Buildings and architecture of Bath",
+        "index": 30,
+        "coordinates": [
+          {
+            "lat": 51.38138889,
+            "lon": -2.35861111,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Aerial.view.of.bath.arp.jpg"
+      },
+      {
+        "pageid": 26198183,
+        "ns": 0,
+        "title": "Bath Abbey Cemetery",
+        "index": 31,
+        "coordinates": [
+          {
+            "lat": 51.3701,
+            "lon": -2.3481,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_Abbey_Cemetery.jpg"
+      },
+      {
+        "pageid": 28635883,
+        "ns": 0,
+        "title": "Bath Cricket Club Ground",
+        "index": 32,
+        "coordinates": [
+          {
+            "lat": 51.38035,
+            "lon": -2.35357,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_Cricket_Club.jpg"
+      },
+      {
+        "pageid": 30261940,
+        "ns": 0,
+        "title": "Empire Hotel, Bath",
+        "index": 33,
+        "coordinates": [
+          {
+            "lat": 51.38222222,
+            "lon": -2.35777778,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Former_Empire_Hotel_and_Pulteney_Bridge,_Bath.jpg"
+      },
+      {
+        "pageid": 30866285,
+        "ns": 0,
+        "title": "Old Orchard Street Theatre",
+        "index": 34,
+        "coordinates": [
+          {
+            "lat": 51.38,
+            "lon": -2.35777778,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Old_Orchard_Street_Theatre.JPG"
+      },
+      {
+        "pageid": 31430055,
+        "ns": 0,
+        "title": "Sham Castle",
+        "index": 35,
+        "coordinates": [
+          {
+            "lat": 51.3825,
+            "lon": -2.3375,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Ralph_Allens_Castle_-_geograph.org.uk_-_1762356.jpg"
+      },
+      {
+        "pageid": 33040149,
+        "ns": 0,
+        "title": "Lyncombe, Bath",
+        "index": 36,
+        "coordinates": [
+          {
+            "lat": 51.373,
+            "lon": -2.3563,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Greenway_Lane,_Bath_-_geograph.org.uk_-_896178.jpg"
+      },
+      {
+        "pageid": 39686773,
+        "ns": 0,
+        "title": "Sydney Gardens",
+        "index": 37,
+        "coordinates": [
+          {
+            "lat": 51.3862,
+            "lon": -2.3499,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Kennet_and_Avon_canal_-_geograph.org.uk_-_340531.jpg"
+      },
+      {
+        "pageid": 40907228,
+        "ns": 0,
+        "title": "Crowe Hall",
+        "index": 38,
+        "coordinates": [
+          {
+            "lat": 51.37416667,
+            "lon": -2.34638889,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Crowe_Hall,_Widcombe_Hill,_Bath_-_geograph.org.uk_-_7883901.jpg"
+      },
+      {
+        "pageid": 42942462,
+        "ns": 0,
+        "title": "Argyle Street, Bath",
+        "index": 39,
+        "coordinates": [
+          {
+            "lat": 51.38333333,
+            "lon": -2.35722222,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Argyle_Street,_Bath_-_June_2014.jpg"
+      },
+      {
+        "pageid": 43654834,
+        "ns": 0,
+        "title": "Smallcombe Cemetery",
+        "index": 40,
+        "coordinates": [
+          {
+            "lat": 51.3758,
+            "lon": -2.3431,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Smallcombe_Cemetery_-_general_view.jpg"
+      },
+      {
+        "pageid": 52371631,
+        "ns": 0,
+        "title": "Pierrepont Place, Bath",
+        "index": 41,
+        "coordinates": [
+          {
+            "lat": 51.380353,
+            "lon": -2.357585,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Pierrepont_Place,_Bath_-_geograph.org.uk_-_940240.jpg"
+      },
+      {
+        "pageid": 58560059,
+        "ns": 0,
+        "title": "Bath Skyline",
+        "index": 42,
+        "coordinates": [
+          {
+            "lat": 51.3783,
+            "lon": -2.3454508,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "View_from_Bath_Skyline_Walk_-_geograph.org.uk_-_949375.jpg"
+      },
+      {
+        "pageid": 59884273,
+        "ns": 0,
+        "title": "Parade Gardens",
+        "index": 43,
+        "coordinates": [
+          {
+            "lat": 51.38119,
+            "lon": -2.35667,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_parade_gardens.JPG"
+      },
+      {
+        "pageid": 64820401,
+        "ns": 0,
+        "title": "Bath power station",
+        "index": 44,
+        "coordinates": [
+          {
+            "lat": 51.37777778,
+            "lon": -2.35888889,
+            "primary": true,
+            "globe": "earth"
+          }
+        ]
+      },
+      {
+        "pageid": 71037515,
+        "ns": 0,
+        "title": "Bath Pavilion",
+        "index": 45,
+        "coordinates": [
+          {
+            "lat": 51.3812,
+            "lon": -2.3537,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Bath_Pavilion,_from_west.jpg"
+      },
+      {
+        "pageid": 77416803,
+        "ns": 0,
+        "title": "Old Police Station, Bath",
+        "index": 46,
+        "coordinates": [
+          {
+            "lat": 51.381979,
+            "lon": -2.358169,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Former_police_station_and_archway,_Grand_Parade,_Bath_-_geograph.org.uk_-_3802795.jpg"
+      },
+      {
+        "pageid": 78055508,
+        "ns": 0,
+        "title": "Orange Grove, Bath",
+        "index": 47,
+        "coordinates": [
+          {
+            "lat": 51.38182,
+            "lon": -2.35802,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Obelisco_de_Orange_Grove,_Bath,_Inglaterra,_2014-08-12,_DD_01.JPG"
+      },
+      {
+        "pageid": 83793408,
+        "ns": 0,
+        "title": "Royal Hotel, Bath",
+        "index": 48,
+        "coordinates": [
+          {
+            "lat": 51.378111,
+            "lon": -2.35672,
+            "primary": true,
+            "globe": "earth"
+          }
+        ],
+        "pageimage": "Royal_Hotel,_Manvers_Street,_Bath_-_geograph.org.uk_-_3804513.jpg"
+      }
+    ]
+  },
+  "limits": {
+    "coordinates": 500
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "retryAfter": "5",
+  "body": {
+    "error": {
+      "code": "maxlag",
+      "info": "Waiting for 10.64.0.173: 0.954071 seconds lagged.",
+      "host": "10.64.0.173",
+      "lag": 0.954071,
+      "type": "db",
+      "docref": "See https://en.wikipedia.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+    },
+    "servedby": "mw-api-ext.eqiad.canary-7fbb67484f-gc7q8"
+  }
+}

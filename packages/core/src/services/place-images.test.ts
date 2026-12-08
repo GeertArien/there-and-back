@@ -117,17 +117,24 @@ describe("PlaceImageService", () => {
     expect(entry!.version).toBe(2);
   });
 
-  it("a failed lookup is not cached as 'none', not pending again this run, and logged; refresh tries again", async () => {
-    const { provider, cache, queue, service, logged } = setup();
+  it("a failed lookup is not cached as 'none', logged, and tried again later (10 min, then 20); refresh tries at once", async () => {
+    const { provider, cache, queue, service, logged, advance } = setup();
     queue.start();
     provider.answers.set("Bath", new ImagesUnavailableError("Wikimedia answered HTTP 503"));
     await service.forPlaces([place("Bath")]);
     await queue.idle();
     expect(cache.entries.size).toBe(0);
-    expect(logged).toEqual(['images: no pictures for "Bath" for now: Wikimedia answered HTTP 503']);
+    expect(logged).toEqual(['images: no pictures for "Bath" for now (trying again in 10 min): Wikimedia answered HTTP 503']);
+    // Until the pause is over: not pending, not asked.
     expect((await service.forPlaces([place("Bath")])).get("p-Bath")!.pending).toBe(false);
     await queue.idle();
     expect(provider.queries).toHaveLength(1);
+
+    advance(10 * 60 * 1000);
+    expect((await service.forPlaces([place("Bath")])).get("p-Bath")!.pending).toBe(true);
+    await queue.idle();
+    expect(provider.queries).toHaveLength(2);
+    expect(logged[1]).toMatch(/trying again in 20 min/);
 
     provider.answers.set("Bath", [picture(3)]);
     await service.refresh(place("Bath"));

@@ -22,7 +22,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "geo:record-fixtures": "NODE_USE_ENV_PROXY=1 node scripts/record-geo-fixtures.ts"
+    "geo:record-fixtures": "NODE_USE_ENV_PROXY=1 node scripts/record-geo-fixtures.ts",
+    "images:record-fixtures": "tsup && NODE_USE_ENV_PROXY=1 node scripts/record-image-fixtures.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",
