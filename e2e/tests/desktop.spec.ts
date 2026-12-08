@@ -164,3 +164,41 @@ test("the assistant sits beside the page, and the page stays usable", async ({ p
   const wide = (await page.getByRole("main").boundingBox())!;
   expect(wide.width).toBeGreaterThan(main.width);
 });
+
+test("pictures and groups on a wide page: the strip over both columns, a group's places lit on the map, the slideshow by keyboard", async ({ page }) => {
+  const tripId = await api.ukTrip("Wide pictures");
+  const places = await api.placesSettled(tripId);
+
+  await test.step("an itinerary: the strip above the list and the map, the map still in view", async () => {
+    await openItinerary(page, api, tripId, slowName);
+    const strip = (await page.getByRole("list", { name: `Pictures of the places in ${slowName}` }).boundingBox())!;
+    const map = (await page.locator(".leaflet-container").first().boundingBox())!;
+    const list = (await stopList(page, slowName).boundingBox())!;
+    expect(strip.y + strip.height).toBeLessThanOrEqual(map.y);
+    expect(strip.y + strip.height).toBeLessThanOrEqual(list.y);
+    expect(map.y).toBeLessThan(800);
+  });
+
+  await test.step("Places: pointing at a region's heading lights up its places on the map", async () => {
+    await page.goto(`/trips/${tripId}/route/places`);
+    await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible();
+    await page.getByRole("heading", { level: 3, name: "Wales" }).hover();
+    await expect(page.locator(".leaflet-marker-icon.is-hot")).toHaveCount(places.filter((p) => p.region === "Wales").length);
+    await page.mouse.move(5, 5);
+    await expect(page.locator(".leaflet-marker-icon.is-hot")).toHaveCount(0);
+  });
+
+  await test.step("a place's slideshow: arrows on the picture and the arrow keys", async () => {
+    const bath = await api.place(places.find((p) => p.name === "Bath")!.id);
+    await page.goto(`/trips/${tripId}/route/places/${bath.id}`);
+    const gallery = page.getByRole("region", { name: "Pictures of Bath" });
+    await expect(gallery).toContainText(`1 / ${bath.images!.length}`);
+    await gallery.getByRole("button", { name: "Next picture" }).click();
+    await expect(gallery).toContainText(`2 / ${bath.images!.length}`);
+    await page.keyboard.press("ArrowRight");
+    await expect(gallery).toContainText(`3 / ${bath.images!.length}`);
+    await expect(gallery.getByRole("link", { name: bath.images![2]!.credit })).toHaveAttribute("href", bath.images![2]!.sourcePageUrl);
+    await page.keyboard.press("ArrowLeft");
+    await expect(gallery).toContainText(`2 / ${bath.images!.length}`);
+  });
+});
