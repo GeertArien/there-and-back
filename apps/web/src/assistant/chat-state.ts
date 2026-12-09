@@ -13,13 +13,22 @@ export type UndoState =
   | { status: "refused"; message: string };
 
 export type ChatItem =
-  /** What the person said; for a flow, the flow's title, never its long prompt. */
-  | { kind: "user"; id: number; text: string; flow?: boolean }
-  | { kind: "assistant"; id: number; text: string }
+  /**
+   * What someone said; for a flow, the flow's title, never its long prompt.
+   * A stored message knows who wrote it (`author`, `mine`) and when (`at`).
+   */
+  | { kind: "user"; id: number; text: string; flow?: boolean; author?: string; mine?: boolean; at?: string }
+  | { kind: "assistant"; id: number; text: string; at?: string }
   /** A change the assistant made, with its own undo. */
   | { kind: "change"; id: number; changeId: string; summary: string; undo: UndoState }
-  /** One plain sentence from the app: "quiet" for how things went, "problem" when something failed. */
-  | { kind: "notice"; id: number; tone: "quiet" | "problem"; text: string };
+  /**
+   * One plain sentence from the app: "quiet" for how things went, "problem"
+   * when something failed. `retry`: the message to send again, for an answer
+   * that did not finish.
+   */
+  | { kind: "notice"; id: number; tone: "quiet" | "problem"; text: string; retry?: string }
+  /** Where a summary took over for the assistant: everything above is read from it. */
+  | { kind: "summary"; id: number; text: string };
 
 export interface ChatState {
   /** The server's conversation, once it has named one. */
@@ -36,7 +45,8 @@ export interface ChatState {
 }
 
 export type ChatAction =
-  | { type: "send"; text: string; flow?: boolean }
+  /** `author` and `at`: this person's name and the time, shown like a stored message's. */
+  | { type: "send"; text: string; flow?: boolean; author?: string; at?: string }
   | { type: "event"; event: ChatEvent }
   /** Refused before any answer (409, 503, offline…): the message was not taken. */
   | { type: "rejected"; message: string }
@@ -47,7 +57,11 @@ export type ChatAction =
   | { type: "undo"; itemId: number; undo: UndoState }
   | { type: "reset" }
   /** The stored conversation, read from the server (after a reload, or when someone else wrote in it). */
-  | { type: "loaded"; conversationId: string; items: DistributiveOmit<ChatItem, "id">[] };
+  | { type: "loaded"; conversationId: string; items: DistributiveOmit<ChatItem, "id">[] }
+  /** Older messages of the same conversation, read on request: they go above. */
+  | { type: "older"; conversationId: string; items: DistributiveOmit<ChatItem, "id">[] }
+  /** A line from the app at the end of the thread, outside a run (compaction's result). */
+  | { type: "note"; tone: "quiet" | "problem"; text: string };
 
 export const initialChat: ChatState = { conversationId: null, items: [], running: false, tools: [], writing: false, nextId: 1 };
 
@@ -58,6 +72,9 @@ export const NOTICES = {
     "The connection dropped before the answer was finished. The changes listed above stay; send again to carry on.",
   forgotten: "The server no longer had the earlier conversation, so this carries on in a new one.",
   reloaded: "The page was reloaded while the assistant was answering, so the answer stops there.",
+  /** An answer left unfinished by something other than Stop (the server restarted). */
+  unfinished: "This answer stopped before it was finished.",
+  summary: "Older messages above are summarised for the assistant.",
   done: {
     "step-limit": "I stopped after many steps — say “continue” to go on.",
     max_tokens: "The answer got too long and was cut off. Ask for the rest, or for a shorter answer.",
@@ -79,7 +96,19 @@ const settle = (state: ChatState): ChatState => ({ ...state, running: false, too
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "send":
-      return { ...push(state, { kind: "user", text: action.text, ...(action.flow ? { flow: true } : {}) }), running: true, tools: [], writing: false };
+      return {
+        ...push(state, {
+          kind: "user",
+          text: action.text,
+          ...(action.flow ? { flow: true } : {}),
+          mine: true,
+          ...(action.author ? { author: action.author } : {}),
+          ...(action.at ? { at: action.at } : {}),
+        }),
+        running: true,
+        tools: [],
+        writing: false,
+      };
 
     case "rejected": {
       // The person's message was not taken: it goes back to the input box
@@ -110,6 +139,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const items = action.items.map((item, i) => ({ ...item, id: state.nextId + i }) as ChatItem);
       return { ...initialChat, conversationId: action.conversationId, items, nextId: state.nextId + items.length };
     }
+
+    case "older": {
+      if (action.conversationId !== state.conversationId) return state;
+      const items = action.items.map((item, i) => ({ ...item, id: state.nextId + i }) as ChatItem);
+      return { ...state, items: [...items, ...state.items], nextId: state.nextId + items.length };
+    }
+
+    case "note":
+      return push(state, { kind: "notice", tone: action.tone, text: action.text });
 
     case "event":
       return onEvent(state, action.event);
@@ -180,38 +218,60 @@ export function activity(state: ChatState): string | null {
 
 // --- The stored thread (decision 58) ---------------------------------------------
 
-/** The server's words for how an answer ended, as the thread shows them. */
-const ENDINGS: Record<string, string> = {
-  interrupted: NOTICES.stopped,
-};
-
 /**
- * A stored thread as transcript items: the person's messages, the
- * answers' text and changes in order (with Undo, or "undone" from the
- * change log), and a sentence where an answer did not finish. Summaries are
- * for the assistant; this panel leaves them out.
+ * A stored thread as transcript items: what people wrote (with who and
+ * when), the answers' text and changes in order (with Undo, or "undone"
+ * from the change log), a sentence where an answer did not finish (with the
+ * message to ask again), and a marker where a summary took over for the
+ * assistant. `isMe` tells this person's own messages apart.
  */
-export function itemsFromMessages(messages: MessageView[]): DistributiveOmit<ChatItem, "id">[] {
+export function itemsFromMessages(
+  messages: MessageView[],
+  isMe: (author: MessageView["author"]) => boolean = () => false,
+): DistributiveOmit<ChatItem, "id">[] {
   const items: DistributiveOmit<ChatItem, "id">[] = [];
+  // The person's words before an answer, to send again; never a flow's title.
+  let asked: string | undefined;
   for (const m of messages) {
     if (m.role === "user") {
-      items.push({ kind: "user", text: m.text, ...(m.flow ? { flow: true } : {}) });
+      items.push({
+        kind: "user",
+        text: m.text,
+        ...(m.flow ? { flow: true } : {}),
+        author: m.author.label,
+        ...(isMe(m.author) ? { mine: true } : {}),
+        at: m.createdAt,
+      });
+      asked = m.flow ? undefined : m.text;
       continue;
     }
-    if (m.role !== "assistant") continue;
+    if (m.role === "summary") {
+      items.push({ kind: "summary", text: NOTICES.summary });
+      continue;
+    }
+    let first = true;
     for (const part of m.parts) {
       if (part.type === "text") {
         const last = items.at(-1);
         if (last?.kind === "assistant") last.text += part.text;
-        else items.push({ kind: "assistant", text: part.text });
+        else items.push({ kind: "assistant", text: part.text, ...(first ? { at: m.createdAt } : {}) });
+        first = false;
       } else if (part.type === "change") {
         items.push({ kind: "change", changeId: part.changeId, summary: part.summary, undo: part.undone ? { status: "undone" } : { status: "idle" } });
       }
     }
-    if (m.status === "failed") items.push({ kind: "notice", tone: "problem", text: m.error ?? NOTICES.done.other });
-    else if (m.status === "interrupted") items.push({ kind: "notice", tone: "quiet", text: ENDINGS.interrupted! });
-    else if (m.status === "done" && m.doneReason && m.doneReason !== "end" && m.doneReason in NOTICES.done) {
-      items.push({ kind: "notice", tone: m.doneReason === "aborted" ? "quiet" : "problem", text: NOTICES.done[m.doneReason as Exclude<DoneReason, "end">] });
+    const retry = asked ? { retry: asked } : {};
+    if (m.status === "failed") items.push({ kind: "notice", tone: "problem", text: m.error ?? NOTICES.done.other, ...retry });
+    else if (m.status === "interrupted") {
+      // Stop pressed reads as before; a run cut off by a restart says what happened.
+      items.push({ kind: "notice", tone: "quiet", text: m.doneReason === "aborted" ? NOTICES.stopped : NOTICES.unfinished, ...retry });
+    } else if (m.status === "done" && m.doneReason && m.doneReason !== "end" && m.doneReason in NOTICES.done) {
+      items.push({
+        kind: "notice",
+        tone: m.doneReason === "aborted" ? "quiet" : "problem",
+        text: NOTICES.done[m.doneReason as Exclude<DoneReason, "end">],
+        ...(m.doneReason === "aborted" || m.doneReason === "other" ? retry : {}),
+      });
     }
   }
   return items;
@@ -244,6 +304,8 @@ const isItem = (v: unknown): v is ChatItem => {
       return typeof i.changeId === "string" && typeof i.summary === "string" && !!i.undo && typeof i.undo === "object";
     case "notice":
       return typeof i.text === "string" && (i.tone === "quiet" || i.tone === "problem");
+    case "summary":
+      return typeof i.text === "string";
     default:
       return false;
   }

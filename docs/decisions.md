@@ -1849,3 +1849,68 @@ them as prompts; the in-app chat as starting actions (decision 42).
     - **Book ahead** lists the connections between the stops' ideas, in
       route order: mode and name (a link to the leg), from → to and the
       date, and the operator's link.
+61. **Conversations in the web app** (follows 58: the list, renaming,
+    deleting and compacting were left for the web app). Taken on the
+    owner's behalf:
+    - **One panel, two views.** The assistant's panel shows either the
+      open conversation or the list of conversations, on a phone and
+      beside the page on a laptop alike; there is no second column. The
+      header holds the open conversation's title and subject ("About
+      Bath"), and four quiet icon buttons: Conversations, New
+      conversation, a menu (Rename…, Summarise older messages, Delete…)
+      and Close. No badges or unread counts.
+    - **The list.** Newest first, each row with its title, subject, who
+      started it, and when it was last used, or "answering…" while the
+      assistant is busy in it. On a place or itinerary page the
+      conversations about it come first under "About X", then "Other
+      conversations". A stop page counts as its place, a leg as its
+      itinerary. While an answer is running, switching waits until it
+      has finished.
+    - **Which conversation opens** when the panel opens. First the one
+      the person picked (or started) during this visit, meaning in this
+      tab since it opened the trip; a reload forgets the pick, except a
+      new conversation still being written. Then, on a place or
+      itinerary page, the newest about it, or the one this device had
+      open if that one is about it. Then the one this device had open,
+      if it still exists; then the trip's latest; otherwise a new one.
+      "This device" is localStorage, per trip
+      (`there-and-back.conversation.<tripId>`), so two people, or one
+      person on a phone and a laptop, each come back to their own.
+      Moving between pages with the panel open keeps the conversation.
+    - **Starting one.** "New conversation" (also what clearing means)
+      starts a trip-wide one; on a place or itinerary page the list also
+      offers "New conversation about Bath" / "…about this itinerary". A
+      place page has a quiet "Ask the assistant about Bath" under its
+      ideas. Nothing is stored until the first message: the web app then
+      creates the conversation with its subject and a title (the
+      starter's, or the first words of the message, as the server would
+      name it), and sends the message into it. The flows (interview,
+      options, mix) stay for trip-wide conversations; a new place
+      conversation offers three starters instead: places to eat, things
+      to see and do, public transport.
+    - **Rename and delete** are open to every member, as on the server.
+      Delete asks first and says it cannot be undone, is removed for
+      everyone, and that the changes made stay. **Summarise older
+      messages** says in one line what it does; "busy" and "not
+      available" come back as one plain sentence and change nothing.
+    - **The thread.** Names show on messages when the trip has more than
+      one member, and always on someone else's; the time shows on a tap.
+      A summary is a thin line ("Older messages above are summarised for
+      the assistant"). An answer that failed or stopped half way says so
+      calmly with "Ask again", which resends the question. Older
+      messages load with "Show earlier messages"; the thread stays at
+      the bottom unless the person scrolled up.
+    - **Shared use.** The list and the open thread follow the live
+      `conversation` events. While someone else's question is being
+      answered the panel says "Ann is asking the assistant; you can
+      send once it has finished" and Send waits; a 409 from the server
+      says the same. If another member renames the open conversation
+      the header changes; if they delete it, the list opens with one
+      sentence saying who deleted it.
+    - **"Looking at: Bath"** above the message box says what the
+      assistant is told about the page, so the context is never a
+      surprise.
+    - **Idea kinds** group ideas under Eat, See, Do, Getting around and
+      Other, in that order, on the place page and the stop page; headings
+      only appear once an idea has a kind other than Other. The idea form
+      has a Kind selector, default Other.

@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getAssistantStatus } from "@/lib/api";
+import { getAssistantStatus, listConversations } from "@/lib/api";
 
 export const ASSISTANT_STATUS_KEY = ["assistant"] as const;
 
@@ -13,3 +13,16 @@ export const assistantStatusQuery = queryOptions({
   queryFn: ({ signal }) => getAssistantStatus(signal),
   staleTime: Infinity,
 });
+
+/**
+ * The trip's conversations, newest first (decision 58). Not under the
+ * trip's key: a change to the trip does not change them. Live
+ * `conversation` events and the chat's own requests refetch it.
+ */
+export const conversationsKey = (tripId: string) => ["conversations", tripId] as const;
+
+export const conversationsQuery = (tripId: string) =>
+  queryOptions({
+    queryKey: conversationsKey(tripId),
+    queryFn: ({ signal }) => listConversations(tripId, signal).then((r) => r.conversations),
+  });

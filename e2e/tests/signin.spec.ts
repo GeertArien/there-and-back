@@ -356,3 +356,48 @@ test("a conversation is shared with the trip: the member sees it, continues it, 
   await ann.context.close();
   await bob.context.close();
 });
+
+test("a shared conversation names who wrote each message, and Ann's panel follows Bob's question live", async ({ browser }) => {
+  const ann = await person(browser);
+  const bob = await person(browser);
+  await signIn(ann.page, "Ann");
+  await signIn(bob.page, "Bob");
+  const tripId = await newTrip(ann.page, "Two voices");
+  const made = await ann.page.request.post(`/api/trips/${tripId}/places`, { data: { name: "Bath" }, headers: CSRF });
+  expect(made.status(), await made.text()).toBe(200);
+  await shareWithBob(ann.page, tripId);
+
+  await openTrip(ann.page, tripId);
+  await ann.page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const annPanel = ann.page.getByRole("dialog", { name: "Assistant" });
+  await annPanel.getByRole("textbox", { name: "Message" }).fill("Star Bath");
+  await annPanel.getByRole("button", { name: "Send" }).click();
+  const annLog = annPanel.getByRole("log", { name: "Conversation" });
+  await expect(annLog).toContainText("Gave Bath 3 stars (must see).", { timeout: 15_000 });
+  await expect(annLog).toHaveAttribute("aria-busy", "false");
+  // Two members: every message says who wrote it, Ann's own too.
+  await expect(annLog.getByText("Ann", { exact: true })).toBeVisible();
+
+  await openTrip(bob.page, tripId);
+  await bob.page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const bobPanel = bob.page.getByRole("dialog", { name: "Assistant" });
+  const bobLog = bobPanel.getByRole("log", { name: "Conversation" });
+  await expect(bobLog.getByText("Ann", { exact: true })).toBeVisible();
+  // The list says who started it.
+  await bobPanel.getByRole("button", { name: "Conversations", exact: true }).click();
+  await expect(bobPanel.getByRole("region", { name: "Conversations" }).getByRole("button")).toHaveText([/Star Bath.*by Ann/]);
+  await bobPanel.getByRole("button", { name: "Back to the conversation" }).click();
+  await bobPanel.getByRole("textbox", { name: "Message" }).fill("Give Bath 2 stars");
+  await bobPanel.getByRole("button", { name: "Send" }).click();
+  await expect(bobLog).toContainText("Gave Bath 2 stars", { timeout: 15_000 });
+  await expect(bobLog).toHaveAttribute("aria-busy", "false");
+
+  // Ann's open panel: Bob's message under his name, and the answer, without a reload.
+  await expect(annLog.getByText("Bob", { exact: true })).toBeVisible();
+  await expect(annLog).toContainText("Gave Bath 2 stars");
+  await expect(annLog).toHaveAttribute("aria-busy", "false");
+  await expect(annPanel.getByRole("button", { name: "Send" })).toBeVisible();
+
+  await ann.context.close();
+  await bob.context.close();
+});

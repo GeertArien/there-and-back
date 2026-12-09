@@ -1,9 +1,10 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Settings } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { AssistantSlot } from "@/components/AssistantSlot";
+import { assistantPanel } from "@/assistant/panel-store";
 import { LoadState } from "@/components/LoadState";
 import { ApiError } from "@/lib/api";
 import { PAGE_PADDING, PAGE_WIDTH } from "@/lib/layout";
@@ -29,7 +30,11 @@ export function TripShell() {
   const location = useLocation();
   useLiveUpdates(tripId);
   const trip = useQuery(tripQuery(tripId));
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  // In a store, not here: a page can open it too ("Ask the assistant about Bath").
+  const assistantOpen = useStore(assistantPanel, (s) => s.open);
+  const setAssistantOpen = (open: boolean) => assistantPanel.setOpen(open);
+  // Leaving the trip closes it, as when it lived in this component.
+  useEffect(() => () => assistantPanel.setOpen(false), []);
   const tabs = showViewTabs(VIEWS);
 
   const missing = trip.error instanceof ApiError && trip.error.code === "not_found";

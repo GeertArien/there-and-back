@@ -203,6 +203,50 @@ test("pictures and groups on a wide page: the strip over both columns, a group's
   });
 });
 
+test("conversations beside the page: the thread and the list fit the side panel; one about this itinerary comes first", async ({ page }) => {
+  const tripId = await api.ukTrip("Docked conversations");
+  await openItinerary(page, api, tripId, slowName);
+  await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Assistant" });
+  await expect(panel.getByText(`Looking at: ${slowName}`)).toBeVisible();
+  await panel.getByRole("textbox", { name: "Message" }).fill("Star Bath");
+  await panel.getByRole("button", { name: "Send" }).click();
+  const log = panel.getByRole("log", { name: "Conversation" });
+  await expect(log).toContainText("Gave Bath 3 stars (must see).", { timeout: 15_000 });
+  await expect(log).toHaveAttribute("aria-busy", "false");
+  await expect(panel.getByRole("heading", { name: "Star Bath" })).toBeVisible();
+
+  // The list, in the same panel, with a new conversation about the itinerary on screen.
+  await panel.getByRole("button", { name: "Conversations", exact: true }).click();
+  await panel.getByRole("button", { name: "New conversation about this itinerary" }).click();
+  await expect(panel.getByText(`About ${slowName}`, { exact: true })).toBeVisible();
+  await panel.getByRole("textbox", { name: "Message" }).fill("How long is the longest drive?");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(log).toHaveAttribute("aria-busy", "false", { timeout: 15_000 });
+  await expect(panel.getByRole("heading", { name: "How long is the longest drive?" })).toBeVisible();
+
+  await panel.getByRole("button", { name: "Conversations", exact: true }).click();
+  const about = panel.getByRole("region", { name: `About ${slowName}` });
+  await expect(about.getByRole("button")).toHaveText([/How long is the longest drive\?/]);
+  await expect(panel.getByRole("region", { name: "Other conversations" }).getByRole("button")).toHaveText([/Star Bath/]);
+
+  // Everything sits inside the panel, beside a page that stays in use.
+  const main = (await page.getByRole("main").boundingBox())!;
+  const side = (await panel.boundingBox())!;
+  expect(side.x).toBeGreaterThanOrEqual(main.x + main.width - 1);
+  for (const row of await panel.getByRole("region").getByRole("button").all()) {
+    const box = (await row.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(side.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(side.x + side.width + 1);
+  }
+  await expect(page.getByRole("button", { name: /^Stop 2 of 7: Oxford/ })).toBeVisible();
+
+  // Back to the first one.
+  await panel.getByRole("region", { name: "Other conversations" }).getByRole("button").click();
+  await expect(panel.getByRole("heading", { name: "Star Bath" })).toBeVisible();
+  await expect(log).toContainText("Gave Bath 3 stars (must see).");
+});
+
 test("a chosen ferry on the wide page: its own line, lit with its row both ways, its popup and its leg", async ({ page }) => {
   const tripId = await api.scotlandTrip("Ferry on the map");
   const id = await api.copy((await api.itinerary(tripId, "By car")).id, "By ferry");

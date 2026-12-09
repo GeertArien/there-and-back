@@ -307,7 +307,14 @@ describe("conversation events (decision 58)", () => {
   it("are read, hand on to the chat, and neither refetch nor show a notice", async () => {
     expect(
       toLiveEvent({ event: "conversation", data: '{"tripId":"t1","conversationId":"c1","kind":"message","by":{"kind":"person","label":"Ben"}}' }),
-    ).toEqual({ type: "conversation", tripId: "t1", conversationId: "c1", kind: "message" });
+    ).toEqual({ type: "conversation", tripId: "t1", conversationId: "c1", kind: "message", by: { kind: "person", label: "Ben" } });
+    // Who did it is optional: an event without it still counts.
+    expect(toLiveEvent({ event: "conversation", data: '{"tripId":"t1","conversationId":"c1","kind":"idle"}' })).toEqual({
+      type: "conversation",
+      tripId: "t1",
+      conversationId: "c1",
+      kind: "idle",
+    });
     expect(toLiveEvent({ event: "conversation", data: '{"tripId":"t1"}' })).toBeNull();
     const event: LiveEvent = { type: "conversation", tripId: "t1", conversationId: "c1", kind: "message" };
     expect(reactTo(event, { tripId: "t1", myName: "Ann" })).toEqual({ invalidate: false, notice: null });

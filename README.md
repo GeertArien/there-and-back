@@ -210,6 +210,19 @@ else still works. **Mix options** (or just asking, "the first half of A with
 the Wales part of B") makes one new itinerary from copies of the stops you
 name, with their ideas, and leaves the originals untouched.
 
+**Conversations** are saved and shared by everyone on the trip. The button
+at the top left of the panel lists them, newest first, with who started
+each and when it was last used; on a place or itinerary page the ones about
+it come first. **New conversation** starts a fresh one; a place page has
+**Ask the assistant about …** under its ideas, with starters for places to
+eat, things to see and do, and public transport. The panel opens the
+conversation this device had open, or on a place or itinerary page the
+newest one about it. "Looking at: …" above the message box says which page
+the assistant is told about. The menu renames, deletes (for everyone, after
+asking) or summarises older messages so the assistant reads less. While
+someone else's question is being answered, the panel says so and Send waits.
+Ideas are grouped by kind: Eat, See, Do, Getting around, Other.
+
 **Live updates**: what one of you changes (or the assistant, or an MCP
 client) shows on the other's screen within a second or two, with a short
 notice. This uses a server-sent events stream, `/api/events`; behind a

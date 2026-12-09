@@ -218,7 +218,7 @@ describe("a chat session", () => {
       latest: async () => "c9",
     });
     await until(() => s.state.conversationId === "c9");
-    expect(lines(s)).toEqual(["Add Bath", "Added Bath [undone]", "Added it.", "And Wells?", NOTICES.stopped]);
+    expect(lines(s)).toEqual(["Add Bath", "Added Bath [undone]", "Added it.", NOTICES.summary, "And Wells?", NOTICES.stopped]);
 
     // A conversation someone else deleted clears the thread.
     server([], () => json(404, { error: { code: "not_found", message: "No conversation." } }));

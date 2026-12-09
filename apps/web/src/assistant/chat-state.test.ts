@@ -151,7 +151,7 @@ describe("a stored thread shown again (decision 58)", () => {
   const base = { author: { kind: "person" as const, label: "Ann" }, flow: null, context: null, parts: [], doneReason: null, error: null, createdAt: "2026-12-09T10:00:00Z" };
   const message = (m: Partial<MessageView> & Pick<MessageView, "seq" | "role">): MessageView => ({ id: `m${m.seq}`, status: "done", text: "", ...base, ...m });
 
-  it("shows the words, the answers, their changes with Undo state, and how unfinished answers ended; skips summaries", () => {
+  it("shows the words with who and when, the answers, their changes with Undo state, how unfinished answers ended, and where a summary took over", () => {
     const items = itemsFromMessages([
       message({ seq: 1, role: "user", text: "Add Bath" }),
       message({
@@ -171,16 +171,36 @@ describe("a stored thread shown again (decision 58)", () => {
       message({ seq: 6, role: "user", text: "Again" }),
       message({ seq: 7, role: "assistant", status: "failed", error: "The provider failed." }),
     ]);
+    const at = "2026-12-09T10:00:00Z";
     expect(items).toEqual([
-      { kind: "user", text: "Add Bath" },
-      { kind: "assistant", text: "Adding. " },
+      { kind: "user", text: "Add Bath", author: "Ann", at },
+      { kind: "assistant", text: "Adding. ", at },
       { kind: "change", changeId: "c1", summary: "Added Bath", undo: { status: "idle" } },
       { kind: "assistant", text: "Done." },
-      { kind: "user", text: "Undo-able?" },
+      // The assistant reads the summary instead of what is above; the thread still shows it all.
+      { kind: "summary", text: NOTICES.summary },
+      { kind: "user", text: "Undo-able?", author: "Ann", at },
       { kind: "change", changeId: "c2", summary: "Removed York", undo: { status: "undone" } },
-      { kind: "notice", tone: "quiet", text: expect.any(String) },
-      { kind: "user", text: "Again" },
-      { kind: "notice", tone: "problem", text: "The provider failed." },
+      // Cut off by a restart (not Stop): said so, with the question to ask again.
+      { kind: "notice", tone: "quiet", text: NOTICES.unfinished, retry: "Undo-able?" },
+      { kind: "user", text: "Again", author: "Ann", at },
+      { kind: "notice", tone: "problem", text: "The provider failed.", retry: "Again" },
+    ]);
+  });
+
+  it("marks this person's own messages, and never offers to send a flow's title again", () => {
+    const items = itemsFromMessages(
+      [
+        message({ seq: 1, role: "user", text: "Brief interview", flow: { name: "brief_interview", title: "Brief interview" } }),
+        message({ seq: 2, role: "assistant", status: "interrupted", doneReason: "aborted" }),
+        message({ seq: 3, role: "user", text: "Hi", author: { kind: "person", label: "Ben" } }),
+      ],
+      (author) => author.label === "Ann",
+    );
+    expect(items).toEqual([
+      { kind: "user", text: "Brief interview", flow: true, author: "Ann", mine: true, at: "2026-12-09T10:00:00Z" },
+      { kind: "notice", tone: "quiet", text: NOTICES.stopped },
+      { kind: "user", text: "Hi", author: "Ben", at: "2026-12-09T10:00:00Z" },
     ]);
   });
 });
