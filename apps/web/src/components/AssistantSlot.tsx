@@ -46,7 +46,7 @@ export function AssistantSlot({
       >
         Assistant
       </Button>
-      {wanted ? (
+      {wanted || open ? (
         // Nothing to show while it loads: the panel appears as soon as it can.
         <Suspense fallback={null}>
           <AssistantPanel tripId={tripId} open={open} onOpenChange={onOpenChange} />

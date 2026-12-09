@@ -14,6 +14,7 @@ import { pointShape } from "@/lib/route-shape";
 import { itineraryPath, placesPath, stopPath, type FromState } from "@/lib/stop-paths";
 import type { PlaceDetail as Place } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { AskAssistant } from "@/assistant/AskAssistant";
 import { CommentList } from "./CommentList";
 import { EditPlaceSheet } from "./EditPlaceSheet";
 import { IdeaList } from "./IdeaList";
@@ -158,6 +159,8 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
             Ideas
           </h3>
           <IdeaList tripId={tripId} place={place} />
+          {/* Where to eat, what to see, how to get around: what the assistant looks up for a place. */}
+          <AskAssistant subject={{ type: "place", id: place.id, name: place.name }} className="-ml-2" />
         </section>
 
         <section aria-labelledby={ids.comments} className="flex flex-col gap-3">

@@ -44,7 +44,7 @@ export type LiveEvent =
    * not a change to the trip, so no refetch of it and no notice; the chat
    * refetches the conversation it shows.
    */
-  | { type: "conversation"; tripId: string; conversationId: string; kind: string };
+  | { type: "conversation"; tripId: string; conversationId: string; kind: string; by?: Actor };
 
 /** One SSE message as a live event; null for anything this app does not know. */
 export function toLiveEvent(message: SseMessage): LiveEvent | null {
@@ -76,7 +76,17 @@ export function toLiveEvent(message: SseMessage): LiveEvent | null {
   if (message.event === "refresh") return { type: "refresh", tripId: data.tripId };
   if (message.event === "conversation") {
     if (typeof data.conversationId !== "string") return null;
-    return { type: "conversation", tripId: data.tripId, conversationId: data.conversationId, kind: typeof data.kind === "string" ? data.kind : "" };
+    const by = data.by as Partial<Actor> | undefined;
+    return {
+      type: "conversation",
+      tripId: data.tripId,
+      conversationId: data.conversationId,
+      kind: typeof data.kind === "string" ? data.kind : "",
+      // Who did it, so the chat can say "Ann is asking…".
+      ...(by && typeof by.label === "string"
+        ? { by: { kind: by.kind === "ai" ? "ai" : "person", label: by.label, ...(typeof by.userId === "string" ? { userId: by.userId } : {}) } }
+        : {}),
+    };
   }
   const seq = typeof data.seq === "number" ? data.seq : 0;
   if (message.event === "hello") return { type: "hello", tripId: data.tripId, seq };

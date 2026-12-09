@@ -275,16 +275,32 @@ export interface AssistantStatus {
 export const getAssistantStatus = (signal?: AbortSignal) => call<AssistantStatus>("GET", "/assistant", { signal });
 
 // Stored conversations (decision 58), shared by the trip's members.
-import type { ConversationView, MessagesPage } from "@there-and-back/core";
+import type { ConversationView, MessagesPage, MessageView } from "@there-and-back/core";
 export type { ConversationView, MessageView, MessagePartView, MessagesPage } from "@there-and-back/core";
 
 /** The trip's conversations, newest activity first. */
 export const listConversations = (tripId: string, signal?: AbortSignal) =>
   call<{ conversations: ConversationView[] }>("GET", `/trips/${seg(tripId)}/conversations`, { signal });
 
-/** The newest messages of a conversation, oldest first. */
-export const conversationMessages = (conversationId: string, signal?: AbortSignal) =>
-  call<MessagesPage>("GET", `/conversations/${seg(conversationId)}/messages`, { signal });
+/**
+ * A conversation's messages, oldest first: the newest ones, or with
+ * `before` (a seq) the ones just before those.
+ */
+export const conversationMessages = (conversationId: string, signal?: AbortSignal, page: { before?: number; limit?: number } = {}) =>
+  call<MessagesPage>("GET", `/conversations/${seg(conversationId)}/messages`, { signal, query: page });
+
+/** Starts an empty conversation, about the trip or one of its itineraries or places. */
+export const createConversation = (
+  tripId: string,
+  input: { title?: string; subjectType?: "trip" | "itinerary" | "place"; subjectId?: string | null } = {},
+) => call<ConversationView>("POST", `/trips/${seg(tripId)}/conversations`, { body: input });
+
+export const renameConversation = (conversationId: string, title: string) =>
+  call<ConversationView>("PATCH", `/conversations/${seg(conversationId)}`, { body: { title } });
+
+/** The assistant summarises the conversation so far (409 while it answers, 503 without a provider). */
+export const compactConversation = (conversationId: string) =>
+  call<{ compacted: boolean; summary: MessageView | null }>("POST", `/conversations/${seg(conversationId)}/compact`);
 
 /** Deletes a conversation for everyone on the trip. Gone already (404) is fine. */
 export async function deleteConversation(conversationId: string): Promise<void> {
