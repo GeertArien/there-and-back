@@ -244,6 +244,39 @@ page: reorder, add and remove stops, and change nights.
       page beside it stays usable (scroll, click, open other pages) and
       narrows to make room. Close it and the page widens again.
 
+**Conversations with the assistant**
+
+On a phone, then on a laptop; first on your own, then with the other person
+on the trip.
+
+- [ ] Open the **Assistant** and ask something. Close it, reload the page,
+      open it again. Expect: the same conversation, with your question and
+      its answer.
+- [ ] Tap the speech-bubbles button at the top of the panel. Expect: a list
+      of conversations, newest first, each with who started it and when.
+      Tap **New conversation**, ask something else, then switch back to the
+      first through the list. Expect: each keeps its own messages.
+- [ ] Open a place, say Bath, and tap **Ask the assistant about Bath** under
+      its ideas. Expect: a new conversation "About Bath", three starters
+      (places to eat, things to see and do, public transport) and "Looking
+      at: Bath" above the message box. Tap **Places to eat**. Expect: real
+      places with links, saved as ideas; on the place page they sit under
+      **Eat**.
+- [ ] Open the list while on Bath. Expect: Bath's conversations first under
+      "About Bath", the rest under "Other conversations".
+- [ ] In the panel's menu (three dots): **Rename…**, then **Summarise older
+      messages**, then **Delete…**. Expect: the new name in the header and
+      the list; a thin line saying older messages are summarised (you still
+      see them all); delete asks first, says it is removed for everyone,
+      and the list opens without it.
+- [ ] With two of you on the same conversation: one asks, the other
+      watches. Expect: the other sees "Ann is asking…", cannot send until
+      the answer is done, then sees the question with Ann's name and the
+      answer. If one of you deletes or renames it, the other's panel follows
+      with a short sentence.
+- [ ] On a laptop. Expect: the list and the conversation both fit in the
+      panel beside the page; the page stays usable.
+
 **From a chat app (MCP)**
 
 - [ ] With the web app open on a phone, change the trip from your chat app
@@ -274,6 +307,6 @@ not on the cards), that is useful to hear.
 
 ## Known limits
 
-- Chats are not saved: closing the browser tab forgets the conversation (the
-  changes it made stay).
+- Conversations are kept until someone deletes them; there is no search
+  in old ones.
 - If the phone was asleep, the page catches up when you come back to it.
