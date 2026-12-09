@@ -72,12 +72,21 @@ async function richTrip(owner: Actor, title = "Ann's trip") {
   const { itinerary: other } = await call(owner, "create_itinerary", { tripId: trip.id, name: "B", theme: "", stops: [] });
   const placeId = itinerary.stops[0].placeId;
   const { ideaId } = await call(owner, "add_idea", { placeId, title: "Roman Baths" });
+  const { connectionId } = await call(owner, "add_connection", {
+    itineraryId: itinerary.id,
+    from: { placeId: itinerary.stops[1].placeId },
+    to: { placeName: "Hull", lat: 53.74189, lon: -0.27914 },
+    mode: "ferry",
+    name: "Some ferry",
+    durationMinutes: 60,
+  });
   const { commentId, changeId } = await call(owner, "add_place_comment", { placeId, text: "Lovely." });
   return {
     tripId: trip.id as string,
     itineraryId: itinerary.id as string,
     otherItineraryId: other.id as string,
     stopId: itinerary.stops[0].id as string,
+    connectionId: connectionId as string,
     placeId: placeId as string,
     ideaId: ideaId as string,
     commentId: commentId as string,
@@ -109,6 +118,17 @@ const SAMPLES: Record<string, (ids: Ids) => Record<string, unknown>> = {
   update_stop: (i) => ({ stopId: i.stopId, nights: 3 }),
   move_stop: (i) => ({ stopId: i.stopId, position: 1 }),
   remove_stop: (i) => ({ stopId: i.stopId }),
+  add_connection: (i) => ({
+    itineraryId: i.itineraryId,
+    from: { placeId: i.placeId },
+    to: { placeName: "Rotterdam", lat: 51.92442, lon: 4.47773 },
+    mode: "ferry",
+    name: "Mine",
+    afterStopId: i.stopId,
+  }),
+  update_connection: (i) => ({ connectionId: i.connectionId, note: "Mine now." }),
+  move_connection: (i) => ({ connectionId: i.connectionId, position: 0 }),
+  remove_connection: (i) => ({ connectionId: i.connectionId }),
   list_places: (i) => ({ tripId: i.tripId }),
   create_place: (i) => ({ tripId: i.tripId, name: "Edinburgh", lat: 55.95325, lon: -3.18827 }),
   get_place: (i) => ({ placeId: i.placeId }),
@@ -206,6 +226,17 @@ describe("the access check covers the whole registry", () => {
     expect(outcome).toMatchObject({ ok: false, error: { code: "not_found", message: refNotFound("stop", theirs.stopId).message } });
     const moved = await run(bob, "move_stop", { stopId: mine.stopId, toItineraryId: theirs.itineraryId, position: 0 });
     expect(moved).toMatchObject({ ok: false, error: { code: "not_found" } });
+    // A connection's ends and the stop it goes next to are checked too.
+    const port = await run(bob, "add_connection", {
+      itineraryId: mine.itineraryId,
+      from: { placeId: theirs.placeId },
+      to: { placeName: "Rotterdam", lat: 51.92442, lon: 4.47773 },
+      mode: "ferry",
+      name: "Sneaky",
+    });
+    expect(port).toMatchObject({ ok: false, error: { code: "not_found", message: refNotFound("place", theirs.placeId).message } });
+    const beside = await run(bob, "move_connection", { connectionId: mine.connectionId, afterStopId: theirs.stopId });
+    expect(beside).toMatchObject({ ok: false, error: { code: "not_found", message: refNotFound("stop", theirs.stopId).message } });
   });
 
   it("lets a member use every trip-scoped tool", async () => {

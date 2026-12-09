@@ -7,7 +7,18 @@ export type { Services } from "./services/types.js";
 export { createServices, type CreateServicesOptions } from "./services/create-services.js";
 export * from "./services/events.js";
 export * from "./services/validation.js";
-export type { ItineraryView, ItinerarySummary, StopView, IdeaView, ViewOptions } from "./services/itinerary-view.js";
+export type {
+  BookAheadItem,
+  ConnectionView,
+  ItineraryItem,
+  ItineraryView,
+  ItinerarySummary,
+  StopView,
+  IdeaView,
+  ViewOptions,
+} from "./services/itinerary-view.js";
+export type { ConnectionEndInput, ConnectionInput, ItemPlacement } from "./services/connection-service.js";
+export { CONNECTION_MODES, type ConnectionMode } from "./repositories/types.js";
 export type {
   TripView,
   TripDetail,
@@ -46,6 +57,8 @@ export type {
   PlaceMutationResult,
   PlaceSummary,
   PlaceUseView,
+  PlaceStopUse,
+  PlacePortUse,
 } from "./services/place-service.js";
 export type { ItineraryMutationResult } from "./services/itinerary-service.js";
 // Pictures and regions of places (decision 56).

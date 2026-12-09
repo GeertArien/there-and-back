@@ -8,6 +8,7 @@ import { AccessService } from "./access-service.js";
 import { BackgroundQueue } from "./background.js";
 import { MemberService } from "./member-service.js";
 import { ChangeLog } from "./change-log.js";
+import { ConnectionService } from "./connection-service.js";
 import { TripEvents } from "./events.js";
 import { GeocodingService } from "./geocoding.js";
 import { ItineraryService } from "./itinerary-service.js";
@@ -67,6 +68,7 @@ export function createServices(options: CreateServicesOptions): Services {
     trips: new TripService(store, changes, geocoding, placeImages),
     itineraries,
     stops: new StopService(store, changes, places, itineraries, views),
+    connections: new ConnectionService(store, changes, places, views),
     places,
     ideas: new IdeaService(changes, places),
     changes,

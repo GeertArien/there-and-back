@@ -1,4 +1,5 @@
 import type {
+  ConnectionMode,
   CreatedBy,
   ItineraryRecord,
   MemberRecord,
@@ -60,8 +61,19 @@ export interface ItineraryCompact {
   theme: string;
   chosen: boolean;
   createdBy: CreatedBy;
+  /** Nights at the stops plus nights on board (decision 58). */
   totalNights: number;
   stops: Array<{ stopId: string; placeId: string; placeName: string; nights: number }>;
+  /** Chosen connections in route order (decision 58); `position` is shared with the stops. */
+  connections: Array<{
+    connectionId: string;
+    position: number;
+    mode: ConnectionMode;
+    name: string;
+    fromName: string;
+    toName: string;
+    nightsOnBoard: number;
+  }>;
   /** A few of its places' pictures, in route order (derived, decision 56). */
   images: PlaceImageRef[];
 }
@@ -132,8 +144,18 @@ export function itineraryCompact(it: ItineraryRecord, covers: Map<string, ImageR
     theme: it.theme,
     chosen: it.chosen,
     createdBy: it.createdBy,
-    totalNights: it.stops.reduce((sum, s) => sum + s.nights, 0),
+    totalNights:
+      it.stops.reduce((sum, s) => sum + s.nights, 0) + it.connections.reduce((sum, c) => sum + c.nightsOnBoard, 0),
     stops,
+    connections: it.connections.map((c) => ({
+      connectionId: c.id,
+      position: c.position,
+      mode: c.mode,
+      name: c.name,
+      fromName: c.fromPlace.name,
+      toName: c.toPlace.name,
+      nightsOnBoard: c.nightsOnBoard,
+    })),
     images: routeImages(stops, covers, COMPACT_IMAGES),
   };
 }

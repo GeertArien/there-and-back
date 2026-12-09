@@ -1,9 +1,11 @@
-import type { ItineraryRecord, NewIdea, NewStop, Repositories, Store } from "../repositories/types.js";
+import type { ItemRef, ItineraryRecord, NewIdea, NewStop, Repositories, Store } from "../repositories/types.js";
 import { ToolError, type Actor } from "../tools/types.js";
 import type { ChangeLog, MutationScope } from "./change-log.js";
+import { completeConnection, prepareConnection, type ConnectionInput, type PreparedConnection } from "./connection-service.js";
 import type { ItineraryView, ItineraryViews, ViewOptions } from "./itinerary-view.js";
 import { checkLink, type PlaceRef, type PlaceService, type PreparedPlace } from "./place-service.js";
 import type { PlaceImageService } from "./place-images.js";
+import { sequenceOf } from "./sequence.js";
 import { itineraryCompact, type ItineraryCompact } from "./trip-service.js";
 
 export { checkLink };
@@ -20,6 +22,15 @@ export interface StopInput extends PlaceRef {
   nights?: number;
   /** Added to the place, leaving out ideas it already has. */
   ideas?: NewIdea[];
+}
+
+/**
+ * A chosen connection in create_itinerary (decision 58): it comes right
+ * before the stop with this 0-based index among the stops; the number of
+ * stops (the default) puts it after the last stop, on the way home.
+ */
+export interface ConnectionInItinerary extends ConnectionInput {
+  beforeStopIndex?: number;
 }
 
 /** A stop that has been checked, with its place looked up; which place it is gets settled inside the change. */
@@ -143,12 +154,24 @@ export class ItineraryService {
 
   async create(
     actor: Actor,
-    input: { tripId: string; name: string; theme?: string; stops: StopInput[] },
+    input: { tripId: string; name: string; theme?: string; stops: StopInput[]; connections?: ConnectionInItinerary[] },
   ): Promise<ItineraryMutationResult> {
     if (!(await this.store.trips.findById(input.tripId))) {
       throw new ToolError("not_found", `No trip with id "${input.tripId}". Use list_trips to see the trips.`);
     }
     const prepared = await this.prepareStops(input.tripId, input.stops, (i) => `Stop ${i + 1}`);
+    const connections = input.connections ?? [];
+    const preparedConnections: Array<{ before: number; prepared: PreparedConnection }> = [];
+    for (const [i, c] of connections.entries()) {
+      const before = c.beforeStopIndex ?? input.stops.length;
+      if (!Number.isInteger(before) || before < 0 || before > input.stops.length) {
+        throw new ToolError(
+          "invalid_input",
+          `Connection ${i + 1}: beforeStopIndex is the 0-based index of the stop it comes before, from 0 to ${input.stops.length} (${input.stops.length} = after the last stop, on the way home).`,
+        );
+      }
+      preparedConnections.push({ before, prepared: await prepareConnection(this.places, input.tripId, c, `Connection ${i + 1}`) });
+    }
     const { value, change } = await this.changeLog.record(actor, "create_itinerary", async ({ repos, scope }) => {
       const { stops, notices } = await this.completeStops(repos, scope, input.tripId, prepared);
       const it = await repos.itineraries.create({
@@ -161,7 +184,23 @@ export class ItineraryService {
       });
       scope.createdItinerary(it.id, it.tripId);
       const count = `${stops.length} stop${stops.length === 1 ? "" : "s"}`;
-      return { value: { id: it.id, notices }, summary: `Created "${it.name}" with ${count}` };
+      if (preparedConnections.length === 0) {
+        return { value: { id: it.id, notices }, summary: `Created "${it.name}" with ${count}` };
+      }
+      // Each connection goes right before its stop, in the order given.
+      const order: ItemRef[] = [];
+      for (let i = 0; i <= it.stops.length; i++) {
+        for (const c of preparedConnections.filter((x) => x.before === i)) {
+          const ends = await completeConnection(this.places, repos, scope, input.tripId, c.prepared);
+          notices.push(...ends.notices);
+          const created = await repos.itineraries.createConnection(it.id, { ...c.prepared.fields, ...ends, position: order.length });
+          order.push({ type: "connection", id: created.id });
+        }
+        if (i < it.stops.length) order.push({ type: "stop", id: it.stops[i]!.id });
+      }
+      await repos.itineraries.placeItems(it.id, order);
+      const n = preparedConnections.length;
+      return { value: { id: it.id, notices }, summary: `Created "${it.name}" with ${count} and ${n} connection${n === 1 ? "" : "s"}` };
     });
     return { changeId: change.id, itinerary: await this.views.get(value.id), ...noticesField(value.notices) };
   }
@@ -194,7 +233,7 @@ export class ItineraryService {
     return { changeId: change.id, itinerary: await this.views.get(itineraryId) };
   }
 
-  /** A copy with new ids for the itinerary and its stops, at the same places; never chosen. */
+  /** A copy with new ids for the itinerary, its stops and connections, at the same places; never chosen. */
   async copy(actor: Actor, itineraryId: string, name?: string): Promise<ItineraryMutationResult> {
     const { value, change } = await this.changeLog.record(actor, "copy_itinerary", async ({ repos, scope }) => {
       const source = await requireItinerary(repos, itineraryId);
@@ -210,6 +249,34 @@ export class ItineraryService {
       });
       scope.createdItinerary(copy.id, copy.tripId);
       for (const s of source.stops) await scope.place(s.placeId);
+      if (source.connections.length > 0) {
+        // The same order as the source: its stops are copied in order, so
+        // the n-th stop of the source is the n-th stop of the copy.
+        const stopIds = new Map(source.stops.map((s, i) => [s.id, copy.stops[i]!.id]));
+        const order: ItemRef[] = [];
+        for (const item of sequenceOf(source)) {
+          if (item.type === "stop") {
+            order.push({ type: "stop", id: stopIds.get(item.id)! });
+            continue;
+          }
+          const c = source.connections.find((x) => x.id === item.id)!;
+          await scope.place(c.fromPlaceId);
+          await scope.place(c.toPlaceId);
+          const created = await repos.itineraries.createConnection(copy.id, {
+            fromPlaceId: c.fromPlaceId,
+            toPlaceId: c.toPlaceId,
+            mode: c.mode,
+            name: c.name,
+            durationMinutes: c.durationMinutes,
+            nightsOnBoard: c.nightsOnBoard,
+            link: c.link,
+            note: c.note,
+            position: order.length,
+          });
+          order.push({ type: "connection", id: created.id });
+        }
+        await repos.itineraries.placeItems(copy.id, order);
+      }
       return { value: copy.id, summary: `Copied "${source.name}" as "${copyName}"` };
     });
     return { changeId: change.id, itinerary: await this.views.get(value) };
@@ -241,6 +308,10 @@ export class ItineraryService {
       await scope.itinerary(it.id);
       // Its places stay, now perhaps unused; undo needs them to be there.
       for (const s of it.stops) await scope.place(s.placeId);
+      for (const c of it.connections) {
+        await scope.place(c.fromPlaceId);
+        await scope.place(c.toPlaceId);
+      }
       await repos.itineraries.delete(it.id);
       return { value: it.tripId, summary: `Deleted "${it.name}"` };
     });

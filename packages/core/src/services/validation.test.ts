@@ -8,8 +8,13 @@ function leg(durationMinutes: number, crossings: LegCrossing[] | null, overrides
   const crossingMinutes = (crossings ?? []).reduce((s, c) => s + c.durationMinutes, 0);
   return {
     index: 0,
+    type: "road",
     fromStopId: null,
     toStopId: "s1",
+    fromConnectionId: null,
+    toConnectionId: null,
+    fromPlaceId: null,
+    toPlaceId: "p1",
     fromName: "Antwerp",
     toName: "Canterbury",
     distanceKm: 300,
@@ -18,6 +23,7 @@ function leg(durationMinutes: number, crossings: LegCrossing[] | null, overrides
     drivingDistanceKm: crossings === null ? null : 250,
     drivingMinutes: crossings === null ? null : durationMinutes - crossingMinutes,
     geometry: null,
+    connection: null,
     ...overrides,
   };
 }

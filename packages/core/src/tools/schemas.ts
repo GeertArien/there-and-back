@@ -94,13 +94,44 @@ export const ideaInput = () =>
     bookAhead: z.boolean().optional().describe("True when it has to be booked before the trip."),
   });
 
+/**
+ * One end of a chosen connection (decision 58): a place of the trip, given
+ * like a stop's place but without copyFromStopId. Optional fields, not a
+ * union, for the same reason as a stop's place.
+ */
+export const connectionEnd = (what: string) =>
+  z
+    .object({
+      placeId: z.string().trim().min(1).optional().describe("A place of this trip (from list_places or get_itinerary)."),
+      placeName: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe('The terminal, station or airport by name, e.g. "IJmuiden ferry terminal": the trip\'s place of that name is reused, otherwise it is added (looked up unless you give lat and lon).'),
+      lat: lat().optional(),
+      lon: lon().optional(),
+      country: country().optional(),
+      description: placeDescription(),
+    })
+    .describe(`${what}. Exactly one of placeId and placeName.`);
+
+/** What every connection tool says about where a connection's figures come from. */
+export const CONNECTION_RULES =
+  "Its two ends are places of the trip (the terminals, stations or airports; found or added like a stop's place) and must differ. " +
+  "Its duration is not computed: take it from the operator's or carrier's published timetable (web search when you have it), give that page as link, and never guess it; leave it null when you cannot find it. Its distance is only the straight line between the two ends, approximate. " +
+  "Set nightsOnBoard to 1 for an overnight sailing or sleeper; nights on board count towards the trip's nights, so take a night off a stop to keep the total. " +
+  "The drive to the departure point and from the arrival point are routed as road legs; the driving limit is per travel day, so the drives either side of an overnight connection are separate days and those either side of a daytime one count together. " +
+  "With a flight, train or coach the car does not travel along: those road legs are still counted as driving (to the airport or station, and a hire car or another car after), which you should tell the people; car hire itself is not planned here. " +
+  "Not for local transport within a stop (tram, metro, city bus, taxi): the plan is by stops, not days; put such tips in the place's ideas.";
+
 /** The star scale, said once wherever stars can be read or set (decision 56). */
 export const STARS =
   "stars: 3 = must see, 2 = want to, 1 = maybe, 0 = not starred (starred is the old yes/no, stars > 0).";
 
 /** How the get_itinerary shape is described in tool descriptions. */
 export const SHAPE =
-  "the itinerary with its stops (each with nights, arrival/departure dates when the trip has a start date, and its place: placeId, placeName, coordinates, description, stars, region, country, ideas, commentsCount and a cover image), its images (one per place in route order), a summary (total nights, end date, legs and totals split into driving and crossings, longest leg by driving time, book-ahead ideas) and violations to fix";
+  "the itinerary with its stops (each with nights, position, arrival/departure dates when the trip has a start date, and its place: placeId, placeName, coordinates, description, stars, region, country, ideas, commentsCount and a cover image), its chosen connections (ferries, car trains, flights, trains, coaches between stops: mode, name, from and to places, entered durationMinutes, nightsOnBoard, link, departure and arrival dates), items (stops and connections in route order), its images (one per place in route order), a summary (total nights including nights on board, end date, legs, totals split into driving, crossings and connections, driving per travel day, the longest drive, things to book ahead) and violations to fix";
 
 /** How the get_place shape is described in tool descriptions. */
 export const PLACE_SHAPE =
@@ -116,4 +147,4 @@ export const SHARED =
 
 /** What get_itinerary's figures mean; in its description. */
 export const LEG_FIGURES =
-  "Each leg has distanceKm/durationMinutes for the whole leg door to door, its crossings (ferries and car shuttle trains such as the Channel Tunnel, each with distanceKm and durationMinutes) and drivingDistanceKm/drivingMinutes without them; the summary's totals are split the same way. A crossing is never driving: report it apart, e.g. \"240 km of driving plus a 58 km shuttle train (35 min)\". crossings null means unknown; then say the driving share is unknown. The per-leg drive limit applies to drivingMinutes.";
+  "Each leg has distanceKm/durationMinutes for the whole leg door to door, its crossings (ferries and car shuttle trains such as the Channel Tunnel, each with distanceKm and durationMinutes) and drivingDistanceKm/drivingMinutes without them; the summary's totals are split the same way. A crossing is never driving: report it apart, e.g. \"240 km of driving plus a 58 km shuttle train (35 min)\". crossings null means unknown; then say the driving share is unknown. A leg of type \"connection\" is a chosen connection: its duration was entered from a timetable (not computed) and its distance is approximate; it is never driving. The drive limit applies to the driving of one travel day: road legs not separated by a night (at a stop or on board) are added up (summary.drivingDays, longestDrive).";

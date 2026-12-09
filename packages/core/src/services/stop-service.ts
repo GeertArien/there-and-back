@@ -12,6 +12,7 @@ import {
 } from "./itinerary-service.js";
 import type { ItineraryView, ItineraryViews } from "./itinerary-view.js";
 import type { PlaceService, PreparedPlace } from "./place-service.js";
+import { checkPosition, sequenceOf, without } from "./sequence.js";
 
 /**
  * A stop's nights, or another place for it (placeId, or placeName found or
@@ -40,10 +41,14 @@ async function requireStop(repos: Repositories, id: string): Promise<StopRecord>
   return stop;
 }
 
-function checkPosition(position: number, max: number, what: string): void {
-  if (!Number.isInteger(position) || position < 0 || position > max) {
-    throw new ToolError("invalid_input", `The position must be a whole number from 0 to ${max} ${what}.`);
-  }
+/**
+ * Where a stop goes by default: right after the last stop, so a new stop
+ * lands before a connection that takes the people home (decision 58);
+ * without connections that is the end, as it always was.
+ */
+function afterLastStop(seq: ReturnType<typeof sequenceOf>): number {
+  for (let i = seq.length - 1; i >= 0; i--) if (seq[i]!.type === "stop") return i + 1;
+  return seq.length;
 }
 
 /** Overnight stops: add, change, move (keeping their id) and remove. */
@@ -64,15 +69,15 @@ export class StopService {
     const prepared = await this.itineraries.prepareStops(target.tripId, [input], () => "The stop");
     const { value, change } = await this.changeLog.record(actor, "add_stop", async ({ repos, scope }) => {
       const it = await requireItinerary(repos, input.itineraryId);
-      const position = input.position ?? it.stops.length;
-      checkPosition(position, it.stops.length, "(the number of stops appends it)");
+      const order = sequenceOf(it);
+      const position = input.position ?? afterLastStop(order);
+      checkPosition(position, order.length, "(0 is the first item of the route, stops and connections counted together; the number of items appends it)");
       await scope.itinerary(it.id);
       const { stops, notices } = await this.itineraries.completeStops(repos, scope, it.tripId, prepared);
       const stop = stops[0]!;
       const created = await repos.itineraries.createStop(it.id, { placeId: stop.placeId, nights: stop.nights, position });
-      const order = it.stops.map((s) => s.id);
-      order.splice(position, 0, created.id);
-      await repos.itineraries.placeStops(it.id, order);
+      order.splice(position, 0, { type: "stop", id: created.id });
+      await repos.itineraries.placeItems(it.id, order);
       return { value: notices, summary: `Added ${stop.placeName} (${nightsText(stop.nights)}) to "${it.name}"` };
     });
     return { changeId: change.id, itinerary: await this.views.get(input.itineraryId), ...noticesField(value) };
@@ -168,25 +173,26 @@ export class StopService {
       }
       const name = stop.place.name;
 
-      const fromOrder = from.stops.map((s) => s.id).filter((id) => id !== stop.id);
+      const item = { type: "stop" as const, id: stop.id };
+      const fromOrder = without(sequenceOf(from), stop.id);
       if (to.id === from.id) {
-        checkPosition(input.position, fromOrder.length, "(0 is the first stop)");
+        checkPosition(input.position, fromOrder.length, "(0 is the first item of the route, stops and connections counted together)");
         await scope.itinerary(from.id);
-        fromOrder.splice(input.position, 0, stop.id);
-        await repos.itineraries.placeStops(from.id, fromOrder);
+        fromOrder.splice(input.position, 0, item);
+        await repos.itineraries.placeItems(from.id, fromOrder);
         return {
           value: { toId: to.id, fromId: null },
           summary: `Moved ${name} to stop ${input.position + 1} in "${from.name}"`,
         };
       }
 
-      const toOrder = to.stops.map((s) => s.id);
-      checkPosition(input.position, toOrder.length, "(the number of stops appends it)");
+      const toOrder = sequenceOf(to);
+      checkPosition(input.position, toOrder.length, "(stops and connections counted together; the number of items appends it)");
       await scope.itinerary(from.id);
       await scope.itinerary(to.id);
-      toOrder.splice(input.position, 0, stop.id);
-      await repos.itineraries.placeStops(to.id, toOrder);
-      await repos.itineraries.placeStops(from.id, fromOrder);
+      toOrder.splice(input.position, 0, item);
+      await repos.itineraries.placeItems(to.id, toOrder);
+      await repos.itineraries.placeItems(from.id, fromOrder);
       return {
         value: { toId: to.id, fromId: from.id },
         summary: `Moved ${name} from "${from.name}" to "${to.name}"`,
@@ -208,10 +214,7 @@ export class StopService {
       await scope.itinerary(it.id);
       await scope.place(stop.placeId);
       await repos.itineraries.deleteStop(stop.id);
-      await repos.itineraries.placeStops(
-        it.id,
-        it.stops.map((s) => s.id).filter((id) => id !== stop.id),
-      );
+      await repos.itineraries.placeItems(it.id, without(sequenceOf(it), stop.id));
       return { value: it.id, summary: `Removed ${stop.place.name} from "${it.name}"` };
     });
     return { changeId: change.id, itinerary: await this.views.get(value) };
