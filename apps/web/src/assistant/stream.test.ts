@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settingsStore } from "@/lib/stores/settings";
 import { fakeFetch, json } from "@/lib/testing/fake-fetch";
-import { streamChat, toChatEvent, type ChatEvent } from "./stream";
+import { contextFromPath, streamChat, toChatEvent, type ChatEvent } from "./stream";
 import { splitAnywhere, sse, sseResponse } from "./testing";
 
 beforeEach(() => settingsStore.save({ name: "Ann", token: "tok" }));
@@ -105,3 +105,26 @@ describe("toChatEvent", () => {
     expect(toChatEvent({ event: "error", data: "{}" })).toEqual({ type: "error", message: "The assistant could not answer." });
   });
 });
+
+describe("the chat's context and compaction (decision 58)", () => {
+  it("reads a compaction notice", () => {
+    expect(toChatEvent({ event: "compaction", data: '{"ok":true,"message":"Summarised."}' })).toEqual({ type: "compaction", ok: true, message: "Summarised." });
+    expect(toChatEvent({ event: "compaction", data: '{"ok":false,"message":"Could not."}' })).toEqual({ type: "compaction", ok: false, message: "Could not." });
+    expect(toChatEvent({ event: "compaction", data: "{}" })).toBeNull();
+  });
+
+  it("tells the assistant which page is open, from the address", () => {
+    expect(contextFromPath("/trips/t1/route/places/p1", "t1")).toEqual({ view: "place", placeId: "p1" });
+    expect(contextFromPath("/trips/t1/route/stops/s1", "t1")).toEqual({ view: "stop", stopId: "s1" });
+    expect(contextFromPath("/trips/t1/route/itineraries/i1", "t1")).toEqual({ view: "itinerary", itineraryId: "i1" });
+    expect(contextFromPath("/trips/t1/route/itineraries/i1/legs/2", "t1")).toEqual({ view: "leg", itineraryId: "i1", legIndex: 2 });
+    expect(contextFromPath("/trips/t1/route/itineraries/i1/legs/x", "t1")).toEqual({ view: "itinerary", itineraryId: "i1" });
+    expect(contextFromPath("/trips/t1/route/places", "t1")).toEqual({ view: "places" });
+    expect(contextFromPath("/trips/t1/route/brief", "t1")).toEqual({ view: "brief" });
+    expect(contextFromPath("/trips/t1/route/sharing", "t1")).toEqual({ view: "sharing" });
+    expect(contextFromPath("/trips/t1/route", "t1")).toBeNull();
+    expect(contextFromPath("/trips/t2/route/places/p1", "t1")).toBeNull();
+    expect(contextFromPath("/settings", "t1")).toBeNull();
+  });
+});
+

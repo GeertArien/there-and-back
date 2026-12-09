@@ -7,7 +7,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { ScriptedProvider, TOOLS, createToolServerSettings, fixtureToolServer, ukDemoScript, type ToolServerSettings } from "@there-and-back/core";
+import {
+  ScriptedProvider,
+  TOOLS,
+  createAiSettings,
+  createToolServerSettings,
+  fixtureToolServer,
+  ukDemoScript,
+  type ToolServerSettings,
+} from "@there-and-back/core";
 import { createTestServices, startFakeToolServer, type FakeToolServer, type TestServices } from "@there-and-back/core/testing";
 import { buildApp } from "../app.js";
 import { loadConfig } from "../config.js";
@@ -18,6 +26,7 @@ const auth = { authorization: `Bearer ${TOKEN}` };
 const SECRET = randomBytes(32).toString("base64");
 const KEY = "tsk-route-test-NEVER-RETURNED-0c4a";
 const OTHER_KEY = "tsk-route-test-WRONG-55e1";
+const AI_KEY = "sk-ant-route-test-NEVER-STORED-77f0";
 const GATEWAY_TOOLS = ["search_searxng_web_search", "search_web_url_read"];
 
 let t: TestServices;
@@ -57,6 +66,7 @@ async function start(env: NodeJS.ProcessEnv = {}) {
   const app = await buildApp({
     config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
     services: t.services,
+    conversations: t.conversations,
     ai: new ScriptedProvider(ukDemoScript),
     toolServers,
     logStream: { write: (line: string) => void logs.push(line) },
@@ -237,6 +247,17 @@ describe("the chat follows Settings → Tool servers", () => {
     expect(used.events.filter((e) => e.event === "change")).toHaveLength(2);
     const york = (await t.services.places.list(tripId)).find((p) => p.name === "York")!;
     expect((await t.services.places.get(york.id)).ideas[0]).toMatchObject({ title: "York Minster", link: "https://yorkminster.org/" });
+
+    // The conversation is stored (decision 58), tool results included, and
+    // nothing of the keys is in it: neither the tool server's nor an AI
+    // provider's saved in Settings → AI, nor the secret they are sealed with.
+    const aiSettings = createAiSettings({ prisma: t.db.prisma, env: { SECRETS_KEY: SECRET, AI_PROVIDER: "scripted" } });
+    await aiSettings.service.addProvider({ name: "Hosted", kind: "anthropic", apiKey: AI_KEY });
+    await chat(base, tripId, "ideas for York");
+    const rows = JSON.stringify([await t.db.prisma.conversation.findMany(), await t.db.prisma.conversationMessage.findMany()]);
+    expect(rows).toContain("search_searxng_web_search");
+    expect(rows).toContain("yorkminster.org");
+    for (const secret of [KEY, SECRET, AI_KEY]) expect(rows).not.toContain(secret);
 
     // The server goes down: the chat still answers, without its tools.
     await local.close();

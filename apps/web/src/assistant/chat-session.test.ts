@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteConversation, undoChange } from "@/lib/api";
+import { conversationMessages, undoChange, type MessageView } from "@/lib/api";
 import { settingsStore, type KeyValueStorage } from "@/lib/stores/settings";
 import { fakeFetch, json, type SentRequest } from "@/lib/testing/fake-fetch";
 import { NOTICES } from "./chat-state";
@@ -30,7 +30,6 @@ beforeEach(() => {
   deps = {
     stream: streamChat,
     undo: (tripId, changeId) => undoChange(tripId, changeId),
-    forget: deleteConversation,
     storage,
     onTripChanged: vi.fn(),
     onUnavailable: vi.fn(),
@@ -171,16 +170,61 @@ describe("a chat session", () => {
     expect(lines(s)).toEqual(["Earlier", NOTICES.forgotten, "Still there?", "Hi"]);
   });
 
-  it("New conversation clears the thread and the storage, and forgets the old one on the server", async () => {
-    const { sent } = server([() => sseResponse(BRIEF_RUN)], (req) => (req.method === "DELETE" ? new Response(null, { status: 204 }) : null));
+  it("New conversation clears the thread and starts afresh, leaving the old one on the server for the others", async () => {
+    const { sent } = server([() => sseResponse(BRIEF_RUN)]);
     const s = new ChatSession("t1", deps);
     s.startFlow({ name: "brief_interview", title: "Brief interview" });
     await until(() => !s.state.running);
     s.newConversation();
     expect(s.state).toMatchObject({ conversationId: null, items: [], running: false, draft: "" });
-    expect(storage.getItem(storageKey("t1"))).toBeNull();
-    await until(() => sent.some((r) => r.method === "DELETE"));
-    expect(sent.find((r) => r.method === "DELETE")!.url).toBe("/api/chat/c1");
+    // Remembered as a fresh start, so a reload does not bring the old one back.
+    expect(JSON.parse(storage.getItem(storageKey("t1"))!)).toMatchObject({ conversationId: null, items: [], fresh: true });
+    expect(sent.some((r) => r.method === "DELETE")).toBe(false);
+  });
+
+  it("reads the stored thread from the server: its own conversation, else the trip's latest; Undo state from the change log", async () => {
+    const stored: MessageView[] = [
+      { id: "m1", seq: 1, role: "user", status: "done", author: { kind: "person", label: "Bob" }, text: "Add Bath", flow: null, context: { view: "places" }, parts: [], doneReason: null, error: null, createdAt: "2026-12-01T10:00:00.000Z" },
+      {
+        id: "m2",
+        seq: 2,
+        role: "assistant",
+        status: "done",
+        author: { kind: "ai", label: "Assistant" },
+        text: "Added it.",
+        flow: null,
+        context: null,
+        parts: [
+          { type: "tool", id: "1", name: "add_stop", ok: true },
+          { type: "change", changeId: "ch1", summary: "Added Bath", undone: true },
+          { type: "text", text: "Added it." },
+        ],
+        doneReason: "end",
+        error: null,
+        createdAt: "2026-12-01T10:00:01.000Z",
+      },
+      { id: "m3", seq: 3, role: "summary", status: "done", author: { kind: "person", label: "Bob" }, text: "Summary.", flow: null, context: null, parts: [], doneReason: "manual", error: null, createdAt: "2026-12-01T10:00:02.000Z" },
+      { id: "m4", seq: 4, role: "user", status: "done", author: { kind: "person", label: "Ann" }, text: "And Wells?", flow: null, context: null, parts: [], doneReason: null, error: null, createdAt: "2026-12-01T10:00:03.000Z" },
+      { id: "m5", seq: 5, role: "assistant", status: "interrupted", author: { kind: "ai", label: "Assistant" }, text: "", flow: null, context: null, parts: [], doneReason: "aborted", error: null, createdAt: "2026-12-01T10:00:04.000Z" },
+    ];
+    server([], (req) => {
+      if (req.url === "/api/trips/t1/conversations") return json(200, { conversations: [{ id: "c9" }] });
+      if (req.url === "/api/conversations/c9/messages") return json(200, { conversation: { id: "c9" }, messages: stored, hasMore: false });
+      return null;
+    });
+    const s = new ChatSession("t1", {
+      ...deps,
+      load: (id) => conversationMessages(id),
+      latest: async () => "c9",
+    });
+    await until(() => s.state.conversationId === "c9");
+    expect(lines(s)).toEqual(["Add Bath", "Added Bath [undone]", "Added it.", "And Wells?", NOTICES.stopped]);
+
+    // A conversation someone else deleted clears the thread.
+    server([], () => json(404, { error: { code: "not_found", message: "No conversation." } }));
+    s.onConversationEvent({ conversationId: "c9", kind: "deleted" });
+    await until(() => s.state.conversationId === null);
+    expect(s.state.items).toEqual([]);
   });
 
   it("knows which live notices it already shows: its listed changes, and the assistant's while running", async () => {

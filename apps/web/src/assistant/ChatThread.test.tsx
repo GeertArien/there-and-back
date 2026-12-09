@@ -37,7 +37,6 @@ beforeEach(() => {
   session = new ChatSession("t1", {
     stream,
     undo: vi.fn(async () => {}),
-    forget: vi.fn(async () => {}),
     storage: null,
     onTripChanged: vi.fn(),
     onUnavailable: vi.fn(),

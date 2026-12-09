@@ -22,7 +22,7 @@ try {
   console.error((err as Error).message);
   process.exit(1);
 }
-const { geo, images, ai, toolServers, services, accounts } = wiring;
+const { geo, images, ai, toolServers, services, accounts, conversations } = wiring;
 // The AI settings and the tool servers live in the database (Settings → AI,
 // Settings → Tool servers). Warnings first: an old AI_* variable that is
 // still set, a missing SECRETS_KEY, saved keys that cannot be used. Then
@@ -37,7 +37,7 @@ console.log(aiStart.info);
 console.log(toolStart.info);
 console.log(describeAuth(config));
 console.log(describeFeatureRequests(config));
-const app = await buildApp({ config, services, aiSettings: ai, toolServers, accounts });
+const app = await buildApp({ config, services, aiSettings: ai, toolServers, accounts, conversations });
 
 try {
   await app.listen({ port: config.port, host: config.host });

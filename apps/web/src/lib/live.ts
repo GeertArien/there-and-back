@@ -38,11 +38,23 @@ export type LiveEvent =
    * A trip was shared with me or taken away. The per-user stream adds the
    * change's summary; a trip's own stream does not.
    */
-  | { type: "access"; tripId: string; change: "granted" | "revoked"; summary: string | null };
+  | { type: "access"; tripId: string; change: "granted" | "revoked"; summary: string | null }
+  /**
+   * One of the trip's conversations with the assistant changed (decision 58):
+   * not a change to the trip, so no refetch of it and no notice; the chat
+   * refetches the conversation it shows.
+   */
+  | { type: "conversation"; tripId: string; conversationId: string; kind: string };
 
 /** One SSE message as a live event; null for anything this app does not know. */
 export function toLiveEvent(message: SseMessage): LiveEvent | null {
-  if (message.event !== "hello" && message.event !== "change" && message.event !== "access" && message.event !== "refresh") {
+  if (
+    message.event !== "hello" &&
+    message.event !== "change" &&
+    message.event !== "access" &&
+    message.event !== "refresh" &&
+    message.event !== "conversation"
+  ) {
     return null;
   }
   let data: Record<string, unknown>;
@@ -62,6 +74,10 @@ export function toLiveEvent(message: SseMessage): LiveEvent | null {
     return { type: "access", tripId: data.tripId, change: data.change, summary: typeof data.summary === "string" ? data.summary : null };
   }
   if (message.event === "refresh") return { type: "refresh", tripId: data.tripId };
+  if (message.event === "conversation") {
+    if (typeof data.conversationId !== "string") return null;
+    return { type: "conversation", tripId: data.tripId, conversationId: data.conversationId, kind: typeof data.kind === "string" ? data.kind : "" };
+  }
   const seq = typeof data.seq === "number" ? data.seq : 0;
   if (message.event === "hello") return { type: "hello", tripId: data.tripId, seq };
   const actor = data.actor as Partial<Actor> | undefined;
@@ -115,7 +131,7 @@ export function reactTo(
   event: LiveEvent,
   ctx: { tripId: string; myName: string; myUserId?: string | null },
 ): { invalidate: boolean; notice: string | null } {
-  if (event.type === "user-hello" || event.type === "access") return { invalidate: false, notice: null };
+  if (event.type === "user-hello" || event.type === "access" || event.type === "conversation") return { invalidate: false, notice: null };
   if (event.tripId !== ctx.tripId) return { invalidate: false, notice: null };
   if (event.type === "hello" || event.type === "refresh") return { invalidate: true, notice: null };
   const mine = isMine(event.actor, ctx);
@@ -277,12 +293,27 @@ export function muteLiveNotices(test: (event: LiveEvent) => boolean): () => void
   };
 }
 
+type ConversationLiveEvent = Extract<LiveEvent, { type: "conversation" }>;
+const conversationListeners = new Set<(event: ConversationLiveEvent) => void>();
+
+/** Hears about the trips' conversations (the chat follows the one it shows). Returns the function that stops it. */
+export function onLiveConversation(listener: (event: ConversationLiveEvent) => void): () => void {
+  conversationListeners.add(listener);
+  return () => {
+    conversationListeners.delete(listener);
+  };
+}
+
 /** The handler the page uses: refetch, and the quiet notice for someone else's change. */
 export function liveHandler(client: QueryClient, tripId: string) {
   return (event: LiveEvent) => {
     if (event.type === "access") {
       // The server ends the stream after this; the page goes to the trips.
       if (event.tripId === tripId && event.change === "revoked") lostAccessSoon(client, tripId);
+      return;
+    }
+    if (event.type === "conversation") {
+      if (event.tripId === tripId) for (const listener of [...conversationListeners]) listener(event);
       return;
     }
     const { invalidate, notice } = reactTo(event, {

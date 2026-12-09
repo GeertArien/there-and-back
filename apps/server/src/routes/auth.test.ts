@@ -9,8 +9,10 @@ import {
   createAiSettings,
   createPrismaStore,
   createToolServerSettings,
+  createConversations,
   createServices,
   TripEvents,
+  type ConversationService,
   type Services,
 } from "@there-and-back/core";
 import { FakeLegService, FakeOidcProvider, createTestDb, type TestDb } from "@there-and-back/core/testing";
@@ -29,6 +31,7 @@ let provider: FakeOidcProvider;
 let services: Services;
 let now = new Date();
 let accounts: AccountService;
+let conversations: ConversationService;
 const apps: FastifyInstance[] = [];
 const clients: SseClient[] = [];
 
@@ -47,6 +50,7 @@ beforeAll(async () => {
   const store = createPrismaStore(db.prisma);
   services = createServices({ store, legs: new FakeLegService(), geocoder: null, events: new TripEvents() });
   accounts = new AccountService(store, () => now);
+  conversations = createConversations(store, services);
 }, 60_000);
 
 afterAll(async () => {
@@ -79,6 +83,7 @@ async function start(extra: Record<string, string> = {}) {
     config: config(extra),
     services,
     accounts,
+    conversations,
     // The demo script, so the chat can run.
     aiSettings: createAiSettings({ prisma: db.prisma, env: { AI_PROVIDER: "scripted" } }),
     toolServers: createToolServerSettings({ prisma: db.prisma, env: {} }),
@@ -442,6 +447,95 @@ describe("live events and the chat follow membership", () => {
     const rest = await stream.all();
     expect(rest.at(-1)!.event).toBe("access");
     expect((await mine.until("access")).data).toMatchObject({ tripId, change: "revoked" });
+  });
+});
+
+describe("conversations follow membership", () => {
+  it("hides every conversation route from a non-member; members share and continue a conversation, each as themselves", async () => {
+    const app = await start();
+    const base = await listen(app);
+    const ann = await session(app, "ann");
+    const bob = await session(app, "bob");
+    const eve = await session(app, "eve");
+    const json = { "content-type": "application/json", ...CSRF };
+    const tripId = (await app.inject({ method: "POST", url: "/api/trips", headers: { ...ann, ...json }, payload: { title: "Talks" } })).json().trip.id;
+    const userId = async (who: Record<string, string>) => (await app.inject({ method: "GET", url: "/api/auth/me", headers: who })).json().user.id as string;
+    const [annId, bobId] = [await userId(ann), await userId(bob)];
+
+    const chat = async (who: Record<string, string>, body: unknown) => {
+      const client = await SseClient.open(`${base}/api/trips/${tripId}/chat`, { method: "POST", headers: { ...who, ...json }, body: JSON.stringify(body) });
+      clients.push(client);
+      return client;
+    };
+    const first = await chat(ann, { message: "Hello from Ann" });
+    expect(first.response.status).toBe(200);
+    const conversationId = (await first.until("conversation")).data.conversationId as string;
+    await first.all();
+
+    // Every route, for someone who is not a member: as if nothing were there.
+    const routes = (id: string) => [
+      { method: "GET" as const, url: `/api/trips/${tripId}/conversations` },
+      { method: "POST" as const, url: `/api/trips/${tripId}/conversations`, payload: {} },
+      { method: "PATCH" as const, url: `/api/conversations/${id}`, payload: { title: "Mine now" } },
+      { method: "GET" as const, url: `/api/conversations/${id}/messages` },
+      { method: "POST" as const, url: `/api/conversations/${id}/compact` },
+      { method: "DELETE" as const, url: `/api/conversations/${id}` },
+    ];
+    for (const who of [bob, eve]) {
+      for (const route of routes(conversationId)) {
+        const res = await app.inject({ ...route, headers: { ...who, ...json } });
+        expect(res.statusCode, `${route.method} ${route.url}`).toBe(404);
+      }
+      const sneaky = await fetch(`${base}/api/trips/${tripId}/chat`, { method: "POST", headers: { ...who, ...json }, body: JSON.stringify({ conversationId, message: "Hi" }) });
+      expect(sneaky.status).toBe(404);
+    }
+    // Without the CSRF header, a change is refused before anything else.
+    expect((await app.inject({ method: "PATCH", url: `/api/conversations/${conversationId}`, headers: { ...ann, "content-type": "application/json" }, payload: { title: "x" } })).statusCode).toBe(403);
+    // The conversation was not touched by any of that.
+    const untouched = (await app.inject({ method: "GET", url: `/api/conversations/${conversationId}/messages`, headers: ann })).json();
+    expect(untouched.conversation.title).toBe("Hello from Ann");
+    expect(untouched.messages).toHaveLength(2);
+
+    // Bob joins: he sees the conversation, and Ann's stream hears him continue it.
+    await app.inject({ method: "POST", url: `/api/trips/${tripId}/members`, headers: { ...ann, ...json }, payload: { username: "bob" } });
+    const listed = (await app.inject({ method: "GET", url: `/api/trips/${tripId}/conversations`, headers: bob })).json().conversations;
+    expect(listed.map((c: { id: string }) => c.id)).toEqual([conversationId]);
+    expect(listed[0].createdBy).toEqual({ kind: "person", label: "Ann", userId: annId });
+
+    const annLive = await SseClient.open(`${base}/api/events?tripId=${tripId}`, { headers: ann });
+    clients.push(annLive);
+    await annLive.until("hello");
+    const second = await chat(bob, { conversationId, message: "Hello from Bob" });
+    expect(second.response.status).toBe(200);
+    const bobEvents = await second.all();
+    expect(bobEvents[0]!.data).toEqual({ conversationId, created: false });
+    const heard = [];
+    for (;;) {
+      const e = await annLive.until("conversation");
+      heard.push([e.data.kind, e.data.by.label, e.data.by.userId ?? null]);
+      if (e.data.kind === "idle") break;
+    }
+    expect(heard).toEqual([
+      ["busy", "Bob", bobId],
+      ["message", "Bob", bobId],
+      ["message", "Assistant", bobId],
+      ["idle", "Bob", bobId],
+    ]);
+    // Only the changes the assistant made (if any) are change notices; the chat itself is not.
+    const changes = bobEvents.filter((e) => e.event === "change").length;
+    expect(annLive.events.filter((e) => e.event === "change")).toHaveLength(changes);
+
+    const page = (await app.inject({ method: "GET", url: `/api/conversations/${conversationId}/messages`, headers: bob })).json();
+    expect(page.messages.filter((m: { role: string }) => m.role === "user").map((m: { author: unknown }) => m.author)).toEqual([
+      { kind: "person", label: "Ann", userId: annId },
+      { kind: "person", label: "Bob", userId: bobId },
+    ]);
+    expect((await app.inject({ method: "PATCH", url: `/api/conversations/${conversationId}`, headers: { ...bob, ...json }, payload: { title: "Ours" } })).json().title).toBe("Ours");
+
+    // Removed again: gone for Bob.
+    await app.inject({ method: "DELETE", url: `/api/trips/${tripId}/members/${bobId}`, headers: { ...ann, ...CSRF } });
+    expect((await app.inject({ method: "GET", url: `/api/conversations/${conversationId}/messages`, headers: bob })).statusCode).toBe(404);
+    expect((await app.inject({ method: "DELETE", url: `/api/conversations/${conversationId}`, headers: { ...ann, ...CSRF } })).statusCode).toBe(204);
   });
 });
 

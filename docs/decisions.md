@@ -54,7 +54,7 @@ env; tests for services and API.
 | Place | id, tripId, name, lat, lon, description (text), stars (0–3), region, country, regionSource (`""` \| `lookup` \| `manual`), coverImageUrl?, hiddenImageUrls (JSON text, string[]), createdAt, updatedAt (decisions 48, 55) |
 | PlaceComment | id, placeId, authorKind (`person` \| `ai`), authorLabel, text, createdAt, updatedAt |
 | Stop | id, itineraryId, placeId (FK, no delete while used), nights (≥ 1), position |
-| Idea | id, placeId, title, note, link?, bookAhead, position |
+| Idea | id, placeId, title, note, link?, kind (`see` \| `eat` \| `do` \| `transport` \| `other`, decision 58), bookAhead, position |
 | LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt, crossings? (JSON), detail |
 | PlaceImageCache | provider + nameKey + lat + lon rounded to 3 decimals (unique), version, images (JSON, PlaceImage[]; [] = none found), fetchedAt (decision 56) |
 | Change | id, seq (autoincrement), tripId, actorKind, actorLabel, actorUserId? (sign-in mode), action, summary, before (JSON), after (JSON), undoneAt? |
@@ -62,6 +62,8 @@ env; tests for services and API.
 | TripMember | id, tripId, userId (unique together), role (`owner` \| `member`), createdAt |
 | AccessToken | id, userId, name, tokenHash (sha256, unique), createdAt, lastUsedAt? |
 | Session | id (sha256 of the cookie value), userId, createdAt, expiresAt |
+| Conversation | id, tripId (cascade), title, subjectType (`trip` \| `itinerary` \| `place`), subjectId? (no FK), subjectName (last known), createdByKind, createdByLabel, createdByUserId?, createdAt, updatedAt, lastMessageAt (decision 58) |
+| ConversationMessage | id, conversationId (cascade), seq (unique per conversation), role (`user` \| `assistant` \| `summary`), status (`done` \| `running` \| `interrupted` \| `failed`), authorKind, authorLabel, authorUserId?, text, flow?, context? (JSON), model (JSON, the provider-neutral messages), parts (JSON, what is shown), doneReason?, error?, chars, createdAt, updatedAt |
 
 - IDs are cuid strings and never change: moving a stop (also between
   itineraries) updates `itineraryId`/`position` on the same row.
@@ -78,6 +80,8 @@ env; tests for services and API.
 - Users, members, tokens and sessions are only used in sign-in mode
   (decision 51). A trip without members is from single-user mode; the
   first user to sign in becomes its owner.
+- Conversations are not trip data: they are not in the change log, not in
+  snapshots and not undoable; they go with their trip (decision 58).
 
 ### Geo contracts (`packages/core/src/geo/types.ts`)
 
@@ -331,7 +335,7 @@ interface ImageRef { url; thumbUrl; width; height; credit; license; sourcePageUr
 interface PlaceImageRef extends ImageRef { placeId: string; placeName: string }
 // get_place → PlaceDetail
 interface PlaceDetail extends PlaceSummary {
-  ideas: Array<{ id; title; note; link; bookAhead; position }>;
+  ideas: Array<{ id; title; note; link; kind; bookAhead; position }>;   // kind: see | eat | do | transport | other
   comments: Array<{ id: string; author: { kind: "person" | "ai"; label: string };
                     text: string; createdAt: string; updatedAt: string }>;   // oldest first
   images: PlaceImage[];        // shown, the cover first
@@ -350,7 +354,10 @@ answers `{ changeId, tripId, deletedPlaceId }`.
 `starred` (deprecated: true gives 1 star when there are none, false removes
 them; `stars` wins), `region` and `country` (text, or null to look them up
 again), `coverImageUrl` (one of the offered pictures, or null) and
-`hiddenImageUrls` (the whole list). `refresh_place_images {placeId}` answers
+`hiddenImageUrls` (the whole list). `add_idea` and `update_idea` take
+`kind` (`see`, `eat`, `do`, `transport`, `other`; `other` by default). A
+snapshot from before kinds restores its ideas as `other`.
+`refresh_place_images {placeId}` answers
 the `PlaceDetail` without a changeId: it changes the picture cache, not the
 trip.
 
@@ -389,6 +396,12 @@ A second channel, `emitRefresh({ tripId, reason: "place-details" })`, says
 that background data of a trip arrived (a place's region or pictures,
 decision 56). It is not a change: no log row, no undo, no notice. The SSE
 route sends it as `event: refresh`; clients refetch quietly.
+
+A third channel, `emitConversation({ tripId, conversationId, kind, by })`
+with kind `created` | `message` | `renamed` | `deleted` | `busy` | `idle`,
+says that one of the trip's stored conversations changed (decision 58). It
+is not a change either: no log row, no notice. The SSE route sends it as
+`event: conversation`; a chat showing that conversation reads it again.
 
 ### Flows
 
@@ -525,7 +538,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     hours, on `DELETE /api/chat/:id` or a restart. It is bound to one trip; a
     `conversationId` that is unknown or belongs to another trip starts a new
     conversation, whose id the `conversation` event reports. One run at a
-    time per conversation (409 otherwise).
+    time per conversation (409 otherwise). *Superseded by decision 58:
+    conversations are stored in the database.*
 28. **A failed run leaves a valid history.** On a provider error or an
     abort the history goes back to the last point where every tool call has
     its result. When nothing answered the person's message, that message is
@@ -558,6 +572,7 @@ them as prompts; the in-app chat as starting actions (decision 42).
     panel says in one sentence that the assistant is not set up.
 36. **Chats are kept in the browser tab only** (session storage) and in
     server memory; nothing about a conversation is stored in the database.
+    *Superseded by decision 58.*
 37. **Browser tests: Playwright, Chromium only, one phone.** `e2e/` is its own
     workspace package with `@playwright/test` pinned to 1.63.0. One project:
     390×844 with touch. The tests run against the built server
@@ -1469,3 +1484,78 @@ them as prompts; the in-app chat as starting actions (decision 42).
       larger; without pictures both look as before. A stop's page shows
       its place's cover; a stop's box on the map shows it too, at a fixed
       size.
+58. **Assistant conversations are stored, shared and aware of the page**
+    (the owner: "It would be nice that AI assistant chats would be saved
+    in the app, and that it is context aware… multiple conversations…
+    clear and compact buttons… the conversations should support multiple
+    users"; for places, "we want to search for specific places to eat or
+    visit in that place. Or figure out public transport"). Taken on the
+    owner's behalf:
+    - **Stored in the database, per trip, shared.** `Conversation` and
+      `ConversationMessage` (see the data model). A conversation belongs
+      to a trip and every member can list, read, continue, rename and
+      delete it, as with the trip's data; the central access rule decides
+      (`not_found` for anyone else). It may be about the trip, an
+      itinerary or a place (its subject: a label, and one line in the
+      prompt's tail). Conversations are not trip data: not in the change
+      log, not undoable, no change notices; deleting one keeps the
+      changes the assistant made. They are routes, not tools: no LLM can
+      list, read or delete them.
+    - **The history is rebuilt from the database alone.** Each person's
+      message is stored with the exact provider-neutral message the model
+      got (context note included); each answer with the model's messages
+      (tool calls and their results, as capped by the loop) and, apart,
+      what is shown (text, tools used, changes; Undo state is read from
+      the change log). An answer is saved as it streams, only up to a
+      point where every tool call has its result; a run stopped between
+      two calls gets a "not run" result for the calls that never ran, so
+      the ones that did stay in the history. An answer that did not end
+      on a plain reply (stopped, failed, or left `running` by a crash,
+      which reads as interrupted) is followed by a short fixed marker
+      when the history is rebuilt, so turns always alternate. The
+      provider's opaque record of a turn is stored with it (it is the
+      model's own output, never a key). The model's history for a run is
+      the latest summary plus every message after it.
+    - **Limits, with sentences that say what to do:** 8,000 characters per
+      message, 120 per title, 200 conversations per trip, 2,000 messages
+      per conversation, 100,000 characters of shown text per answer, and a
+      stored tool result capped again at 22,000 characters (the loop
+      already caps at 20,000).
+    - **One run at a time per conversation**, held in the server's memory:
+      a second send, a delete or a compaction meanwhile answers 409
+      (`reason: "busy"`). A new conversation is titled from the first ~60
+      characters of its first message, without asking the model.
+    - **Context.** The chat sends `context: {view, itineraryId?, placeId?,
+      stopId?, legIndex?}`. Core checks every id against the trip (another
+      trip's, or a stop outside the named itinerary, is dropped), stores
+      the result with the message and gives the model a short note between
+      `<context>` tags with that message only. The system prompt and its
+      cacheable part stay the same whatever page is open; the
+      conversation's subject is one line in the uncached tail.
+    - **Places research.** The prompt tells the assistant to look for
+      specific places to eat, things to see and do, and public transport
+      with a web search when one is available; to save what people choose
+      as ideas with the source's link and a kind; and never to invent
+      opening hours, prices or timetables. Ideas get `kind`
+      (`see` | `eat` | `do` | `transport` | `other`, default `other`;
+      existing ideas and old snapshots read as `other`). Local transport
+      is not planned as legs (stops, not days): it goes into ideas of kind
+      `transport`.
+    - **Compaction.** The provider writes a summary (a fixed prompt, no
+      tools, the transcript with tool results marked as data), stored as a
+      `summary` message after the last one; the model then reads it in
+      place of everything before it, and the thread still shows it all.
+      Automatically before a message once the history passes 120,000
+      characters (six times the loop's tool result cap: long enough that
+      it is rare, well inside every provider's context), and on request
+      (`POST /api/conversations/:id/compact`). A provider failure leaves
+      everything as it was and the conversation carries on in full; the
+      chat says so in one sentence.
+    - **Live.** The trip's stream carries `event: conversation`
+      `{tripId, conversationId, kind, by}` (`created`, `message`,
+      `renamed`, `deleted`, `busy`, `idle`); it never makes a change
+      notice. The in-memory store and `DELETE /api/chat/:id` are gone.
+    - **The web app keeps its one panel.** It opens the conversation this
+      tab used, else the trip's latest; "New conversation" starts a fresh
+      one and leaves the old one on the server. A list of conversations,
+      renaming, deleting and a compact button are for the web task.

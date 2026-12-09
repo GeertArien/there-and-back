@@ -7,6 +7,7 @@ import {
   type AssistantTurnRequest,
   type ToolCall,
   type TurnStopReason,
+  type UserMessage,
 } from "./provider.js";
 
 // A provider for any endpoint that speaks the OpenAI chat-completions
@@ -186,11 +187,16 @@ async function* sseData(body: ReadableStream<Uint8Array>): AsyncIterable<string>
  * changes at most daily or per trip, so a gateway's prefix cache still holds
  * within a conversation.
  */
+/** Chat completions take one text per message: the app's context note goes first, apart from the person's words. */
+function withContext(message: UserMessage): string {
+  return message.context ? `${message.context}\n\n${message.content}` : message.content;
+}
+
 export function toChatMessages(system: string, messages: AgentMessage[], tail?: string): unknown[] {
   return [
     { role: "system", content: tail ? `${system}\n\n${tail}` : system },
     ...messages.map((message) => {
-      if (message.role === "user") return { role: "user", content: message.content };
+      if (message.role === "user") return { role: "user", content: withContext(message) };
       if (message.role === "tool") {
         return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
       }

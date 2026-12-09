@@ -3,6 +3,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
+  ANSWER_MARKERS,
   ScriptedProvider,
   createToolServerSettings,
   fixtureIssueStore,
@@ -40,7 +41,12 @@ afterEach(async () => {
 });
 
 async function start(ai: AiProvider | null, services = t.services) {
-  const app = await buildApp({ config: { ...loadConfig({}), authToken: TOKEN, isProduction: true }, services, ai });
+  const app = await buildApp({
+    config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
+    services,
+    conversations: t.conversations,
+    ai,
+  });
   apps.push(app);
   return { app, base: await listen(app) };
 }
@@ -141,7 +147,7 @@ describe("POST /api/trips/:tripId/chat", () => {
       "done",
     ]);
     const byType = (type: string) => events.find((e) => e.event === type)!.data;
-    expect(byType("conversation")).toEqual({ conversationId: expect.any(String) });
+    expect(byType("conversation")).toEqual({ conversationId: expect.any(String), created: true });
     expect(byType("tool-call")).toEqual({ id: expect.any(String), name: "update_brief" });
     expect(byType("tool-result")).toEqual({ id: byType("tool-call").id, name: "update_brief", ok: true });
     const [change] = await t.services.changes.list(tripId, 1);
@@ -155,29 +161,34 @@ describe("POST /api/trips/:tripId/chat", () => {
     expect(provider.requests[0]!.systemTail).toContain(`Current trip id: ${tripId}`);
   });
 
-  it("keeps the history when the conversationId comes back, and starts afresh for an unknown one", async () => {
+  it("keeps the history (from the database) when the conversationId comes back, and starts afresh for an unknown one", async () => {
     let tripId = "";
     const provider = new ScriptedProvider(echoScript(() => tripId));
-    const { app, base } = await start(provider);
+    const { base } = await start(provider);
     tripId = await newTrip();
 
     const first = await answer(base, tripId, { message: "hello" });
+    expect(first.events[0]!.data).toEqual({ conversationId: first.conversationId, created: true });
     expect(first.text).toBe("Echo: hello");
     const second = await answer(base, tripId, { conversationId: first.conversationId, message: "again" });
     expect(second.conversationId).toBe(first.conversationId);
+    expect(second.events[0]!.data).toEqual({ conversationId: first.conversationId, created: false });
     expect(second.text).toBe("Echo: again");
     expect(provider.requests.at(-1)!.messages).toEqual([
       { role: "user", content: "hello" },
       { role: "assistant", text: "Echo: hello", toolCalls: [] },
       { role: "user", content: "again" },
     ]);
-    expect(app.live.conversations.get(first.conversationId)!.history).toHaveLength(4);
+    expect(await t.conversations.modelHistory(first.conversationId)).toHaveLength(4);
+    // Titled after the first message, without a model call.
+    expect((await t.conversations.get({ kind: "person", label: "Test" }, first.conversationId)).title).toBe("hello");
 
     // Unknown (say after a restart): a new conversation, with its new id.
     const fresh = await answer(base, tripId, { conversationId: "gone-after-restart", message: "hi" });
     expect(fresh.conversationId).not.toBe("gone-after-restart");
     expect(fresh.conversationId).not.toBe(first.conversationId);
     expect(provider.requests.at(-1)!.messages).toEqual([{ role: "user", content: "hi" }]);
+    expect(fresh.events[0]!.data.created).toBe(true);
 
     // A conversation belongs to one trip: another trip starts its own.
     const otherTrip = await newTrip("Other");
@@ -285,30 +296,47 @@ describe("POST /api/trips/:tripId/chat", () => {
     expect((await first.all()).at(-1)).toEqual({ event: "done", data: { reason: "end" } });
   });
 
-  it("answers a provider failure with an error event, and keeps the history consistent", async () => {
+  it("answers a provider failure with an error event, and keeps the stored history consistent", async () => {
     let tripId = "";
     const provider = new ScriptedProvider(echoScript(() => tripId));
     const { app, base } = await start(provider);
     tripId = await newTrip();
 
-    // Fails on its first turn: nothing answered, so the question is dropped.
+    // Fails on its first turn: the question is kept, with an answer marked as failed.
     const failed = await answer(base, tripId, { message: "boom" });
     expect(kinds(failed.events)).toEqual(["conversation", "error"]);
     const error = failed.events.at(-1)!.data;
     expect(error).toEqual({ message: expect.any(String) });
     expect(JSON.stringify(error)).not.toMatch(/sk-secret|exploded|at /);
-    const conversation = app.live.conversations.get(failed.conversationId)!;
-    expect(conversation.history).toEqual([]);
-    expect(conversation.run).toBeNull();
+    const id = failed.conversationId;
+    expect(await t.conversations.modelHistory(id)).toEqual([
+      { role: "user", content: "boom" },
+      { role: "assistant", text: ANSWER_MARKERS.failed, toolCalls: [] },
+    ]);
+    expect(app.live.conversations!.isBusy(id)).toBe(false);
 
     // Fails after a tool call ran: the call and its result stay, nothing half-done.
-    const partly = await answer(base, tripId, { conversationId: failed.conversationId, message: "boom after" });
+    const partly = await answer(base, tripId, { conversationId: id, message: "boom after" });
     expect(kinds(partly.events)).toEqual(["conversation", "tool-call", "tool-result", "change", "error"]);
-    expect(conversation.history.map((m) => m.role)).toEqual(["user", "assistant", "tool"]);
+    expect((await t.conversations.modelHistory(id)).map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant", "tool", "assistant"]);
 
     // The next run carries on from there.
-    await answer(base, tripId, { conversationId: failed.conversationId, message: "fine" });
-    expect(provider.requests.at(-1)!.messages.map((m) => m.role)).toEqual(["user", "assistant", "tool", "user"]);
+    await answer(base, tripId, { conversationId: id, message: "fine" });
+    expect(provider.requests.at(-1)!.messages.map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant", "tool", "assistant", "user"]);
+    const { messages } = await t.conversations.messages({ kind: "person", label: "Test" }, id);
+    expect(messages.map((m) => `${m.role}:${m.status}`)).toEqual([
+      "user:done",
+      "assistant:failed",
+      "user:done",
+      "assistant:failed",
+      "user:done",
+      "assistant:done",
+    ]);
+    expect(messages[3]!.parts).toEqual([
+      { type: "text", text: "Saving. " },
+      { type: "tool", id: expect.any(String), name: "update_brief", ok: true },
+      { type: "change", changeId: expect.any(String), summary: expect.any(String), undone: false },
+    ]);
   });
 
   it("stops the run when the client hangs up", async () => {
@@ -322,11 +350,35 @@ describe("POST /api/trips/:tripId/chat", () => {
     client.close();
 
     await eventually(() => provider.abortedAt !== null, 1000);
-    const conversation = app.live.conversations.get(data.conversationId)!;
-    await eventually(() => conversation.run === null, 1000);
-    // No answer came, so the history is as before the question.
-    expect(conversation.history).toEqual([]);
+    await eventually(() => !app.live.conversations!.isBusy(data.conversationId), 1000);
+    // The question is kept; the answer is stored as interrupted, with what streamed.
+    expect(await t.conversations.modelHistory(data.conversationId)).toEqual([
+      { role: "user", content: "long question" },
+      { role: "assistant", text: ANSWER_MARKERS.interrupted, toolCalls: [] },
+    ]);
+    const { messages } = await t.conversations.messages({ kind: "person", label: "Test" }, data.conversationId);
+    expect(messages.at(-1)).toMatchObject({ role: "assistant", status: "interrupted", doneReason: "aborted", parts: [{ type: "text", text: "Thinking" }] });
     expect(app.live.streams.size).toBe(0);
+  });
+
+  it("sends the context and keeps it with the message; foreign ids are dropped", async () => {
+    const provider = new ScriptedProvider(() => ({ text: "ok" }));
+    const { base } = await start(provider);
+    const tripId = await newTrip();
+    const otherTrip = await newTrip("Other");
+    const actor = { kind: "person" as const, label: "Test" };
+    const bath = (await t.services.places.create(actor, { tripId, name: "Bath", lat: 51.38, lon: -2.36 })).place;
+    const foreign = (await t.services.places.create(actor, { tripId: otherTrip, name: "Wells", lat: 51.21, lon: -2.65 })).place;
+
+    const here = await answer(base, tripId, { message: "What is there to eat here?", context: { view: "place", placeId: bath.id } });
+    const sent = provider.requests.at(-1)!.messages.at(-1)!;
+    expect(sent).toEqual({ role: "user", content: "What is there to eat here?", context: expect.stringContaining(`the place "Bath" (place id ${bath.id})`) });
+    const away = await answer(base, tripId, { message: "And there?", context: { view: "place", placeId: foreign.id, bogus: 1 } });
+    expect(provider.requests.at(-1)!.messages.at(-1)!).toEqual({ role: "user", content: "And there?", context: "<context>\nThe person is looking at a place page.\n</context>" });
+    const first = (await t.conversations.messages(actor, here.conversationId)).messages[0]!;
+    const second = (await t.conversations.messages(actor, away.conversationId)).messages[0]!;
+    expect(first.context).toEqual({ view: "place", placeId: bath.id });
+    expect(second.context).toEqual({ view: "place" });
   });
 });
 
@@ -346,6 +398,7 @@ describe("feature requests (decision 54)", () => {
       const app = await buildApp({
         config: { ...loadConfig({ FEATURE_REQUESTS_REPO: "octo-org/there-and-back" }), authToken: TOKEN, isProduction: true },
         services: t.services,
+        conversations: t.conversations,
         ai: provider,
         toolServers,
       });
@@ -370,19 +423,12 @@ describe("feature requests (decision 54)", () => {
 });
 
 describe("DELETE /api/chat/:conversationId", () => {
-  it("forgets a conversation (204), then answers 404", async () => {
-    const { app, base } = await start(new ScriptedProvider(() => ({ text: "ok" })));
+  it("is gone: conversations are deleted with DELETE /api/conversations/:id", async () => {
+    const { base } = await start(new ScriptedProvider(() => ({ text: "ok" })));
     const tripId = await newTrip();
     const { conversationId } = await answer(base, tripId, { message: "hi" });
-    expect(app.live.conversations.get(conversationId)).toBeDefined();
-
-    const del = await fetch(`${base}/api/chat/${conversationId}`, { method: "DELETE", headers: auth });
-    expect(del.status).toBe(204);
-    expect(app.live.conversations.get(conversationId)).toBeUndefined();
-    const again = await fetch(`${base}/api/chat/${conversationId}`, { method: "DELETE", headers: auth });
-    expect(again.status).toBe(404);
-    expect(await again.json()).toMatchObject({ error: { code: "not_found" } });
-    expect((await fetch(`${base}/api/chat/${conversationId}`, { method: "DELETE" })).status).toBe(401);
+    expect((await fetch(`${base}/api/chat/${conversationId}`, { method: "DELETE", headers: auth })).status).toBe(404);
+    expect((await fetch(`${base}/api/conversations/${conversationId}`, { method: "DELETE", headers: auth })).status).toBe(204);
   });
 });
 
@@ -400,12 +446,12 @@ describe("GET /api/assistant", () => {
 
   it("without a provider", async () => {
     const { base } = await start(null);
-    expect(await status(base)).toEqual({ available: false, provider: null, flows });
+    expect(await status(base)).toEqual({ available: false, provider: null, flows, compaction: false });
   });
 
   it("with a provider (search, like any outside tool, comes from tool servers and is not reported here)", async () => {
     const { base } = await start(new ScriptedProvider(() => ({ text: "x" })));
-    expect(await status(base)).toEqual({ available: true, provider: "scripted", flows });
+    expect(await status(base)).toEqual({ available: true, provider: "scripted", flows, compaction: true });
   });
 
   it("needs the token", async () => {

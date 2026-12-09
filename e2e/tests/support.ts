@@ -197,6 +197,12 @@ export class Api {
     expect(response.ok(), stream).toBe(true);
     expect(stream).toContain("event: done");
     expect((await this.itineraries(tripId)).length).toBe(4);
+    // The run was stored as a conversation (decision 58), which the chat
+    // would open as the trip's latest. It is only setup: delete it, so the
+    // tests start from a trip whose chat is empty, as before.
+    const conversationId = /"conversationId":"([^"]+)"/.exec(stream)?.[1];
+    expect(conversationId, stream).toBeTruthy();
+    await this.call("DELETE", `conversations/${conversationId}`);
     return tripId;
   }
 

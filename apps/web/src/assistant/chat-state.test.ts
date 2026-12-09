@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NOTICES, activity, chatReducer, fromSaved, initialChat, toSaved, type ChatAction, type ChatState } from "./chat-state";
+import { NOTICES, activity, chatReducer, fromSaved, initialChat, itemsFromMessages, toSaved, type ChatAction, type ChatState } from "./chat-state";
+import type { MessageView } from "@/lib/api";
 import type { ChatEvent } from "./stream";
 
 const run = (state: ChatState, ...actions: ChatAction[]) => actions.reduce(chatReducer, state);
@@ -145,3 +146,42 @@ describe("saving the thread", () => {
     expect(shape(back)).toEqual(["user: ok"]);
   });
 });
+
+describe("a stored thread shown again (decision 58)", () => {
+  const base = { author: { kind: "person" as const, label: "Ann" }, flow: null, context: null, parts: [], doneReason: null, error: null, createdAt: "2026-12-09T10:00:00Z" };
+  const message = (m: Partial<MessageView> & Pick<MessageView, "seq" | "role">): MessageView => ({ id: `m${m.seq}`, status: "done", text: "", ...base, ...m });
+
+  it("shows the words, the answers, their changes with Undo state, and how unfinished answers ended; skips summaries", () => {
+    const items = itemsFromMessages([
+      message({ seq: 1, role: "user", text: "Add Bath" }),
+      message({
+        seq: 2,
+        role: "assistant",
+        doneReason: "end",
+        parts: [
+          { type: "text", text: "Adding. " },
+          { type: "tool", id: "t1", name: "create_place", ok: true },
+          { type: "change", changeId: "c1", summary: "Added Bath", undone: false },
+          { type: "text", text: "Done." },
+        ],
+      }),
+      message({ seq: 3, role: "summary", text: "Summary of it all" }),
+      message({ seq: 4, role: "user", text: "Undo-able?" }),
+      message({ seq: 5, role: "assistant", status: "interrupted", parts: [{ type: "change", changeId: "c2", summary: "Removed York", undone: true }] }),
+      message({ seq: 6, role: "user", text: "Again" }),
+      message({ seq: 7, role: "assistant", status: "failed", error: "The provider failed." }),
+    ]);
+    expect(items).toEqual([
+      { kind: "user", text: "Add Bath" },
+      { kind: "assistant", text: "Adding. " },
+      { kind: "change", changeId: "c1", summary: "Added Bath", undo: { status: "idle" } },
+      { kind: "assistant", text: "Done." },
+      { kind: "user", text: "Undo-able?" },
+      { kind: "change", changeId: "c2", summary: "Removed York", undo: { status: "undone" } },
+      { kind: "notice", tone: "quiet", text: expect.any(String) },
+      { kind: "user", text: "Again" },
+      { kind: "notice", tone: "problem", text: "The provider failed." },
+    ]);
+  });
+});
+

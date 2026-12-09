@@ -286,7 +286,19 @@ function emptySchemas(value: unknown, path: string, out: string[]): string[] {
 }
 
 // auth_me is there in both modes; the other sign-in routes only in sign-in mode (auth.test.ts).
-const NON_TOOL_OPERATIONS = ["trip_events", "assistant_status", "chat", "delete_conversation", "auth_me"];
+// The conversation routes (decision 58) are not tools either: no LLM may list, read or delete conversations.
+const NON_TOOL_OPERATIONS = [
+  "trip_events",
+  "assistant_status",
+  "chat",
+  "list_conversations",
+  "create_conversation",
+  "rename_conversation",
+  "delete_conversation",
+  "conversation_messages",
+  "compact_conversation",
+  "auth_me",
+];
 
 describe("the OpenAPI document of the real registry", () => {
   let app: FastifyInstance;
@@ -322,7 +334,15 @@ describe("the OpenAPI document of the real registry", () => {
 
   it("documents the assistant endpoints and mentions both streams", () => {
     expect(doc.paths["/api/assistant"]!.get).toMatchObject({ operationId: "assistant_status" });
-    expect(doc.paths["/api/chat/{conversationId}"]!.delete).toMatchObject({ operationId: "delete_conversation" });
+    expect(doc.paths["/api/chat/{conversationId}"]).toBeUndefined();
+    expect(doc.paths["/api/conversations/{conversationId}"]!.delete).toMatchObject({ operationId: "delete_conversation" });
+    expect(doc.paths["/api/conversations/{conversationId}"]!.patch).toMatchObject({ operationId: "rename_conversation" });
+    expect(doc.paths["/api/trips/{tripId}/conversations"]!.get).toMatchObject({ operationId: "list_conversations" });
+    expect(doc.paths["/api/trips/{tripId}/conversations"]!.post).toMatchObject({ operationId: "create_conversation" });
+    expect(doc.paths["/api/conversations/{conversationId}/messages"]!.get).toMatchObject({ operationId: "conversation_messages" });
+    expect(doc.paths["/api/conversations/{conversationId}/compact"]!.post).toMatchObject({ operationId: "compact_conversation" });
+    // Not in the registry: neither the assistant nor an MCP client can reach them.
+    for (const name of NON_TOOL_OPERATIONS) expect(TOOLS.map((t) => t.name)).not.toContain(name);
     const chat = doc.paths["/api/trips/{tripId}/chat"]!.post!;
     expect(chat.description).toMatch(/text\/event-stream/);
     expect(chat.requestBody).toBeDefined();

@@ -24,7 +24,7 @@ export function place(extra: Partial<PlaceDetail> = {}): PlaceDetail {
     ],
     createdAt: "2026-11-01T10:00:00.000Z",
     updatedAt: "2026-11-01T10:00:00.000Z",
-    ideas: [{ id: "d1", title: "Roman Baths", note: "", link: null, bookAhead: true, position: 0 }],
+    ideas: [{ id: "d1", title: "Roman Baths", note: "", link: null, kind: "see", bookAhead: true, position: 0 }],
     comments: [
       {
         id: "c1",
