@@ -2,6 +2,7 @@
 // them (packages/core/src/tools/stop-tools.ts, place-tools.ts and
 // change-tools.ts). Kept next to lib/types.ts rather than in it, so work on
 // other parts of the app does not edit the same lines.
+import type { IdeaKind } from "@there-and-back/core";
 import type { ItineraryMutationResult, ItineraryView, PlaceMutationResult } from "@/lib/types";
 
 /** `move_stop`: the target itinerary, and the one it left when it changed itinerary. */
@@ -91,6 +92,8 @@ export interface IdeaInput {
   title: string;
   note?: string;
   link?: string;
+  /** see | eat | do | transport | other (decision 58); the server takes "other" when left out. */
+  kind?: IdeaKind;
   bookAhead?: boolean;
 }
 

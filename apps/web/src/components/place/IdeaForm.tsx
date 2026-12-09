@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { IdeaKind } from "@there-and-back/core";
 import { errorMessage } from "@/lib/api";
+import { IDEA_KIND_LABELS, IDEA_KIND_ORDER, kindOf } from "@/lib/ideas";
 import { fieldError } from "@/lib/places";
 import type { IdeaInput, IdeaPatch } from "@/lib/stop-types";
 import type { PlaceDetail } from "@/lib/types";
@@ -14,6 +16,7 @@ export interface IdeaFormValues {
   title: string;
   note: string;
   link: string;
+  kind: IdeaKind;
   bookAhead: boolean;
 }
 
@@ -21,6 +24,7 @@ export const ideaValues = (idea?: Idea): IdeaFormValues => ({
   title: idea?.title ?? "",
   note: idea?.note ?? "",
   link: idea?.link ?? "",
+  kind: idea ? kindOf(idea) : "other",
   bookAhead: idea?.bookAhead ?? false,
 });
 
@@ -30,18 +34,26 @@ export function ideaChanges(values: IdeaFormValues, idea?: Idea): IdeaInput | Id
   const note = values.note.trim();
   const link = values.link.trim();
   if (!idea) {
-    return { title, ...(note ? { note } : {}), ...(link ? { link } : {}), ...(values.bookAhead ? { bookAhead: true } : {}) };
+    return {
+      title,
+      ...(note ? { note } : {}),
+      ...(link ? { link } : {}),
+      // "other" is the server's default: left out, as the other defaults are.
+      ...(values.kind !== "other" ? { kind: values.kind } : {}),
+      ...(values.bookAhead ? { bookAhead: true } : {}),
+    };
   }
   const patch: IdeaPatch = {};
   if (title !== idea.title) patch.title = title;
   if (note !== idea.note) patch.note = note;
   if (link !== (idea.link ?? "")) patch.link = link || null;
+  if (values.kind !== kindOf(idea)) patch.kind = values.kind;
   if (values.bookAhead !== idea.bookAhead) patch.bookAhead = values.bookAhead;
   return patch;
 }
 
 /**
- * An idea's title, note, link and "book ahead", to add one or edit one. The
+ * An idea's title, kind, note, link and "book ahead", to add one or edit one. The
  * title is required; the link must be an http(s) address, and the server's
  * words for a link it refuses are shown under the link.
  */
@@ -106,6 +118,22 @@ export function IdeaForm({
             {titleError}
           </p>
         ) : null}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${id}-kind`}>Kind</Label>
+        {/* The device's own picker: five choices, and no room taken while closed. */}
+        <select
+          id={`${id}-kind`}
+          value={values.kind}
+          onChange={(e) => set("kind", e.target.value as IdeaKind)}
+          className="h-11 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {IDEA_KIND_ORDER.map((kind) => (
+            <option key={kind} value={kind}>
+              {IDEA_KIND_LABELS[kind]}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-note`}>Note</Label>
