@@ -303,3 +303,56 @@ test("someone who is not an admin reads the AI and tool server settings; the adm
   await ann.context.close();
   await bob.context.close();
 });
+
+test("a conversation is shared with the trip: the member sees it, continues it, and each message keeps its author", async ({ browser }) => {
+  const ann = await person(browser);
+  const bob = await person(browser);
+  await signIn(ann.page, "Ann");
+  await signIn(bob.page, "Bob");
+  const tripId = await newTrip(ann.page, "Talked over");
+  const made = await ann.page.request.post(`/api/trips/${tripId}/places`, { data: { name: "Bath" }, headers: CSRF });
+  expect(made.status(), await made.text()).toBe(200);
+
+  // Ann asks the assistant from the brief (a page without a map: this file has no stand-in for map tiles).
+  await openTrip(ann.page, tripId);
+  await ann.page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const annPanel = ann.page.getByRole("dialog", { name: "Assistant" });
+  await annPanel.getByRole("textbox", { name: "Message" }).fill("Star Bath");
+  await annPanel.getByRole("button", { name: "Send" }).click();
+  const annLog = annPanel.getByRole("log", { name: "Conversation" });
+  await expect(annLog).toContainText("Gave Bath 3 stars (must see).", { timeout: 15_000 });
+  await expect(annLog).toHaveAttribute("aria-busy", "false");
+
+  // Not shared yet: Bob cannot see it, not even by its id.
+  type Listed = { conversations: Array<{ id: string; title: string }> };
+  expect((await bob.page.request.get(`/api/trips/${tripId}/conversations`)).status()).toBe(404);
+  const conversationId = ((await (await ann.page.request.get(`/api/trips/${tripId}/conversations`)).json()) as Listed).conversations[0]!.id;
+  expect((await bob.page.request.get(`/api/conversations/${conversationId}/messages`)).status()).toBe(404);
+
+  // Shared: Bob opens the trip and finds the conversation, with its Undo.
+  await shareWithBob(ann.page, tripId);
+  await openTrip(bob.page, tripId);
+  await bob.page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const bobPanel = bob.page.getByRole("dialog", { name: "Assistant" });
+  const bobLog = bobPanel.getByRole("log", { name: "Conversation" });
+  await expect(bobLog).toContainText("Star Bath");
+  await expect(bobPanel.getByRole("button", { name: "Undo: Gave Bath 3 stars" })).toBeVisible();
+  await bobPanel.getByRole("textbox", { name: "Message" }).fill("Give Bath 2 stars");
+  await bobPanel.getByRole("button", { name: "Send" }).click();
+  await expect(bobLog).toContainText("Gave Bath 2 stars", { timeout: 15_000 });
+  await expect(bobLog).toHaveAttribute("aria-busy", "false");
+
+  // Ann's open chat follows along without a reload.
+  await expect(annLog).toContainText("Give Bath 2 stars");
+
+  // One conversation, each message with the user who wrote it.
+  type Thread = { messages: Array<{ role: string; author: { kind: string; label: string; userId?: string } }> };
+  const thread = (await (await ann.page.request.get(`/api/conversations/${conversationId}/messages`)).json()) as Thread;
+  const authors = thread.messages.filter((m) => m.role === "user").map((m) => m.author);
+  expect(authors.map((a) => a.label)).toEqual(["Ann", "Bob"]);
+  expect(new Set(authors.map((a) => a.userId)).size).toBe(2);
+  expect(((await (await bob.page.request.get(`/api/trips/${tripId}/conversations`)).json()) as Listed).conversations.map((c) => c.id)).toEqual([conversationId]);
+
+  await ann.context.close();
+  await bob.context.close();
+});
