@@ -268,13 +268,27 @@ export interface AssistantStatus {
   available: boolean;
   provider: string | null;
   flows: AssistantFlow[];
+  /** Conversations can be compacted (decision 58). */
+  compaction?: boolean;
 }
 
 export const getAssistantStatus = (signal?: AbortSignal) => call<AssistantStatus>("GET", "/assistant", { signal });
 
-/** Forgets a conversation on the server, stopping its run. Gone already (404) is fine. */
+// Stored conversations (decision 58), shared by the trip's members.
+import type { ConversationView, MessagesPage } from "@there-and-back/core";
+export type { ConversationView, MessageView, MessagePartView, MessagesPage } from "@there-and-back/core";
+
+/** The trip's conversations, newest activity first. */
+export const listConversations = (tripId: string, signal?: AbortSignal) =>
+  call<{ conversations: ConversationView[] }>("GET", `/trips/${seg(tripId)}/conversations`, { signal });
+
+/** The newest messages of a conversation, oldest first. */
+export const conversationMessages = (conversationId: string, signal?: AbortSignal) =>
+  call<MessagesPage>("GET", `/conversations/${seg(conversationId)}/messages`, { signal });
+
+/** Deletes a conversation for everyone on the trip. Gone already (404) is fine. */
 export async function deleteConversation(conversationId: string): Promise<void> {
-  const response = await apiFetch(`/chat/${seg(conversationId)}`, { method: "DELETE" });
+  const response = await apiFetch(`/conversations/${seg(conversationId)}`, { method: "DELETE" });
   if (!response.ok && response.status !== 404) throw await errorFrom(response);
 }
 

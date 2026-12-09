@@ -1,6 +1,7 @@
 // The chat as a pure reducer: what the person sent and the stream's events
 // become the transcript. No React, no fetch; the session (chat-session.ts)
 // runs the requests and feeds the results in here.
+import type { MessageView } from "@/lib/api";
 import type { ChatEvent, DoneReason } from "./stream";
 import { THINKING, toolWording } from "./wording";
 
@@ -44,7 +45,9 @@ export type ChatAction =
   /** The connection ended before the answer did. */
   | { type: "dropped" }
   | { type: "undo"; itemId: number; undo: UndoState }
-  | { type: "reset" };
+  | { type: "reset" }
+  /** The stored conversation, read from the server (after a reload, or when someone else wrote in it). */
+  | { type: "loaded"; conversationId: string; items: DistributiveOmit<ChatItem, "id">[] };
 
 export const initialChat: ChatState = { conversationId: null, items: [], running: false, tools: [], writing: false, nextId: 1 };
 
@@ -101,6 +104,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case "reset":
       return { ...initialChat, nextId: state.nextId };
 
+    case "loaded": {
+      // Never under a run that is going: its own stream is newer.
+      if (state.running) return state;
+      const items = action.items.map((item, i) => ({ ...item, id: state.nextId + i }) as ChatItem);
+      return { ...initialChat, conversationId: action.conversationId, items, nextId: state.nextId + items.length };
+    }
+
     case "event":
       return onEvent(state, action.event);
   }
@@ -134,6 +144,9 @@ function onEvent(state: ChatState, event: ChatEvent): ChatState {
     case "change":
       return push({ ...state, writing: false }, { kind: "change", changeId: event.changeId, summary: event.summary, undo: { status: "idle" } });
 
+    case "compaction":
+      return push(state, { kind: "notice", tone: event.ok ? "quiet" : "problem", text: event.message });
+
     case "done": {
       const settled = settle(state);
       return event.reason === "end" ? settled : push(settled, { kind: "notice", tone: event.reason === "aborted" ? "quiet" : "problem", text: NOTICES.done[event.reason] });
@@ -163,6 +176,45 @@ export function activity(state: ChatState): string | null {
   const tool = state.tools.at(-1);
   if (tool) return toolWording(tool.name);
   return state.writing ? null : THINKING;
+}
+
+// --- The stored thread (decision 58) ---------------------------------------------
+
+/** The server's words for how an answer ended, as the thread shows them. */
+const ENDINGS: Record<string, string> = {
+  interrupted: NOTICES.stopped,
+};
+
+/**
+ * A stored thread as transcript items: the person's messages, the
+ * answers' text and changes in order (with Undo, or "undone" from the
+ * change log), and a sentence where an answer did not finish. Summaries are
+ * for the assistant; this panel leaves them out.
+ */
+export function itemsFromMessages(messages: MessageView[]): DistributiveOmit<ChatItem, "id">[] {
+  const items: DistributiveOmit<ChatItem, "id">[] = [];
+  for (const m of messages) {
+    if (m.role === "user") {
+      items.push({ kind: "user", text: m.text, ...(m.flow ? { flow: true } : {}) });
+      continue;
+    }
+    if (m.role !== "assistant") continue;
+    for (const part of m.parts) {
+      if (part.type === "text") {
+        const last = items.at(-1);
+        if (last?.kind === "assistant") last.text += part.text;
+        else items.push({ kind: "assistant", text: part.text });
+      } else if (part.type === "change") {
+        items.push({ kind: "change", changeId: part.changeId, summary: part.summary, undo: part.undone ? { status: "undone" } : { status: "idle" } });
+      }
+    }
+    if (m.status === "failed") items.push({ kind: "notice", tone: "problem", text: m.error ?? NOTICES.done.other });
+    else if (m.status === "interrupted") items.push({ kind: "notice", tone: "quiet", text: ENDINGS.interrupted! });
+    else if (m.status === "done" && m.doneReason && m.doneReason !== "end" && m.doneReason in NOTICES.done) {
+      items.push({ kind: "notice", tone: m.doneReason === "aborted" ? "quiet" : "problem", text: NOTICES.done[m.doneReason as Exclude<DoneReason, "end">] });
+    }
+  }
+  return items;
 }
 
 // --- Keeping the thread across a reload ------------------------------------------
