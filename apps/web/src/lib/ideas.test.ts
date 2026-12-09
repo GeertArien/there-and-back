@@ -24,9 +24,9 @@ describe("book-ahead grouping", () => {
     it.summary = {
       ...it.summary,
       bookAhead: [
-        { stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "a", title: "Thermae Spa", link: "https://thermaebathspa.com" },
-        { stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "b", title: "Cathedral tour", link: null },
-        { stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "c", title: "Roman Baths", link: null },
+        { type: "idea" as const, stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "a", title: "Thermae Spa", link: "https://thermaebathspa.com" },
+        { type: "idea" as const, stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "b", title: "Cathedral tour", link: null },
+        { type: "idea" as const, stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "c", title: "Roman Baths", link: null },
       ],
     };
     expect(groupBookAhead(it)).toEqual([

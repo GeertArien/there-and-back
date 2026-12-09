@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { itinerary } from "./testing/fixtures";
+import { itinerary, roadLeg } from "./testing/fixtures";
 import { crossingsInShort, legInShort, legLimit, legLimit as limitOf, legParts, legText, routeTotals, wholeKmParts } from "./travel";
 import type { Leg } from "./types";
 
 // Antwerp → Rye through the tunnel, as the fixture routing has it.
-const tunnel: Leg = {
+const tunnel: Leg = roadLeg({
   index: 0,
   fromStopId: null,
   toStopId: "s1",
@@ -16,7 +16,7 @@ const tunnel: Leg = {
   drivingDistanceKm: 237.4,
   drivingMinutes: 178,
   geometry: null,
-};
+});
 const plain: Leg = { ...tunnel, crossings: [], drivingDistanceKm: 295.8, drivingMinutes: 213 };
 const unknown: Leg = { ...tunnel, crossings: null, drivingDistanceKm: null, drivingMinutes: null };
 const unrouted: Leg = { ...unknown, distanceKm: null, durationMinutes: null };

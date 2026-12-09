@@ -33,6 +33,9 @@ export function groupBookAhead(itinerary: Pick<ItineraryView, "stops" | "summary
   const order = new Map(itinerary.stops.map((s, i) => [s.id, i]));
   const groups = new Map<string, BookAheadGroup>();
   for (const item of itinerary.summary.bookAhead) {
+    // Chosen connections to book (decision 58) are not grouped by stop; the
+    // screens for them come later.
+    if (item.type !== "idea") continue;
     let group = groups.get(item.stopId);
     if (!group) {
       group = { stopId: item.stopId, placeName: item.placeName, items: [] };

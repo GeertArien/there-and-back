@@ -39,8 +39,8 @@ function withIdeas(): ItineraryView {
   it.summary = {
     ...it.summary,
     bookAhead: [
-      { stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "d1", title: "Roman Baths", link: "https://www.romanbaths.co.uk/visit" },
-      { stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "d3", title: "Cathedral rooftop tour", link: null },
+      { type: "idea" as const, stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "d1", title: "Roman Baths", link: "https://www.romanbaths.co.uk/visit" },
+      { type: "idea" as const, stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "d3", title: "Cathedral rooftop tour", link: null },
     ],
   };
   return it;

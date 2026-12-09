@@ -129,7 +129,23 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
             <p className="text-muted-foreground">No itinerary goes here at the moment. The place stays here, with its ideas and comments.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border border-y">
-              {place.usedIn.map((use) => (
+              {place.usedIn.map((use) =>
+                use.as === "port" ? (
+                  // A connection's terminal, station or airport (decision 58);
+                  // its own screens come later.
+                  <li key={`${use.connectionId}-${use.end}`} className="flex items-center justify-between gap-3">
+                    <Link
+                      to={itineraryPath(tripId, use.itineraryId)}
+                      state={linkState}
+                      className={cn(TEXT_LINK, "flex min-h-11 items-center py-1 font-normal")}
+                    >
+                      {use.itineraryName}
+                    </Link>
+                    <span className="text-[15px] text-muted-foreground">
+                      {use.end === "from" ? "Departure" : "Arrival"}: {use.connectionName}
+                    </span>
+                  </li>
+                ) : (
                 <li key={use.stopId} className="flex items-center justify-between gap-3">
                   <Link
                     to={itineraryPath(tripId, use.itineraryId)}
@@ -148,7 +164,8 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
                     <ChevronRight className="size-4 opacity-60" aria-hidden />
                   </Link>
                 </li>
-              ))}
+                ),
+              )}
             </ul>
           )}
         </section>

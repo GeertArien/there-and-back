@@ -131,7 +131,7 @@ describe("the Places list", () => {
   });
 
   it("says where a place is used in one short line", () => {
-    const use = (n: number) => ({ itineraryId: `i${n}`, itineraryName: `Route ${n}`, stopId: `s${n}`, nights: 2 });
+    const use = (n: number) => ({ as: "stop" as const, itineraryId: `i${n}`, itineraryName: `Route ${n}`, stopId: `s${n}`, nights: 2 });
     expect(usedInText({ usedIn: [] })).toBe("Not used in an itinerary");
     expect(usedInText({ usedIn: [use(1), { ...use(1), stopId: "again" }] })).toBe("In “Route 1”");
     expect(usedInText({ usedIn: [use(1), use(2), use(3), use(4)] })).toBe("In “Route 1”, “Route 2” and 2 more");
