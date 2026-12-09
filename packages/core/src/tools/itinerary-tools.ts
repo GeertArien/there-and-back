@@ -35,7 +35,7 @@ const stopInput = z.object({
     .describe("Things to do there, added to the place (shared by every itinerary that uses it); ideas the place already has (same title and link) are left out."),
 });
 
-// A chosen connection inside create_itinerary (decision 58).
+// A chosen connection inside create_itinerary (decision 59).
 const connectionInput = z.object({
   beforeStopIndex: z
     .number()

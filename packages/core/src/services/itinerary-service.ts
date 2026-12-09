@@ -25,7 +25,7 @@ export interface StopInput extends PlaceRef {
 }
 
 /**
- * A chosen connection in create_itinerary (decision 58): it comes right
+ * A chosen connection in create_itinerary (decision 59): it comes right
  * before the stop with this 0-based index among the stops; the number of
  * stops (the default) puts it after the last stop, on the way home.
  */

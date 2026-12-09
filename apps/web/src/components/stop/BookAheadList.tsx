@@ -13,7 +13,7 @@ import { IdeaLink } from "@/components/place/IdeaLink";
 /**
  * "To book ahead": everything in one itinerary flagged to be booked before
  * the trip, grouped by stop in route order, each stop linking to its page;
- * the chosen connections (decision 58) between them where they come in the
+ * the chosen connections (decision 59) between them where they come in the
  * route, each with its mode, route, date and the operator's link.
  */
 export function BookAheadList({

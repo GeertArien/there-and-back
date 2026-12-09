@@ -1,4 +1,4 @@
-// Chosen connections on a phone (decision 58): the owner's "Scotland & the
+// Chosen connections on a phone (decision 59): the owner's "Scotland & the
 // North", out on the overnight DFDS ferry IJmuiden – Newcastle and home on
 // the overnight P&O ferry Hull – Rotterdam, built through the page on a copy
 // of the itinerary; then moving a stop past a ferry, changing a duration,

@@ -32,8 +32,8 @@ function withIdeas(): ItineraryView {
     departureDate: "2027-07-08",
     description: "Roman baths and Georgian crescents.",
     ideas: [
-      { id: "d1", title: "Roman Baths", note: "Go at opening time.", link: "https://www.romanbaths.co.uk/visit", bookAhead: true, position: 0 },
-      { id: "d2", title: "Royal Crescent walk", note: "", link: null, bookAhead: false, position: 1 },
+      { id: "d1", title: "Roman Baths", note: "Go at opening time.", link: "https://www.romanbaths.co.uk/visit", kind: "see", bookAhead: true, position: 0 },
+      { id: "d2", title: "Royal Crescent walk", note: "", link: null, kind: "do", bookAhead: false, position: 1 },
     ],
   });
   it.summary = {

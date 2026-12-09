@@ -1,4 +1,4 @@
-// Chosen connections (decision 58): a ferry, car train, flight, train or
+// Chosen connections (decision 59): a ferry, car train, flight, train or
 // coach that the people picked between two points of the route, e.g. the
 // overnight DFDS ferry IJmuiden – Newcastle. The routing service picks its
 // own way between two places and cannot be told to take a particular

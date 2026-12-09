@@ -1,5 +1,5 @@
 // The owner's "Scotland & the North" trip from start to finish, on the
-// recorded routes (decision 58): out on the overnight DFDS ferry IJmuiden –
+// recorded routes (decision 59): out on the overnight DFDS ferry IJmuiden –
 // Newcastle, home on the overnight P&O ferry Hull – Rotterdam. Without the
 // ferries the drive from Antwerp goes through the Channel Tunnel and is far
 // over the limit; with them every travel day is under it.

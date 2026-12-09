@@ -38,7 +38,7 @@ export const placesQuery = (query: string, country?: string) =>
 export interface MoveVars extends Trip {
   stopId: string;
   placeName: string;
-  /** 0-based, stops and connections counted together (decision 58). */
+  /** 0-based, stops and connections counted together (decision 59). */
   position: number;
   /** Its number among the stops after the move, for the notice; the position when left out (no connections). */
   stopNumber?: number;

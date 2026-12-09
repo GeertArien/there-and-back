@@ -20,7 +20,7 @@ export interface Services {
   trips: TripService;
   itineraries: ItineraryService;
   stops: StopService;
-  /** Chosen connections between stops: ferries, car trains, flights, trains, coaches (decision 58). */
+  /** Chosen connections between stops: ferries, car trains, flights, trains, coaches (decision 59). */
   connections: ConnectionService;
   /** The trip's places, with their comments (decision 48). */
   places: PlaceService;

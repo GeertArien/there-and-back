@@ -77,7 +77,7 @@ describe("the itinerary card on Itineraries", () => {
       totalCrossingMinutes: null,
       crossingsCount: null,
       longestLeg: { index: 2, durationMinutes: 420, drivingMinutes: null },
-      // The same day as the server gives it since decision 58: its crossings unknown, so no driving figure.
+      // The same day as the server gives it since decision 59: its crossings unknown, so no driving figure.
       longestDrive: { ...itinerary().summary.longestDrive!, drivingMinutes: null, crossingMinutes: null, crossingsKnown: false },
     };
     const { text } = render(it);

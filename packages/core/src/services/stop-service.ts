@@ -43,7 +43,7 @@ async function requireStop(repos: Repositories, id: string): Promise<StopRecord>
 
 /**
  * Where a stop goes by default: right after the last stop, so a new stop
- * lands before a connection that takes the people home (decision 58);
+ * lands before a connection that takes the people home (decision 59);
  * without connections that is the end, as it always was.
  */
 function afterLastStop(seq: ReturnType<typeof sequenceOf>): number {

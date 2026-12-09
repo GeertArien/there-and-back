@@ -127,7 +127,7 @@ export interface Place {
   usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
   comments: Array<{ author: { kind: string; label: string }; text: string }>;
 }
-/** A chosen connection (decision 58), the parts the tests read. */
+/** A chosen connection (decision 59), the parts the tests read. */
 export interface Connection {
   id: string;
   mode: string;
@@ -225,11 +225,17 @@ export class Api {
     expect(response.ok(), stream).toBe(true);
     expect(stream).toContain("event: done");
     expect((await this.itineraries(tripId)).length).toBe(4);
+    // The run was stored as a conversation (decision 58), which the chat
+    // would open as the trip's latest. It is only setup: delete it, so the
+    // tests start from a trip whose chat is empty, as before.
+    const conversationId = /"conversationId":"([^"]+)"/.exec(stream)?.[1];
+    expect(conversationId, stream).toBeTruthy();
+    await this.call("DELETE", `conversations/${conversationId}`);
     return tripId;
   }
 
   /**
-   * The owner's "Scotland & the North" (decision 58): from Antwerp on
+   * The owner's "Scotland & the North" (decision 59): from Antwerp on
    * 26 June 2027, 12 nights, at most 4 h of driving a day, with "By car":
    * Newcastle (2), Edinburgh (3), Pitlochry (2), Alnwick (1) and York (2),
    * all on the recorded fixture routes.

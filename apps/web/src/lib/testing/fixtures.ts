@@ -1,7 +1,7 @@
 // Small API shapes for tests, in the server's format.
 import type { ConnectionView, ItineraryView, Leg, PlaceDetail, StopView, TripDetail } from "@/lib/types";
 
-/** A road leg: the fields a leg always has, with the connection fields of decision 58 neutral. */
+/** A road leg: the fields a leg always has, with the connection fields of decision 59 neutral. */
 export function roadLeg(
   leg: Pick<Leg, "index" | "fromStopId" | "toStopId" | "fromName" | "toName" | "distanceKm" | "durationMinutes" | "crossings" | "drivingDistanceKm" | "drivingMinutes" | "geometry"> &
     Partial<Leg>,
@@ -41,7 +41,7 @@ export function place(extra: Partial<PlaceDetail> = {}): PlaceDetail {
     usedAsPort: false,
     createdAt: "2026-11-01T10:00:00.000Z",
     updatedAt: "2026-11-01T10:00:00.000Z",
-    ideas: [{ id: "d1", title: "Roman Baths", note: "", link: null, bookAhead: true, position: 0 }],
+    ideas: [{ id: "d1", title: "Roman Baths", note: "", link: null, kind: "see", bookAhead: true, position: 0 }],
     comments: [
       {
         id: "c1",

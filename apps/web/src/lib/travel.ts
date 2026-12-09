@@ -11,7 +11,7 @@
 //
 // A figure is never shown bare: it always comes with one of those words.
 //
-// A chosen connection (decision 58: a ferry, car shuttle train, flight,
+// A chosen connection (decision 59: a ferry, car shuttle train, flight,
 // train or coach the people picked) is neither driving nor a crossing. It is
 // named by its mode ("Ferry", "Flight"), its duration is always said to be
 // "as entered" (it comes from a timetable, not the routing service), its
@@ -28,7 +28,7 @@ export type TransportMode = "car" | "bicycle";
 export type Crossing = NonNullable<Leg["crossings"]>[number];
 type Summary = ItineraryView["summary"];
 
-// --- Chosen connections (decision 58) ---------------------------------------------
+// --- Chosen connections (decision 59) ---------------------------------------------
 
 const MODE_LABELS: Record<ConnectionMode, string> = {
   ferry: "Ferry",
@@ -254,7 +254,7 @@ export interface TotalRow {
 }
 
 /**
- * The longest travel day (decision 58), the one the driving limit is about.
+ * The longest travel day (decision 59), the one the driving limit is about.
  * Without chosen connections every day is one leg, and it reads as it always
  * did: "Longest drive: Bath to Antwerp, 7 h". With them a day can span the
  * drive to a port, a daytime ferry and the drive on, so it is a "driving
@@ -353,7 +353,7 @@ export function legLimit(
   leg: Leg,
   maxHoursPerLeg: number | null,
   mode: TransportMode,
-  /** The summary's travel days (decision 58): a leg that shares its day with others is measured with them. */
+  /** The summary's travel days (decision 59): a leg that shares its day with others is measured with them. */
   days?: readonly DrivingDay[],
 ): { over: boolean; text: string } | null {
   const word = travelWord(mode);
@@ -398,7 +398,7 @@ export function legNumbers(indexes: readonly number[]): string {
 }
 
 /**
- * A travel day of several road legs against the limit (decision 58): the
+ * A travel day of several road legs against the limit (decision 59): the
  * drive to a port, a daytime ferry and the drive on are one day without a
  * night in between, so their driving is added up; the ferry does not count.
  */

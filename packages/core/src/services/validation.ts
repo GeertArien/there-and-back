@@ -7,7 +7,7 @@ import type { ConnectionMode, ConnectionRecord, ItineraryRecord, StopRecord, Tri
 /**
  * A ferry or car shuttle train that the routing service found inside a road
  * leg (decision 47). A connection the people chose is not one of these: it
- * is a leg of its own (`Leg.connection`, decision 58).
+ * is a leg of its own (`Leg.connection`, decision 59).
  */
 export interface LegCrossing {
   kind: "ferry" | "train";
@@ -16,7 +16,7 @@ export interface LegCrossing {
   durationMinutes: number;
 }
 
-/** A chosen connection as its leg carries it (decision 58). */
+/** A chosen connection as its leg carries it (decision 59). */
 export interface LegConnection {
   connectionId: string;
   mode: ConnectionMode;
@@ -39,7 +39,7 @@ export interface Leg {
   /**
    * "road": routed by the routing service (it may still contain crossings it
    * found, decision 47). "connection": a chosen connection, not routed and
-   * never driving (decision 58).
+   * never driving (decision 59).
    */
   type: "road" | "connection";
   /**
@@ -82,7 +82,7 @@ export interface Violation {
   message: string;
   stopId?: string;
   legIndex?: number;
-  /** The chosen connection it is about (decision 58). */
+  /** The chosen connection it is about (decision 59). */
   connectionId?: string;
   details?: Record<string, unknown>;
 }
@@ -92,7 +92,7 @@ export interface ValidationContext {
   itinerary: ItineraryRecord;
   /** In route order. */
   stops: StopRecord[];
-  /** Chosen connections, in route order (decision 58). */
+  /** Chosen connections, in route order (decision 59). */
   connections: ConnectionRecord[];
   legs: Leg[];
   /** False when the routing service could not be reached; leg figures are then null. */
@@ -131,7 +131,7 @@ export const totalNightsMissing: ItineraryValidator = ({ trip }) =>
         },
       ];
 
-/** Nights on board count towards the trip's nights (decision 58). */
+/** Nights on board count towards the trip's nights (decision 59). */
 export const nightsTotalMismatch: ItineraryValidator = ({ trip, stops, connections }) => {
   if (trip.totalNights === null || stops.length === 0) return [];
   const atStops = stops.reduce((sum, s) => sum + s.nights, 0);
@@ -183,7 +183,7 @@ function crossingMeans(crossings: LegCrossing[]): string {
 
 /**
  * One travel day: the road legs driven between two nights, with the daytime
- * connections between them (decision 58). A night is spent at every stop and
+ * connections between them (decision 59). A night is spent at every stop and
  * on board an overnight connection; the origin starts and ends the trip. So
  * "Antwerp → IJmuiden, the overnight ferry, North Shields → Newcastle" is
  * two days, and with a daytime ferry the drive before and after it is one.
@@ -282,7 +282,7 @@ function legOverLimit(leg: Leg, allowedMinutes: number): Violation {
   };
 }
 
-/** A day of several road legs over the limit (decision 58): it names every leg of the day. */
+/** A day of several road legs over the limit (decision 59): it names every leg of the day. */
 function dayOverLimit(day: DrivingDay, legs: Leg[], allowedMinutes: number): Violation {
   const first = legs[day.legIndexes[0]!]!;
   const last = legs[day.legIndexes.at(-1)!]!;
@@ -335,7 +335,7 @@ export const legTooLong: ItineraryValidator = ({ trip, legs }) => {
     );
 };
 
-/** Road legs only: a chosen connection is not routed (decision 58). */
+/** Road legs only: a chosen connection is not routed (decision 59). */
 export const legUnroutable: ItineraryValidator = ({ legs, routingAvailable }) => {
   if (!routingAvailable) return [];
   return legs.flatMap((leg): Violation[] =>
@@ -367,7 +367,7 @@ export const routingUnavailable: ItineraryValidator = ({ routingAvailable, legs 
       ];
 
 /**
- * A chosen connection without a duration (decision 58): it is entered from
+ * A chosen connection without a duration (decision 59): it is entered from
  * the operator's timetable and never guessed, so until then the door-to-door
  * totals are unknown.
  */

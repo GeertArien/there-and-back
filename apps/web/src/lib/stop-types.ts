@@ -98,7 +98,7 @@ export interface IdeaInput {
 export type IdeaPatch = Partial<Omit<IdeaInput, "link">> & { link?: string | null };
 
 /**
- * Where a connection goes in the itinerary's sequence (decision 58): a
+ * Where a connection goes in the itinerary's sequence (decision 59): a
  * 0-based position counting stops and connections together, or right after
  * or before a stop. None of them: at the end, on the way home.
  */

@@ -23,3 +23,15 @@ export {
   type PromptTailInput,
 } from "./prompt.js";
 export { toolSpecs } from "./tool-specs.js";
+export {
+  COMPACT_AT_CHARS,
+  MAX_SUMMARY_CHARS,
+  MAX_TRANSCRIPT_CHARS,
+  SUMMARY_PROMPT,
+  historyChars,
+  summaryForModel,
+  transcriptOf,
+  writeSummary,
+  type TranscriptEntry,
+} from "./compaction.js";
+export { CONVERSATION_PROMPT, SUBJECT_LABEL, subjectLine, type PromptSubject } from "./conversation-prompt.js";

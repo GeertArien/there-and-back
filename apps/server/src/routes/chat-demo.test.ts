@@ -38,6 +38,7 @@ beforeAll(async () => {
   app = await buildApp({
     config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
     services: t.services,
+    conversations: t.conversations,
     ai: new ScriptedProvider(ukDemoScript),
     toolServers,
   });

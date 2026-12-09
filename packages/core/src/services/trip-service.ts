@@ -61,10 +61,10 @@ export interface ItineraryCompact {
   theme: string;
   chosen: boolean;
   createdBy: CreatedBy;
-  /** Nights at the stops plus nights on board (decision 58). */
+  /** Nights at the stops plus nights on board (decision 59). */
   totalNights: number;
   stops: Array<{ stopId: string; placeId: string; placeName: string; nights: number }>;
-  /** Chosen connections in route order (decision 58); `position` is shared with the stops. */
+  /** Chosen connections in route order (decision 59); `position` is shared with the stops. */
   connections: Array<{
     connectionId: string;
     position: number;

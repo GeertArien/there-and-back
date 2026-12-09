@@ -11,7 +11,7 @@ import type { Actor } from "../tools/types.js";
 import { createServices } from "./create-services.js";
 import type { Services } from "./types.js";
 
-// An installation from before chosen connections (decision 58): the new table
+// An installation from before chosen connections (decision 59): the new table
 // starts empty and no other data moves, so stops keep their ids, positions
 // and nights; a change logged with the old itinerary snapshot (no
 // `connections`) can still be undone; and the trip can still be deleted.

@@ -2,6 +2,8 @@
 // TypeScript, not Prisma's generated types, so the services never see the ORM
 // and a different database only means new repository implementations.
 import type { ImageCacheRepository } from "../images/cache.js";
+import type { IdeaKind } from "../services/idea-kinds.js";
+import type { ConversationRepository } from "./conversation-repository.js";
 
 export type TransportMode = "car" | "bicycle";
 export type CreatedBy = "person" | "ai";
@@ -35,6 +37,8 @@ export interface IdeaRecord {
   title: string;
   note: string;
   link: string | null;
+  /** Decision 58. */
+  kind: IdeaKind;
   bookAhead: boolean;
   position: number;
   createdAt: Date;
@@ -110,14 +114,14 @@ export interface StopRecord extends StopRow {
 }
 
 /**
- * How a chosen connection travels (decision 58). `ferry` and `car_train`
+ * How a chosen connection travels (decision 59). `ferry` and `car_train`
  * carry the car; the others do not.
  */
 export type ConnectionMode = "ferry" | "car_train" | "flight" | "train" | "coach" | "other";
 
 export const CONNECTION_MODES: readonly ConnectionMode[] = ["ferry", "car_train", "flight", "train", "coach", "other"];
 
-/** A chosen connection's own row (decision 58). */
+/** A chosen connection's own row (decision 59). */
 export interface ConnectionRow {
   id: string;
   itineraryId: string;
@@ -177,7 +181,7 @@ export interface ItineraryRow {
 export interface ItineraryRecord extends ItineraryRow {
   /** Ordered by position. */
   stops: StopRecord[];
-  /** Ordered by position; the positions are shared with the stops (decision 58). */
+  /** Ordered by position; the positions are shared with the stops (decision 59). */
   connections: ConnectionRecord[];
 }
 
@@ -215,6 +219,8 @@ export interface NewIdea {
   title: string;
   note?: string;
   link?: string | null;
+  /** "other" when left out. */
+  kind?: IdeaKind;
   bookAhead?: boolean;
 }
 
@@ -310,7 +316,7 @@ export interface ItineraryRepository {
 
   /**
    * Puts exactly these stops and connections, in this order, into the
-   * itinerary with positions 0..n-1 over both (decision 58: one sequence). A
+   * itinerary with positions 0..n-1 over both (decision 59: one sequence). A
    * stop from another itinerary moves here on its own row, so its id stays.
    */
   placeItems(itineraryId: string, ordered: ItemRef[]): Promise<void>;
@@ -332,7 +338,7 @@ export interface PlaceRepository {
   findAt(tripId: string, lat: number, lon: number): Promise<PlaceRow[]>;
   /** The stops that use these places, with their itineraries. */
   uses(placeIds: string[]): Promise<PlaceUse[]>;
-  /** The connections that start or end at these places, with their itineraries (decision 58). */
+  /** The connections that start or end at these places, with their itineraries (decision 59). */
   portUses(placeIds: string[]): Promise<PortUse[]>;
   create(tripId: string, data: NewPlace): Promise<PlaceRecord>;
   update(id: string, data: Partial<PlaceFields>): Promise<void>;
@@ -343,7 +349,7 @@ export interface PlaceRepository {
   createIdea(placeId: string, data: NewIdea & { position: number }): Promise<IdeaRecord>;
   updateIdea(
     id: string,
-    data: { title?: string; note?: string; link?: string | null; bookAhead?: boolean },
+    data: { title?: string; note?: string; link?: string | null; kind?: IdeaKind; bookAhead?: boolean },
   ): Promise<void>;
   /** Positions 0..n-1 in this order. */
   placeIdeas(placeId: string, orderedIdeaIds: string[]): Promise<void>;
@@ -520,6 +526,8 @@ export interface Repositories {
   tokens: AccessTokenRepository;
   /** Pictures of places from the image provider: a cache, not trip data (decision 56). */
   imageCache: ImageCacheRepository;
+  /** The assistant's stored conversations: not trip data, never in the change log (decision 58). */
+  conversations: ConversationRepository;
 }
 
 /** The repositories plus a way to run several calls as one transaction. */

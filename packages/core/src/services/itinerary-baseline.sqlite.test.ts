@@ -1,5 +1,5 @@
 // Itineraries without chosen connections must read exactly as they did
-// before connections existed (decision 58). The figures below were recorded
+// before connections existed (decision 59). The figures below were recorded
 // from the code before that change (`UPDATE_BASELINE=1` writes them again)
 // and every field they have must still be there with the same value; fields
 // added since are allowed and checked to be neutral elsewhere.

@@ -90,7 +90,7 @@ const SPOTS: Spot[] = [
   { query: "Ryde, Isle of Wight", country: "gb", ferry: true },
 ];
 
-// Ferry terminals and towns for chosen connections (decision 58): the
+// Ferry terminals and towns for chosen connections (decision 59): the
 // owner's ferries IJmuiden–Newcastle (DFDS) and Hull–Rotterdam (P&O). The
 // queries name the terminals so the first answer is the terminal itself.
 const PORT_SPOTS: Spot[] = [

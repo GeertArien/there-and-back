@@ -44,7 +44,7 @@ export interface RouteLine {
   crossing: "yes" | "no" | "unknown";
   popup?: MapPopup;
   /**
-   * A chosen connection (decision 58): drawn as a line of its own between
+   * A chosen connection (decision 59): drawn as a line of its own between
    * its two ends, not along any route. Left out for a road leg.
    */
   kind?: "connection";

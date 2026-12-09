@@ -13,7 +13,7 @@ export interface GroupablePlace {
   stars: number;
   region: string;
   country: string;
-  /** Used as a connection's port, station or airport (decision 58). */
+  /** Used as a connection's port, station or airport (decision 59). */
   usedAsPort?: boolean;
   usedIn?: ReadonlyArray<{ as?: string }>;
 }
@@ -23,7 +23,7 @@ export const PORTS = "Ports and stations";
 
 /**
  * A place that is only a connection's terminal, station or airport, never a
- * stop (decision 58): it is listed apart, after the places to visit, so the
+ * stop (decision 59): it is listed apart, after the places to visit, so the
  * ferry terminals do not clutter them.
  */
 export function isPortOnly(place: Pick<GroupablePlace, "usedAsPort" | "usedIn">): boolean {

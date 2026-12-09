@@ -35,6 +35,24 @@ export interface TripRefresh {
 export type TripRefreshListener = (event: TripRefresh) => void;
 
 /**
+ * Something happened to one of the trip's conversations with the assistant
+ * (decision 58). Not a change to the trip: no log row, no undo, no notice;
+ * the other members' clients refetch the conversation (list).
+ * - created, renamed, deleted: the conversation itself;
+ * - message: a message was stored (a person's, an answer, a summary);
+ * - busy, idle: a run (or a compaction) started or ended.
+ */
+export interface ConversationEvent {
+  tripId: string;
+  conversationId: string;
+  kind: "created" | "message" | "renamed" | "deleted" | "busy" | "idle";
+  /** Who caused it: the person, or the assistant for its answers. */
+  by: Actor;
+}
+
+export type ConversationEventListener = (event: ConversationEvent) => void;
+
+/**
  * In-process trip events. The server's SSE route forwards them; a writer in
  * another process is picked up by polling Change.seq instead (see "Events" in
  * docs/decisions.md).
@@ -78,6 +96,26 @@ export class TripEvents {
         listener(event);
       } catch {
         // As for changes: one failing listener must not stop the others.
+      }
+    }
+  }
+
+  private readonly conversationListeners = new Set<ConversationEventListener>();
+
+  /** Conversations are a channel of their own too: chat is not a change to the trip. */
+  subscribeConversation(listener: ConversationEventListener): () => void {
+    this.conversationListeners.add(listener);
+    return () => {
+      this.conversationListeners.delete(listener);
+    };
+  }
+
+  emitConversation(event: ConversationEvent): void {
+    for (const listener of [...this.conversationListeners]) {
+      try {
+        listener(event);
+      } catch {
+        // As above.
       }
     }
   }

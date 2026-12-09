@@ -142,7 +142,7 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
             <ul className="flex flex-col divide-y divide-border border-y">
               {place.usedIn.map((use) =>
                 use.as === "port" ? (
-                  // A connection's terminal, station or airport (decision 58), said quietly; it opens the connection's leg.
+                  // A connection's terminal, station or airport (decision 59), said quietly; it opens the connection's leg.
                   <li key={`${use.connectionId}-${use.end}`} className="flex items-center justify-between gap-3">
                     <Link
                       to={connectionLegs.get(use.connectionId) ?? itineraryPath(tripId, use.itineraryId)}

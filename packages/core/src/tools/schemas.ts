@@ -3,6 +3,7 @@
 // their string forms. `z.coerce.boolean()` is not used on purpose: it turns
 // the string "false" into true.
 import { z } from "zod";
+import { IDEA_KINDS } from "../services/idea-kinds.js";
 
 /** A boolean, or "true"/"false" from a query string. */
 export function queryBoolean() {
@@ -91,11 +92,12 @@ export const ideaInput = () =>
     title: z.string().trim().min(1).describe("What to do or see, e.g. Roman Baths."),
     note: z.string().optional().describe("A short note: why, opening times, tips."),
     link: httpLink().optional(),
+    kind: ideaKindInput().optional(),
     bookAhead: z.boolean().optional().describe("True when it has to be booked before the trip."),
   });
 
 /**
- * One end of a chosen connection (decision 58): a place of the trip, given
+ * One end of a chosen connection (decision 59): a place of the trip, given
  * like a stop's place but without copyFromStopId. Optional fields, not a
  * union, for the same reason as a stop's place.
  */
@@ -124,6 +126,15 @@ export const CONNECTION_RULES =
   "The drive to the departure point and from the arrival point are routed as road legs; the driving limit is per travel day, so the drives either side of an overnight connection are separate days and those either side of a daytime one count together. " +
   "With a flight, train or coach the car does not travel along: those road legs are still counted as driving (to the airport or station, and a hire car or another car after), which you should tell the people; car hire itself is not planned here. " +
   "Not for local transport within a stop (tram, metro, city bus, taxi): the plan is by stops, not days; put such tips in the place's ideas.";
+
+/** An idea's kind (decision 58), described once for every tool that takes it. */
+export const ideaKindInput = () =>
+  z
+    .enum(IDEA_KINDS)
+    .describe(
+      'What kind of idea: "see" (a sight, a view, a museum), "eat" (somewhere to eat or drink), "do" (an activity, a walk, a tour), ' +
+        '"transport" (getting there or getting around: lines, passes, stations, parking) or "other". Default "other".',
+    );
 
 /** The star scale, said once wherever stars can be read or set (decision 56). */
 export const STARS =

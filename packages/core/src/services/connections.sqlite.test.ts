@@ -1,4 +1,4 @@
-// Chosen connections (decision 58) through the tools, on a real database with
+// Chosen connections (decision 59) through the tools, on a real database with
 // the fake leg service, whose figures the tests can work out: the shared
 // order with the stops, the legs around a connection, dates and nights, the
 // per-day driving rule, the summary, validators, undo, copy and places.

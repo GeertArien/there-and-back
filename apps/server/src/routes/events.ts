@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { ToolError, type Actor, type Services, type TripEvent } from "@there-and-back/core";
-import type { FeedEvent, FeedRefresh, TripFeed } from "../live/trip-feed.js";
+import type { FeedItem, TripFeed } from "../live/trip-feed.js";
 import { actorFor } from "../plugins/auth.js";
 import type { SseStream, SseStreams } from "../sse.js";
 
@@ -44,6 +44,8 @@ export async function eventRoutes(fastify: FastifyInstance, options: EventRouteO
           "then `event: change` with `data: {tripId, seq, changeId, action, summary, actor: {kind, label, userId?}}` for every change and undo " +
           '(`action` is the tool name, `"undo"`, or `"external"` for changes made by another process, noticed within a few seconds). ' +
           "`event: refresh` with `data: {tripId, reason: \"place-details\"}` when a place's region or pictures arrived from a background lookup: not a change (nothing to show or undo), refetch quietly. " +
+          "`event: conversation` with `data: {tripId, conversationId, kind, by: {kind, label, userId?}}` when one of the trip's conversations with the assistant changed " +
+          "(`kind`: created, message, renamed, deleted, busy, idle): not a change to the trip either (no notice), refetch the conversation or the list. " +
           'With sign-in, losing access to the trip ends the stream after `event: access` with `data: {tripId, change: "revoked"}`; ' +
           "without a tripId, the stream sends `access` events `{tripId, change, summary}` for the caller's own trips. " +
           "A `: ping` comment every 25 s keeps proxies from closing it. 404 before the stream for an unknown trip.",
@@ -65,10 +67,11 @@ export async function eventRoutes(fastify: FastifyInstance, options: EventRouteO
 
       // Changes that arrive between subscribing and opening the stream wait here.
       let stream: SseStream | null = null;
-      const early: Array<FeedEvent | FeedRefresh> = [];
-      const send = (s: SseStream, event: FeedEvent | FeedRefresh) => {
-        if ("type" in event) s.send("refresh", { tripId: event.tripId, reason: event.reason });
-        else s.send("change", event);
+      const early: FeedItem[] = [];
+      const send = (s: SseStream, event: FeedItem) => {
+        if (!("type" in event)) s.send("change", event);
+        else if (event.type === "refresh") s.send("refresh", { tripId: event.tripId, reason: event.reason });
+        else s.send("conversation", { tripId: event.tripId, conversationId: event.conversationId, kind: event.kind, by: event.by });
       };
       let revoked = false;
       // One event at a time, in order: an external change needs a lookup first.
@@ -79,7 +82,7 @@ export async function eventRoutes(fastify: FastifyInstance, options: EventRouteO
         stream?.send("access", { tripId, change: "revoked" });
         stream?.end();
       };
-      const deliver = async (event: FeedEvent | FeedRefresh) => {
+      const deliver = async (event: FeedItem) => {
         if (revoked) return;
         if (actor.userId && !("type" in event)) {
           if (event.access?.userId === actor.userId && event.access.change === "revoked") return revoke();
@@ -89,7 +92,7 @@ export async function eventRoutes(fastify: FastifyInstance, options: EventRouteO
         if (stream) send(stream, event);
         else early.push(event);
       };
-      const listener = (event: FeedEvent | FeedRefresh) => {
+      const listener = (event: FeedItem) => {
         queue = queue.then(() => deliver(event)).catch(() => undefined);
       };
 

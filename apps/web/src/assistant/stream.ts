@@ -14,6 +14,8 @@ export type ChatEvent =
   | { type: "tool-call"; id: string; name: string }
   | { type: "tool-result"; id: string; name: string; ok: boolean }
   | { type: "change"; changeId: string; summary: string }
+  /** A long conversation was summarised for the assistant first, or could not be. */
+  | { type: "compaction"; ok: boolean; message: string }
   | { type: "done"; reason: DoneReason }
   | { type: "error"; message: string };
 
@@ -54,6 +56,10 @@ export function toChatEvent(message: SseMessage): ChatEvent | null {
       const changeId = str(data.changeId);
       return changeId ? { type: "change", changeId, summary: str(data.summary) ?? "" } : null;
     }
+    case "compaction": {
+      const text = str(data.message);
+      return text ? { type: "compaction", ok: data.ok === true, message: text } : null;
+    }
     case "done": {
       const reason = str(data.reason);
       return { type: "done", reason: (reason && DONE_REASONS.includes(reason) ? reason : "other") as DoneReason };
@@ -71,6 +77,36 @@ export interface ChatRequest {
   flow?: string;
   /** With mix_options only: what to mix. The app sends none; the assistant asks. */
   request?: string;
+  /** Where the person is in the app (decision 58); the server checks it against the trip. */
+  context?: ChatContext;
+}
+
+/** What the server accepts as `context`. */
+export interface ChatContext {
+  view: string;
+  itineraryId?: string;
+  placeId?: string;
+  stopId?: string;
+  legIndex?: number;
+}
+
+/**
+ * Where the person is, from the page's address, so "here" in a message
+ * means the place, stop, itinerary or leg on screen. Null outside a trip.
+ */
+export function contextFromPath(pathname: string, tripId: string): ChatContext | null {
+  const prefix = `/trips/${encodeURIComponent(tripId)}/route`;
+  if (!pathname.startsWith(prefix)) return null;
+  const rest = pathname.slice(prefix.length).split("/").filter(Boolean).map(decodeURIComponent);
+  const [section, id, sub, index] = rest;
+  if (section === "places" && id) return { view: "place", placeId: id };
+  if (section === "stops" && id) return { view: "stop", stopId: id };
+  if (section === "itineraries" && id && sub === "legs" && index !== undefined && /^\d+$/.test(index)) {
+    return { view: "leg", itineraryId: id, legIndex: Number(index) };
+  }
+  if (section === "itineraries" && id) return { view: "itinerary", itineraryId: id };
+  if (section === "brief" || section === "itineraries" || section === "places" || section === "sharing") return { view: section };
+  return null;
 }
 
 /**

@@ -18,7 +18,7 @@ import type { ConnectionEndInput, ConnectionMode, ConnectionView, ItineraryView,
 import { cn } from "@/lib/utils";
 
 /**
- * Adds a chosen connection (decision 58), or changes one: how it travels,
+ * Adds a chosen connection (decision 59), or changes one: how it travels,
  * from and to where (a place of the trip, or a name that is looked up), its
  * name, the duration from the operator's timetable, nights on board, link
  * and note; and, when adding, where in the route it goes (at the end by

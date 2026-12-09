@@ -45,5 +45,11 @@ export {
   toChatMessages,
   type OpenAiCompatibleOptions,
 } from "./openai-compatible-provider.js";
-export { ScriptedProvider, type Script, type ScriptedTurn } from "./scripted-provider.js";
+export {
+  ScriptedProvider,
+  scriptedSummary,
+  type Script,
+  type ScriptedProviderOptions,
+  type ScriptedTurn,
+} from "./scripted-provider.js";
 export { UK_DEMO_ITINERARIES, ukDemoScript, type DemoItinerary } from "./uk-demo-script.js";

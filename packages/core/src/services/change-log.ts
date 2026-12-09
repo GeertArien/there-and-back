@@ -25,6 +25,7 @@ import type {
 } from "../repositories/types.js";
 import { ToolError, type Actor } from "../tools/types.js";
 import type { TripEvents } from "./events.js";
+import { ideaKind } from "./idea-kinds.js";
 
 // --- Snapshots ---------------------------------------------------------------
 // Stored as JSON, so dates are ISO strings. Only what undo writes back is in
@@ -50,7 +51,7 @@ interface ItinerarySnapshot extends Omit<ItineraryRow, "createdAt"> {
   createdAt: string;
   stops: StopSnapshot[];
   /**
-   * Chosen connections (decision 58). Absent in snapshots written before
+   * Chosen connections (decision 59). Absent in snapshots written before
    * they existed, which means the itinerary had none; the format stays v 2.
    */
   connections?: ConnectionSnapshot[];
@@ -248,7 +249,8 @@ function placeFromSnapshot(stored: StoredPlaceSnapshot, current: PlaceRow | null
     createdAt,
     // Not written back (the row's updatedAt moves with the undo itself).
     updatedAt: createdAt,
-    ideas: s.ideas.map((i) => ({ ...i, createdAt: new Date(i.createdAt) })),
+    // An idea snapshotted before kinds existed (decision 58) comes back as "other".
+    ideas: s.ideas.map((i) => ({ ...i, kind: ideaKind(i.kind), createdAt: new Date(i.createdAt) })),
     comments: s.comments.map((c) => ({
       ...c,
       authorKind: c.authorKind as CreatedBy,

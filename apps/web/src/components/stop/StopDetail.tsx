@@ -116,7 +116,7 @@ export function StopDetail({
             <p className="text-sm text-muted-foreground">
               Shared by every itinerary that goes to {stop.placeName}; changed on its own page.
             </p>
-            {/* A stop at a terminal itself (decision 58): said quietly, once per connection. */}
+            {/* A stop at a terminal itself (decision 59): said quietly, once per connection. */}
             {ports.map((c) => (
               <p key={c.id} className="text-sm text-muted-foreground">
                 Also the {portUseText({ connectionName: c.name, itineraryName: itinerary.name }, c.mode).replace(/^./, (s) => s.toLowerCase())}.

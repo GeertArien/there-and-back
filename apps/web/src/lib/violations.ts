@@ -14,7 +14,7 @@ interface LegDetails {
   crossingsKnown?: boolean;
   expected?: number;
   actual?: number;
-  /** A travel day of several legs (decision 58). */
+  /** A travel day of several legs (decision 59). */
   legIndexes?: number[];
   nightsOnBoard?: number;
 }
@@ -39,7 +39,7 @@ export function violationText(v: Violation, context: ViolationContext = {}): str
       return "The brief has no total number of nights yet, so the nights cannot be checked.";
     case "nights_total_mismatch":
       if (typeof d.expected === "number" && typeof d.actual === "number" && typeof d.nightsOnBoard === "number" && d.nightsOnBoard > 0) {
-        // Nights on board count towards the trip's nights (decision 58).
+        // Nights on board count towards the trip's nights (decision 59).
         const diff = d.expected - d.actual;
         const what = `The stops and ${nights(d.nightsOnBoard)} on board add up to ${nights(d.actual)}`;
         return diff > 0
@@ -62,7 +62,7 @@ export function violationText(v: Violation, context: ViolationContext = {}): str
         typeof d.actualMinutes === "number" &&
         typeof d.allowedMinutes === "number"
       ) {
-        // A travel day of several legs (decision 58): the drive to a port, a
+        // A travel day of several legs (decision 59): the drive to a port, a
         // daytime connection and the drive on, with no night in between.
         const word = travelWord(mode);
         const roads = legs ? d.legIndexes.filter((i) => legs[i]?.type !== "connection") : d.legIndexes;
@@ -114,7 +114,7 @@ export function violationText(v: Violation, context: ViolationContext = {}): str
  */
 export function placeViolations(itinerary: Pick<ItineraryView, "stops" | "violations" | "summary"> & { connections?: ItineraryView["connections"] }): {
   byStop: Map<string, Violation[]>;
-  /** With the chosen connection they concern (decision 58): its own warnings, and a leg to its departure point. */
+  /** With the chosen connection they concern (decision 59): its own warnings, and a leg to its departure point. */
   byConnection: Map<string, Violation[]>;
   home: Violation[];
   general: Violation[];

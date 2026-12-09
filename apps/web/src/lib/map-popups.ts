@@ -35,7 +35,7 @@ export function legPopup(leg: Leg, mode: TransportMode, href: string): MapPopup 
 }
 
 /**
- * A chosen connection's line (decision 58): "Ferry: DFDS IJmuiden –
+ * A chosen connection's line (decision 59): "Ferry: DFDS IJmuiden –
  * Newcastle", from → to, its entered duration and nights on board, and a
  * link to its leg's page.
  */

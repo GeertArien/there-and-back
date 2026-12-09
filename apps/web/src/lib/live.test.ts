@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { LiveConnection, backoffDelay, isMine, liveHandler, muteLiveNotices, myActorLabel, reactTo, toLiveEvent, type LiveEvent } from "./live";
+import { LiveConnection, backoffDelay, isMine, liveHandler, muteLiveNotices, myActorLabel, onLiveConversation, reactTo, toLiveEvent, type LiveEvent } from "./live";
 import { queryKeys } from "./queries/keys";
 import { authStore } from "./stores/auth";
 import { settingsStore } from "./stores/settings";
@@ -300,3 +300,30 @@ describe("LiveConnection", () => {
     connection.stop();
   });
 });
+
+describe("conversation events (decision 58)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("are read, hand on to the chat, and neither refetch nor show a notice", async () => {
+    expect(
+      toLiveEvent({ event: "conversation", data: '{"tripId":"t1","conversationId":"c1","kind":"message","by":{"kind":"person","label":"Ben"}}' }),
+    ).toEqual({ type: "conversation", tripId: "t1", conversationId: "c1", kind: "message" });
+    expect(toLiveEvent({ event: "conversation", data: '{"tripId":"t1"}' })).toBeNull();
+    const event: LiveEvent = { type: "conversation", tripId: "t1", conversationId: "c1", kind: "message" };
+    expect(reactTo(event, { tripId: "t1", myName: "Ann" })).toEqual({ invalidate: false, notice: null });
+
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const info = vi.spyOn(toast, "info");
+    const heard: LiveEvent[] = [];
+    const stop = onLiveConversation((e) => heard.push(e));
+    liveHandler(client, "t1")(event);
+    liveHandler(client, "t2")(event);
+    stop();
+    liveHandler(client, "t1")(event);
+    expect(heard).toEqual([event]);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(info).not.toHaveBeenCalled();
+  });
+});
+

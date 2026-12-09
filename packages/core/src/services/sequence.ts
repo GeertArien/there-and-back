@@ -1,5 +1,5 @@
 // An itinerary is one sequence of items, each a stop or a chosen connection
-// (decision 58). Both tables carry `position`, and together the positions
+// (decision 59). Both tables carry `position`, and together the positions
 // are 0..n-1: the route is the origin, the items in position order, and the
 // origin again. Every service that adds, moves or removes an item rebuilds
 // the whole order here and writes it back with `placeItems`, inside the

@@ -22,6 +22,7 @@ import { ToolError, type Actor } from "../tools/types.js";
 import type { ChangeLog, MutationScope } from "./change-log.js";
 import { roundCoord, type GeocodingService } from "./geocoding.js";
 import { imageRef, type ImageRef, type PlaceImageService, type PlaceImageSet } from "./place-images.js";
+import type { IdeaKind } from "./idea-kinds.js";
 
 // --- Views -------------------------------------------------------------------
 
@@ -30,12 +31,14 @@ export interface IdeaView {
   title: string;
   note: string;
   link: string | null;
+  /** see | eat | do | transport | other (decision 58). */
+  kind: IdeaKind;
   bookAhead: boolean;
   position: number;
 }
 
 export function ideaView(i: IdeaRecord): IdeaView {
-  return { id: i.id, title: i.title, note: i.note, link: i.link, bookAhead: i.bookAhead, position: i.position };
+  return { id: i.id, title: i.title, note: i.note, link: i.link, kind: i.kind, bookAhead: i.bookAhead, position: i.position };
 }
 
 export interface CommentView {
@@ -67,7 +70,7 @@ export interface PlaceStopUse {
   nights: number;
 }
 
-/** A place as the departure or arrival point of a chosen connection (decision 58). */
+/** A place as the departure or arrival point of a chosen connection (decision 59). */
 export interface PlacePortUse {
   as: "port";
   itineraryId: string;
@@ -107,7 +110,7 @@ export interface PlaceSummary {
    */
   usedIn: PlaceUseView[];
   /**
-   * Used as a connection's terminal, station or airport (decision 58), so a
+   * Used as a connection's terminal, station or airport (decision 59), so a
    * client can show it quietly in the places list. Derived, not stored.
    */
   usedAsPort: boolean;
@@ -842,7 +845,15 @@ export class IdeaService {
   /** At a place (placeId), or at the place of a stop (stopId). */
   async add(
     actor: Actor,
-    input: { placeId?: string; stopId?: string; title: string; note?: string; link?: string | null; bookAhead?: boolean },
+    input: {
+      placeId?: string;
+      stopId?: string;
+      title: string;
+      note?: string;
+      link?: string | null;
+      kind?: IdeaKind;
+      bookAhead?: boolean;
+    },
   ): Promise<PlaceMutationResult & { ideaId: string }> {
     checkLink(input.link);
     const placeId = input.placeId?.trim();
@@ -867,6 +878,7 @@ export class IdeaService {
         title: input.title.trim(),
         note: input.note ?? "",
         link: input.link ?? null,
+        kind: input.kind ?? "other",
         bookAhead: input.bookAhead ?? false,
         position: place.ideas.length,
       });
@@ -878,10 +890,10 @@ export class IdeaService {
   async update(
     actor: Actor,
     ideaId: string,
-    input: { title?: string; note?: string; link?: string | null; bookAhead?: boolean },
+    input: { title?: string; note?: string; link?: string | null; kind?: IdeaKind; bookAhead?: boolean },
   ): Promise<PlaceMutationResult> {
     if (Object.values(input).every((v) => v === undefined)) {
-      throw new ToolError("invalid_input", "Nothing to update: give a title, note, link or bookAhead.");
+      throw new ToolError("invalid_input", "Nothing to update: give a title, note, link, kind or bookAhead.");
     }
     checkLink(input.link);
     const { value, change } = await this.changeLog.record(actor, "update_idea", async ({ repos, scope }) => {
@@ -891,6 +903,7 @@ export class IdeaService {
         ...(input.title !== undefined ? { title: input.title.trim() } : {}),
         ...(input.note !== undefined ? { note: input.note } : {}),
         ...(input.link !== undefined ? { link: input.link } : {}),
+        ...(input.kind !== undefined ? { kind: input.kind } : {}),
         ...(input.bookAhead !== undefined ? { bookAhead: input.bookAhead } : {}),
       });
       return { value: place.id, summary: `Updated the idea "${idea.title}" at ${place.name}` };

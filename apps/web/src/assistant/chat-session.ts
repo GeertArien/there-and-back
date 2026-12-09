@@ -1,16 +1,19 @@
 // One trip's chat for as long as the page is open: the transcript (through
 // the reducer in chat-state.ts), the running request, undo, and the copy in
-// sessionStorage that lets an accidental reload keep the thread. It lives
-// above the panel, so closing and reopening the panel loses nothing.
-import { ApiError, deleteConversation, errorMessage, undoChange } from "@/lib/api";
-import { muteLiveNotices } from "@/lib/live";
+// sessionStorage that shows the thread at once after a reload. The
+// conversation itself is stored on the server and shared with the trip's
+// members (decision 58): the thread is read from there when the chat opens
+// and again when someone else writes in it. It lives above the panel, so
+// closing and reopening the panel loses nothing.
+import { ApiError, conversationMessages, errorMessage, listConversations, undoChange, type MessagesPage } from "@/lib/api";
+import { muteLiveNotices, onLiveConversation } from "@/lib/live";
 import { invalidateTrip } from "@/lib/queries/keys";
 import { queryClient } from "@/lib/query-client";
 import type { KeyValueStorage } from "@/lib/stores/settings";
 import { Store } from "@/lib/stores/store";
 import { ASSISTANT_STATUS_KEY } from "./queries";
-import { chatReducer, fromSaved, toSaved, type ChatAction, type ChatState } from "./chat-state";
-import { streamChat, type ChatRequest } from "./stream";
+import { chatReducer, fromSaved, itemsFromMessages, toSaved, type ChatAction, type ChatState } from "./chat-state";
+import { contextFromPath, streamChat, type ChatContext, type ChatRequest } from "./stream";
 
 export interface ChatSessionState extends ChatState {
   /** What is typed in the message box and not sent yet. */
@@ -20,8 +23,13 @@ export interface ChatSessionState extends ChatState {
 export interface ChatDeps {
   stream: typeof streamChat;
   undo: (tripId: string, changeId: string) => Promise<unknown>;
-  forget: (conversationId: string) => Promise<void>;
   storage: KeyValueStorage | null;
+  /** The stored thread; left out (tests), the chat keeps what it has. */
+  load?: (conversationId: string) => Promise<MessagesPage>;
+  /** The trip's most recent conversation, to show when this tab has none yet. */
+  latest?: (tripId: string) => Promise<string | null>;
+  /** Where the person is, sent with each message. */
+  context?: () => ChatContext | null;
   /** The trip changed (a change event, the end of a run, an undo): refetch it. */
   onTripChanged: () => void;
   /** The server said the assistant is unavailable (503): recheck its status. */
@@ -47,6 +55,10 @@ export class ChatSession extends Store<ChatSessionState> {
   #saveTimer: ReturnType<typeof setTimeout> | null = null;
   /** Changes this chat has listed; their live notices stay quiet. */
   readonly #seen = new Set<string>();
+  /** "New conversation" was pressed: do not bring the trip's latest one back. */
+  #fresh = false;
+  /** Only the newest read of the thread counts. */
+  #loads = 0;
 
   constructor(
     readonly tripId: string,
@@ -59,9 +71,48 @@ export class ChatSession extends Store<ChatSessionState> {
       saved = null;
     }
     super({ ...fromSaved(saved), draft: "" });
+    try {
+      this.#fresh = saved ? (JSON.parse(saved) as { fresh?: unknown }).fresh === true : false;
+    } catch {
+      this.#fresh = false;
+    }
     for (const item of this.state.items) if (item.kind === "change") this.#seen.add(item.changeId);
     // A reload mid-run shows the "stopped there" line once, not after every reload.
     if (saved) this.#save();
+    void this.refresh();
+  }
+
+  /**
+   * Reads the stored thread: this tab's conversation, or else the trip's
+   * most recent one. A conversation someone deleted clears the thread.
+   */
+  async refresh(): Promise<void> {
+    const { load, latest } = this.deps;
+    if (!load || this.state.running) return;
+    const token = ++this.#loads;
+    try {
+      const id = this.state.conversationId ?? (this.#fresh || !latest ? null : await latest(this.tripId));
+      if (!id || token !== this.#loads) return;
+      const page = await load(id);
+      if (token !== this.#loads || this.state.running) return;
+      const items = itemsFromMessages(page.messages);
+      for (const item of items) if (item.kind === "change") this.#seen.add(item.changeId);
+      this.#dispatch({ type: "loaded", conversationId: id, items });
+    } catch (err) {
+      if (token !== this.#loads || this.state.running) return;
+      if (err instanceof ApiError && err.status === 404 && this.state.conversationId) {
+        this.#dispatch({ type: "reset" });
+      }
+      // Otherwise (offline, a server error) the copy from this tab stays.
+    }
+  }
+
+  /** Someone (here or elsewhere) changed a conversation of this trip. */
+  onConversationEvent(event: { conversationId: string; kind: string }): void {
+    if (this.state.running) return;
+    const mine = event.conversationId === this.state.conversationId;
+    const waiting = this.state.conversationId === null && !this.#fresh && this.state.items.length === 0;
+    if ((mine && ["message", "idle", "deleted"].includes(event.kind)) || (waiting && event.kind === "message")) void this.refresh();
   }
 
   /**
@@ -116,25 +167,32 @@ export class ChatSession extends Store<ChatSessionState> {
     }
   }
 
-  /** Clears the thread and forgets the conversation on the server. */
+  /**
+   * Clears the thread; the next message starts a new conversation. The old
+   * one stays on the server for the others on the trip (deleting is a
+   * separate choice).
+   */
   newConversation(): void {
-    const id = this.state.conversationId;
     const abort = this.#abort;
     this.#abort = null;
     abort?.abort();
+    this.#fresh = true;
+    this.#loads++;
     this.#dispatch({ type: "reset" });
     this.setState({ draft: "" });
-    if (id) this.deps.forget(id).catch(() => {});
   }
 
   async #run(request: ChatRequest, restore: string | null): Promise<void> {
     const abort = new AbortController();
     this.#abort = abort;
     const conversationId = this.state.conversationId;
+    const context = this.deps.context?.() ?? null;
+    // A read of the thread that lands now would be older than this run.
+    this.#loads++;
     try {
       const outcome = await this.deps.stream(
         this.tripId,
-        { ...request, ...(conversationId ? { conversationId } : {}) },
+        { ...request, ...(conversationId ? { conversationId } : {}), ...(context ? { context } : {}) },
         (event) => {
           if (event.type === "change") this.#seen.add(event.changeId);
           this.#dispatch({ type: "event", event });
@@ -180,8 +238,8 @@ export class ChatSession extends Store<ChatSessionState> {
     this.#saveTimer = null;
     const key = storageKey(this.tripId);
     try {
-      if (this.state.items.length === 0 && !this.state.conversationId) this.deps.storage?.removeItem(key);
-      else this.deps.storage?.setItem(key, JSON.stringify(toSaved(this.state)));
+      if (this.state.items.length === 0 && !this.state.conversationId && !this.#fresh) this.deps.storage?.removeItem(key);
+      else this.deps.storage?.setItem(key, JSON.stringify({ ...toSaved(this.state), ...(this.#fresh ? { fresh: true } : {}) }));
     } catch {
       // Storage full or denied: the thread is kept in memory for this page.
     }
@@ -205,13 +263,16 @@ export function chatSession(tripId: string): ChatSession {
     session = new ChatSession(tripId, {
       stream: streamChat,
       undo: (id, changeId) => undoChange(id, changeId),
-      forget: deleteConversation,
       storage: browserSessionStorage(),
+      load: (conversationId) => conversationMessages(conversationId),
+      latest: async (id) => (await listConversations(id)).conversations[0]?.id ?? null,
+      context: () => (typeof window === "undefined" ? null : contextFromPath(window.location.pathname, tripId)),
       onTripChanged: () => void invalidateTrip(queryClient, tripId),
       onUnavailable: () => void queryClient.invalidateQueries({ queryKey: ASSISTANT_STATUS_KEY }),
     });
     const s = session;
     muteLiveNotices((event) => event.type === "change" && s.shows(event));
+    onLiveConversation((event) => s.onConversationEvent(event));
     sessions.set(tripId, session);
   }
   return session;

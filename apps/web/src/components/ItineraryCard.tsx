@@ -165,7 +165,7 @@ export function ItineraryCard({
           {items.map((item) => {
             if (item.type === "connection") {
               const c = item.connection;
-              // A chosen connection: a quiet row of its own in the sequence (decision 58).
+              // A chosen connection: a quiet row of its own in the sequence (decision 59).
               return (
                 <li key={c.id} aria-label={`${connectionModeLabel(c.mode)}: ${c.name}`} className="flex flex-col gap-0.5 py-2 text-muted-foreground">
                   <div className="flex items-baseline justify-between gap-3">

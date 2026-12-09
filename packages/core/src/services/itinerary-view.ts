@@ -54,7 +54,7 @@ export interface StopView {
   image: ImageRef | null;
   imagesPending: boolean;
   nights: number;
-  /** In the itinerary's one sequence of stops and connections (decision 58). */
+  /** In the itinerary's one sequence of stops and connections (decision 59). */
   position: number;
   /** `YYYY-MM-DD`; null while the trip has no start date. */
   arrivalDate: string | null;
@@ -64,7 +64,7 @@ export interface StopView {
 }
 
 /**
- * A chosen connection (decision 58): a ferry, car train, flight, train or
+ * A chosen connection (decision 59): a ferry, car train, flight, train or
  * coach between two places of the trip, at a position in the itinerary's
  * sequence. Its duration is entered from a timetable, not computed.
  */
@@ -112,7 +112,7 @@ export interface ItineraryItem {
 }
 
 export interface ItinerarySummary {
-  /** Nights at the stops plus nights on board (decision 58). */
+  /** Nights at the stops plus nights on board (decision 59). */
   totalNights: number;
   /** Nights on board overnight connections; included in totalNights. */
   nightsOnBoard: number;
@@ -140,7 +140,7 @@ export interface ItinerarySummary {
   totalCrossingMinutes: number | null;
   crossingsCount: number | null;
   /**
-   * Chosen connections (decision 58), apart from the driving and from the
+   * Chosen connections (decision 59), apart from the driving and from the
    * crossings the routing service found. Minutes are as entered; null while
    * one is not known yet. The distance is approximate (great-circle).
    */
@@ -149,7 +149,7 @@ export interface ItinerarySummary {
   totalConnectionDistanceKm: number;
   /**
    * The road legs grouped into travel days: legs not separated by a night
-   * (at a stop or on board) are one day's driving (decision 58).
+   * (at a stop or on board) are one day's driving (decision 59).
    */
   drivingDays: DrivingDay[];
   /** The day with the most driving; the driving limit applies to it. */
@@ -192,7 +192,7 @@ export interface ItineraryView {
   createdAt: string;
   /** The stops in route order; their positions are shared with the connections. */
   stops: StopView[];
-  /** Chosen connections in route order (decision 58). */
+  /** Chosen connections in route order (decision 59). */
   connections: ConnectionView[];
   /** Stops and connections in route order, by type and id. */
   items: ItineraryItem[];
@@ -576,7 +576,7 @@ export class ItineraryViews {
 /**
  * Things to book before the trip, in route order: the book-ahead ideas of
  * the stops' places (a place in the route twice lists its ideas once, at its
- * first stop) and every chosen connection (decision 58).
+ * first stop) and every chosen connection (decision 59).
  */
 function bookAhead(itinerary: ItineraryRecord, sequence: ItemRef[], connections: ConnectionView[]): BookAheadItem[] {
   const seen = new Set<string>();

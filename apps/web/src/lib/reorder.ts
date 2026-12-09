@@ -1,6 +1,6 @@
 // The order logic of an itinerary's page, without React or dnd-kit, so it
 // can be tested. The page shows the itinerary's items (stops and chosen
-// connections, decision 58) as one list of ids. While an item is dragged,
+// connections, decision 59) as one list of ids. While an item is dragged,
 // and while a move is on its way to the server, the screen shows a local
 // order; the server's answer (and the refetch after it) is the truth again
 // as soon as it arrives.

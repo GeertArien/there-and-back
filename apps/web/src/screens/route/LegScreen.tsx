@@ -67,7 +67,7 @@ function LegDetail({ tripId, trip, itinerary, index }: { tripId: string; trip: T
   const legs = itinerary.summary.legs;
   const shape = useMemo(() => legShape(itinerary, trip.origin, index), [itinerary, trip.origin, index]);
   const parts = legParts(leg);
-  // Measured per travel day (decision 58): a leg that shares its day with others is said with them.
+  // Measured per travel day (decision 59): a leg that shares its day with others is said with them.
   const limit = legLimit(leg, trip.maxDriveHoursPerLeg, trip.transportMode, itinerary.summary.drivingDays);
   const connection = leg.type === "connection" ? itinerary.connections.find((c) => c.id === leg.connection?.connectionId) : undefined;
   // The limit has its own sentence below the breakdown; the rest is said as elsewhere.
@@ -139,7 +139,7 @@ function LegDetail({ tripId, trip, itinerary, index }: { tripId: string; trip: T
 }
 
 /**
- * A chosen connection's leg (decision 58): what it is and its figures, each
+ * A chosen connection's leg (decision 59): what it is and its figures, each
  * said for what it is: the duration as entered from the timetable, the
  * distance as a straight line, never driving.
  */

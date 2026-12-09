@@ -13,7 +13,7 @@ import type { ItineraryView, TripDetail } from "@/lib/types";
 import { connectionPatch, minutesFrom, placementOf, placeSuggestions } from "./ConnectionSheet";
 import { ItineraryPage } from "./ItineraryPage";
 
-// An itinerary with a chosen connection (decision 58): the ferry's own row
+// An itinerary with a chosen connection (decision 59): the ferry's own row
 // between the stops, its words, the totals, editing it, and the requests
 // the page sends for it.
 

@@ -1,4 +1,4 @@
--- Chosen connections (decision 58): a new table only. Existing stops already
+-- Chosen connections (decision 59): a new table only. Existing stops already
 -- have positions 0..n-1 in their itinerary, which is exactly the shared
 -- sequence of an itinerary without connections, so no data moves.
 

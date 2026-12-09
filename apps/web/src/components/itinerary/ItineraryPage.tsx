@@ -91,7 +91,7 @@ export function ItineraryPage({
   useEffect(() => () => batcher.dispose(), [batcher]);
   const nightsOf = (stop: StopView) => ({ value: batcher.value(stop.id, stop.nights), pending: batcher.busy(stop.id) });
 
-  // The order shown, and the moves on their way: stops and connections in one list (decision 58).
+  // The order shown, and the moves on their way: stops and connections in one list (decision 59).
   const [pending, setPending] = useState<Order | null>(null);
   const inFlight = useRef(0);
   const server = useMemo(() => orderOf(itinerary), [itinerary]);

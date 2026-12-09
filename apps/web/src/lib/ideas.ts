@@ -33,7 +33,7 @@ export function groupBookAhead(itinerary: Pick<ItineraryView, "stops" | "summary
   const order = new Map(itinerary.stops.map((s, i) => [s.id, i]));
   const groups = new Map<string, BookAheadGroup>();
   for (const item of itinerary.summary.bookAhead) {
-    // Chosen connections to book (decision 58) are not grouped by stop: see bookAheadEntries.
+    // Chosen connections to book (decision 59) are not grouped by stop: see bookAheadEntries.
     if (item.type !== "idea") continue;
     let group = groups.get(item.stopId);
     if (!group) {
@@ -46,7 +46,7 @@ export function groupBookAhead(itinerary: Pick<ItineraryView, "stops" | "summary
   return [...groups.values()].sort((a, b) => rank(a.stopId) - rank(b.stopId));
 }
 
-/** A chosen connection to book (decision 58), as the book-ahead list shows it. */
+/** A chosen connection to book (decision 59), as the book-ahead list shows it. */
 export type BookAheadConnection = Extract<BookAheadItem, { type: "connection" }>;
 
 /** One entry of the book-ahead list: a stop with its ideas, or a connection. */

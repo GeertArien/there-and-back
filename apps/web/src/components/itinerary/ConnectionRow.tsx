@@ -52,7 +52,7 @@ export function connectionDates(dates: { arrival: string; departure: string } | 
 }
 
 /**
- * A chosen connection in the itinerary's sequence (decision 58): its own
+ * A chosen connection in the itinerary's sequence (decision 59): its own
  * row between the stops, set apart from them (no number, no nights, an icon
  * in a quiet band), with the road leg to its departure point above it like
  * any leg. It says the mode, the name, from → to, the entered duration, the

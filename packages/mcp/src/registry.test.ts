@@ -37,7 +37,7 @@ describe("the real registry over MCP", () => {
   it("lists all 39 tools with usable input schemas", async () => {
     const { tools } = await client.listTools();
     // 21 from stage 1, the place tools, the sharing tools and the connection
-    // tools (decision 58). Web search now comes from tool servers (decision
+    // tools (decision 59). Web search now comes from tool servers (decision
     // 53), which are the assistant's only.
     expect(tools).toHaveLength(39);
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["list_places", "add_place_comment", "add_connection"]));

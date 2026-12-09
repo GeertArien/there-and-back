@@ -5,7 +5,7 @@ import { theConnection } from "@/lib/travel";
 import type { ConnectionMode } from "@/lib/types";
 import { done } from "./stops";
 
-// Chosen connections (decision 58): a ferry, car train, flight, train or
+// Chosen connections (decision 59): a ferry, car train, flight, train or
 // coach in an itinerary's sequence. Like every change, each refetches the
 // trip before it resolves and its notice offers Undo.
 

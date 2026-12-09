@@ -388,9 +388,36 @@ the keys again. **Lost it?** Set a new one and type the keys again.
 variables are no longer read (the log warns while they are set). Add the
 provider once in Settings → AI, then remove them from your `.env`.
 
-Chats are not stored: a conversation lives in the server's memory (at most 50,
-dropped after two idle hours or a restart). Everything the assistant changes
-is in the change log like any other change, and can be undone.
+#### Conversations
+
+Conversations with the assistant are stored in the app's database, per trip,
+and shared with everyone the trip is shared with: anyone on the trip can read
+one, carry on in it, rename it or delete it. Each message keeps who wrote it.
+A reload, another tab or another person on the trip finds the same thread,
+and the assistant's changes in it can still be undone from there. What you
+type, the assistant's answers and the results of the tools it used are
+stored as text in the database (like the rest of your trips, not encrypted)
+and sent to the AI provider as before, with each message. Keys are never
+part of a conversation.
+
+With each message the assistant is told which page you are on (a place, a
+stop, a leg, an itinerary), so "what can we eat here?" on Bath's page is
+about Bath. On a place it looks for specific places to eat and things to see
+or do, and for public transport (lines, stations, passes) with a web search
+when a tool server offers one, and saves what you choose as ideas with their
+source link and a kind (see, eat, do, transport, other). It never makes up
+opening hours, prices or timetables.
+
+A long conversation is **compacted**: the assistant then reads a summary of
+the older messages instead of all of them (they stay in the thread). This
+happens by itself once a conversation is long (about 120,000 characters of
+history), or on request (`POST /api/conversations/<id>/compact`). If the
+provider cannot write the summary, the conversation carries on in full;
+nothing is lost.
+
+Deleting a conversation cannot be undone, and does not undo what the
+assistant changed: everything it changes is in the change log like any other
+change, and is undone there.
 
 ### Tool servers
 
@@ -655,21 +682,25 @@ Next to the tools there are two streams (server-sent events) and two small
 JSON routes for the assistant, all documented at `/docs`:
 
 - `GET /api/events?tripId=…`: live changes to a trip, `hello` then one
-  `change` per change or undo.
+  `change` per change or undo, and a `conversation` event when one of the
+  trip's conversations changes (no change notice).
 - `POST /api/trips/:tripId/chat` with `{ "message": "…" }` or
   `{ "flow": "brief_interview" }` (with `mix_options` optionally a `request`
-  text; `conversationId` carries on a conversation): the assistant's answer,
-  streamed.
+  text; `conversationId` carries on a conversation, `context` says which page
+  is open): the assistant's answer, streamed. 409 while the conversation is
+  already answering.
 - `GET /api/assistant`: whether the assistant has a provider (and of which
-  kind), and the flows it can start.
-- `DELETE /api/chat/:conversationId`: forgets a conversation.
+  kind), the flows it can start, and that conversations can be compacted.
+- `GET` and `POST /api/trips/:tripId/conversations`, `PATCH` and `DELETE
+  /api/conversations/:id`, `GET /api/conversations/:id/messages` (paged) and
+  `POST /api/conversations/:id/compact`: the trip's stored conversations.
 
 Settings → AI has its own routes under `/api/ai-settings` (list, add, change
 and remove providers, choose the assistant's provider, test, list models),
 also behind the token and in `/docs`. So has Settings → Tool servers, under
 `/api/tool-servers` (list, add, change, remove, test). They are not tools, so
 MCP clients and the assistant do not see them, and no answer ever contains a
-key.
+key. The conversation routes are not tools either.
 
 ## Connecting an MCP client
 

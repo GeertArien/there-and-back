@@ -32,7 +32,7 @@ export function ItineraryTotals({
     <section aria-label="Totals" className="flex flex-col gap-1 border-t pt-4 text-[15px]">
       <p>
         {totalNights !== null ? `${nightsShown} of ${nights(totalNights)}` : nights(nightsShown)}
-        {/* Nights on board a ferry or sleeper count towards the total (decision 58); said, so the stops' nights still add up for the reader. */}
+        {/* Nights on board a ferry or sleeper count towards the total (decision 59); said, so the stops' nights still add up for the reader. */}
         {summary.nightsOnBoard > 0 ? `, ${summary.nightsOnBoard} of them on board` : null}
       </p>
       {stopCount > 0 ? <RouteTotals summary={summary} transportMode={transportMode} /> : null}

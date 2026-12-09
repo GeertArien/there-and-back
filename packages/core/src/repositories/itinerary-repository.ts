@@ -28,7 +28,7 @@ const stopInclude = {
 
 type StopRow = Prisma.StopGetPayload<{ include: typeof stopInclude }>;
 
-// A connection with the two places it joins (decision 58).
+// A connection with the two places it joins (decision 59).
 const connectionInclude = { fromPlace: true, toPlace: true } satisfies Prisma.ConnectionInclude;
 
 type ConnectionRowWithPlaces = Connection & { fromPlace: Place; toPlace: Place };
