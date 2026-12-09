@@ -261,6 +261,15 @@ rule leave them out, and totals show both. With openrouteservice and OSRM
 this comes from the route itself; a leg cached before this was added is
 fetched again once.
 
+When you want a particular ferry, car train, flight, train or coach (say
+the overnight ferry IJmuiden – Newcastle rather than the Channel Tunnel),
+add it to the itinerary as a **connection**. Its duration is taken from the
+operator's timetable, not from the routing service; its distance is a
+straight line and marked approximate. The drives to and from it are routed
+as usual, and drives not separated by a night (at a stop or on board) count
+as one day against the longest-drive limit. Nights on board count towards
+the trip's nights.
+
 The geocoder also gives each place its **region and country** (England,
 Scotland, Wales; a French région), which the places list is grouped by. A
 place given by coordinates, or from before regions existed, gets them from
@@ -721,14 +730,16 @@ Three prompts (flows) guide a conversation; each takes a `tripId`:
 
 ### Tools
 
-The same 35 tools are the REST API (see `/docs`). The in-app assistant also
+The same 39 tools are the REST API (see `/docs`). The in-app assistant also
 gets the tools of the [tool servers](#tool-servers); an MCP client has its own
 servers for that.
 
 A stop is a place with a number of nights. Places belong to the trip and are
 shared by its itineraries: a place's description, stars (3 must see,
 2 want to, 1 maybe), region, pictures, ideas and comments show in every
-itinerary that uses it.
+itinerary that uses it. A connection (a chosen ferry, car train, flight,
+train or coach) sits between stops in the same order; its departure and
+arrival points are places too.
 
 | Tool | What it does |
 | --- | --- |
@@ -737,22 +748,26 @@ itinerary that uses it.
 | `get_trip` | Returns a trip's brief, a compact list of its itineraries and a compact list of its places (with stars and region), a few cover pictures, your role and the members. |
 | `update_brief` | Changes any of the trip's brief fields (dates, origin, nights, max drive per leg, pace, interests, constraints). |
 | `list_itineraries` | Lists a trip's itineraries, compact or in full. |
-| `get_itinerary` | Returns an itinerary with its stops (each with its place: name, description, stars, region, cover picture, ideas, number of comments) and dates, a summary (legs and totals split into driving and crossings, longest leg by driving, book-ahead ideas) and violations. |
-| `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop's place is one of the trip's places (`placeId`), a name (`placeName`: the trip's place of that name is reused, otherwise it is added) or the place of another stop (`copyFromStopId`). |
+| `get_itinerary` | Returns an itinerary with its stops (each with its place: name, description, stars, region, cover picture, ideas, number of comments) and dates, its connections, a summary (legs and totals split into driving, crossings and connections, nights on board, travel days and the longest by driving, book-ahead ideas and connections) and violations. |
+| `create_itinerary` | Creates one complete itinerary: name, theme and the overnight stops in route order. A stop's place is one of the trip's places (`placeId`), a name (`placeName`: the trip's place of that name is reused, otherwise it is added) or the place of another stop (`copyFromStopId`). Can include connections between the stops. |
 | `update_itinerary` | Changes an itinerary's name or theme. |
-| `copy_itinerary` | Copies an itinerary with its stops (at the same places), to change the copy and keep the original. |
+| `copy_itinerary` | Copies an itinerary with its stops (at the same places) and connections, to change the copy and keep the original. |
 | `choose_itinerary` | Marks the itinerary you will travel. |
-| `delete_itinerary` | Deletes an itinerary with its stops; their places stay. |
-| `add_stop` | Adds an overnight stop, at the end or at a position, at a place given like in `create_itinerary`. |
+| `delete_itinerary` | Deletes an itinerary with its stops and connections; their places stay. |
+| `add_stop` | Adds an overnight stop, after the last stop or at a position, at a place given like in `create_itinerary`. |
 | `update_stop` | Changes a stop's nights, or puts it at another place. |
 | `move_stop` | Moves a stop within its itinerary or into another one of the same trip. |
 | `remove_stop` | Removes a stop; its place stays. |
+| `add_connection` | Adds a chosen ferry, car train, flight, train or coach between two places, with its timetable duration, nights on board and link, at the end, at a position or next to a stop. A flight, train or coach does not take the car; the drives to and from it are still driving. |
+| `update_connection` | Changes a connection's ends, mode, name, duration, nights on board, link or note. |
+| `move_connection` | Moves a connection to a position or next to a stop. |
+| `remove_connection` | Removes a connection; its places stay. |
 | `list_places` | Lists the trip's places (used now, used before, or collected), most stars first, with region, country, cover picture and where each is used. |
 | `get_place` | Returns a place with its ideas, its comments, its pictures and where it is used. |
 | `create_place` | Adds a place to the trip without putting it in an itinerary. |
 | `update_place` | Changes a place's name, coordinates, description, stars (0–3), region or country, cover picture or hidden pictures, in every itinerary that uses it. |
 | `refresh_place_images` | Looks a place's pictures up again (not a change to the trip). |
-| `delete_place` | Deletes a place that no itinerary uses. |
+| `delete_place` | Deletes a place that no itinerary uses, as a stop or as a connection's departure or arrival point. |
 | `add_place_comment` | Adds a comment to a place, with who wrote it. |
 | `update_place_comment` | Changes a comment's text. |
 | `remove_place_comment` | Removes a comment. |

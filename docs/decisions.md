@@ -54,6 +54,7 @@ env; tests for services and API.
 | Place | id, tripId, name, lat, lon, description (text), stars (0–3), region, country, regionSource (`""` \| `lookup` \| `manual`), coverImageUrl?, hiddenImageUrls (JSON text, string[]), createdAt, updatedAt (decisions 48, 55) |
 | PlaceComment | id, placeId, authorKind (`person` \| `ai`), authorLabel, text, createdAt, updatedAt |
 | Stop | id, itineraryId, placeId (FK, no delete while used), nights (≥ 1), position |
+| Connection | id, itineraryId, position, fromPlaceId, toPlaceId (FKs, no delete while used), mode (`ferry` \| `car_train` \| `flight` \| `train` \| `coach` \| `other`), name, durationMinutes? (entered), nightsOnBoard (≥ 0), link?, note (decision 58) |
 | Idea | id, placeId, title, note, link?, bookAhead, position |
 | LegCache | profile + rounded coordinate pair (unique), distanceMeters, durationSeconds, geometry?, provider, fetchedAt, crossings? (JSON), detail |
 | PlaceImageCache | provider + nameKey + lat + lon rounded to 3 decimals (unique), version, images (JSON, PlaceImage[]; [] = none found), fetchedAt (decision 56) |
@@ -73,8 +74,14 @@ env; tests for services and API.
   more than once in one itinerary. See decision 48.
 - The origin is **implicit**: stops are the overnight stops only; the route is
   always origin → stop 1 → … → stop N → origin. See decision 3.
-- Dates are derived: stop 1 arrival = trip.startDate; departure = arrival +
-  nights; and so on. Nothing date-like is stored on a stop.
+- A chosen connection (a ferry, car train, flight, train or coach the people
+  picked) sits in the same order as the stops: stops and connections share
+  one `position` sequence, 0..n-1 over both. Its two ends are places of the
+  trip. Its duration is the one figure entered rather than derived, since
+  no routing service can route it (decision 58).
+- Dates are derived: the first item starts on trip.startDate; a stop's
+  departure = arrival + nights, a connection's arrival = departure +
+  nightsOnBoard; and so on. Nothing date-like is stored.
 - Users, members, tokens and sessions are only used in sign-in mode
   (decision 51). A trip without members is from single-user mode; the
   first user to sign in becomes its owner.
@@ -193,8 +200,9 @@ one tool per entry; the in-app assistant passes the same entries to the model.
 
 When the actor has a `userId`, `runTool` checks access before the tool runs:
 every id in the input under a known key (`tripId`, `itineraryId`,
-`toItineraryId`, `stopId`, `copyFromStopId`, `placeId`, `ideaId`,
-`commentId`, `changeId`, also nested) must belong to a trip the user is a
+`toItineraryId`, `stopId`, `copyFromStopId`, `afterStopId`,
+`beforeStopId`, `connectionId`, `placeId`, `ideaId`, `commentId`,
+`changeId`, also nested) must belong to a trip the user is a
 member of, or the call answers `not_found` with the same message as an id
 that does not exist. A new tool with a new kind of id adds its key to
 `REF_KEYS` in `services/access-service.ts`. `forbidden` (REST 403) is only
@@ -217,6 +225,10 @@ for a member asking for something only the owner may do.
 | update_stop | PATCH /stops/:stopId |
 | move_stop | POST /stops/:stopId/move |
 | remove_stop | DELETE /stops/:stopId |
+| add_connection | POST /itineraries/:itineraryId/connections |
+| update_connection | PATCH /connections/:connectionId |
+| move_connection | POST /connections/:connectionId/move |
+| remove_connection | DELETE /connections/:connectionId |
 | list_places | GET /trips/:tripId/places |
 | create_place | POST /trips/:tripId/places |
 | get_place | GET /places/:placeId |
@@ -253,6 +265,33 @@ is only used when the place is created. `create_itinerary.stops[].ideas` are
 added to the place, leaving out ideas it already has (same title ignoring
 case, same link).
 
+Connections (decision 58). Each end (`from`, `to`) is exactly one of
+`placeId` or `placeName` (with optional `lat`, `lon`, `country`), found or
+created like a stop's place; the two ends must be different places.
+
+```ts
+add_connection    { itineraryId, from, to, mode, name,
+                    durationMinutes?: number | null,   // whole minutes, 0–5760; from the timetable
+                    nightsOnBoard?: number,            // 0–14, default 0
+                    link?: string | null, note?: string,
+                    position?: number, afterStopId?: string, beforeStopId?: string }  // at most one; default: the end
+                  → { changeId, connectionId, itinerary }
+update_connection { connectionId, from?, to?, mode?, name?, durationMinutes?, nightsOnBoard?, link?, note? }
+                  → { changeId, itinerary }
+move_connection   { connectionId, position? | afterStopId? | beforeStopId? }   // exactly one
+                  → { changeId, itinerary }
+remove_connection { connectionId } → { changeId, itinerary }
+```
+
+`position` everywhere (`add_stop`, `move_stop`, `add_connection`,
+`move_connection`) counts stops and connections together, 0-based.
+`add_stop` without a position goes right after the last stop, so before a
+connection home. `create_itinerary` takes `connections[]` of the same
+fields plus `beforeStopIndex` (the 0-based index in its `stops` of the stop
+it comes before; `stops.length`, the default, is after the last stop);
+several before one stop keep their order. `copy_itinerary` copies the
+connections; deleting an itinerary deletes them.
+
 ### Summary, legs, validation
 
 `get_itinerary` returns the itinerary, its stops, plus a summary and
@@ -269,7 +308,23 @@ violations. A stop:
 
 The itinerary adds `images: PlaceImageRef[]`: each place's cover once, in
 route order. A compact itinerary (`list_itineraries`, `get_trip`) adds
-`images`: the first 3 of those.
+`images`: the first 3 of those, and `connections: Array<{ connectionId,
+position, mode, name, fromName, toName, nightsOnBoard }>`; its
+`totalNights` includes nights on board.
+
+The itinerary also has `connections` (route order) and `items` (stops and
+connections in route order, `{ type: "stop" | "connection", id, position }`,
+what a client renders one after the other). A connection:
+
+```ts
+{ id, itineraryId, position, mode, carriesCar,      // ferry and car_train carry the car
+  name, fromPlaceId, fromName, fromLat, fromLon, toPlaceId, toName, toLat, toLon,
+  durationMinutes: number | null, durationSource: "entered",
+  distanceKm, distanceApproximate: true,             // great-circle between the ends
+  nightsOnBoard, link, note,
+  departureDate: string | null, arrivalDate: string | null,
+  legIndex }                                          // its leg in summary.legs
+```
 
 Mutations of an itinerary answer `{ changeId, itinerary, notices? }`;
 `notices` (sentences) is there only when a place was reused in a way worth
@@ -277,38 +332,78 @@ saying, such as a description that was not applied.
 
 ```ts
 summary: {
-  totalNights: number;
+  totalNights: number;                    // nights at stops + nights on board
+  nightsOnBoard: number;
   endDate: string | null;                 // the day back at the origin
-  legs: Array<{ index: number; fromStopId: string | null; toStopId: string | null;
+  legs: Array<{ index: number; type: "road" | "connection";
+                fromStopId: string | null; toStopId: string | null;     // null = the origin or a connection end
+                fromConnectionId: string | null; toConnectionId: string | null;
+                fromPlaceId: string | null; toPlaceId: string | null;   // null = the origin
                 fromName: string; toName: string;
                 distanceKm: number | null; durationMinutes: number | null;   // door to door
                 crossings: Array<{ kind: "ferry" | "train"; name: string | null;
                                    distanceKm: number; durationMinutes: number }> | null;
                 drivingDistanceKm: number | null; drivingMinutes: number | null;
-                geometry: string | null }>;   // null stop id = the origin
-  totalDistanceKm: number | null;
-  totalDurationMinutes: number | null;
-  totalDrivingDistanceKm: number | null;  // driving + crossing totals = the totals
+                geometry: string | null;
+                connection: null | { connectionId; mode; name; carriesCar;
+                  durationSeconds: number | null; durationSource: "entered";
+                  distanceMeters: number; distanceSource: "great-circle";
+                  nightsOnBoard; link } }>;
+  totalDistanceKm: number | null;         // everything, connections included
+  totalDurationMinutes: number | null;    // null while a connection has no duration
+  distanceApproximate: boolean;           // true when it includes a connection's great-circle distance
+  totalDrivingDistanceKm: number | null;  // road legs only: driving + crossings = the road legs' totals
   totalDrivingMinutes: number | null;
   totalCrossingDistanceKm: number | null;
   totalCrossingMinutes: number | null;
-  crossingsCount: number | null;
-  longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;
-  // A place that is in the route twice lists its ideas once, at its first stop.
-  bookAhead: Array<{ stopId: string; placeId: string; placeName: string; ideaId: string; title: string; link: string | null }>;
+  crossingsCount: number | null;          // found by routing inside road legs; never a chosen connection
+  connectionsCount: number;
+  totalConnectionMinutes: number | null;  // as entered; null while one is not known
+  totalConnectionDistanceKm: number;      // approximate
+  drivingDays: DrivingDay[];              // decision 58
+  longestDrive: DrivingDay | null;
+  longestLeg: { index: number; durationMinutes: number; drivingMinutes: number | null } | null;  // deprecated
+  // In route order. A place that is in the route twice lists its ideas once, at its first stop.
+  bookAhead: Array<
+    | { type: "idea"; stopId: string; placeId: string; placeName: string; ideaId: string; title: string; link: string | null }
+    | { type: "connection"; connectionId: string; mode: string; title: string; fromName: string; toName: string;
+        link: string | null; departureDate: string | null }>;
+}
+interface DrivingDay {
+  legIndexes: number[];      // every leg of the day, daytime connections included
+  roadLegIndexes: number[];  // its road legs that have a route
+  fromName: string; toName: string;
+  drivingMinutes: number | null;    // null when a road leg's crossings are unknown
+  measuredMinutes: number;          // what is compared with the limit
+  durationMinutes: number;          // the road legs door to door
+  crossingMinutes: number | null;
+  connectionMinutes: number;        // daytime connections in between
+  crossingsKnown: boolean;
 }
 violations: Array<{
   code: string;            // nights_total_mismatch | leg_too_long | leg_unroutable |
-                           // origin_missing | total_nights_missing | no_stops | routing_unavailable
+                           // origin_missing | total_nights_missing | no_stops | routing_unavailable |
+                           // connection_duration_missing
   severity: "error" | "warning";
   message: string;         // one sentence an LLM can act on
-  stopId?: string; legIndex?: number;
+  stopId?: string; legIndex?: number; connectionId?: string;
   details?: Record<string, unknown>;   // e.g. { expected: 21, actual: 19 }
 }>
 ```
 
+**Legs** (decision 58) go along the route: origin → items → origin. A stop
+is reached by a road leg. A connection is one leg of `type: "connection"`,
+with a road leg to its departure point before it and a road leg from its
+arrival point after it. A road leg next to a connection whose ends are the
+same place or the same coordinates is left out (a stop at the terminal,
+two connections in a row from the same port, home at the port); the
+connection's leg then carries that stop's id. Without an origin there is
+no first or last road leg. `index` counts every leg in this order, 0-based;
+a connection's `legIndex` points at its leg. Without connections the legs
+are exactly origin → stop 1 → … → origin, as before.
+
 Validation is a list of validator functions
-`(ctx: { trip, itinerary, stops, legs }) => Violation[]`; a later view adds its
+`(ctx: { trip, itinerary, stops, connections, legs }) => Violation[]`; a later view adds its
 own validator to the list without touching the existing ones.
 
 ### Places
@@ -322,7 +417,11 @@ interface PlaceSummary {
   starred: boolean;       // deprecated: stars > 0, for one release
   region: string; country: string;   // "" when unknown
   ideasCount: number; commentsCount: number;
-  usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
+  usedIn: Array<
+    | { as: "stop"; itineraryId: string; itineraryName: string; stopId: string; nights: number }
+    | { as: "port"; itineraryId: string; itineraryName: string; connectionId: string;
+        connectionName: string; end: "from" | "to" }>;   // decision 58
+  usedAsPort: boolean;    // an end of a connection somewhere
   image: ImageRef | null; // the cover
   imagesPending: boolean; // a lookup is to come; an SSE refresh follows
   createdAt: string; updatedAt: string;
@@ -358,12 +457,14 @@ trip.
 
 Every mutation runs through one helper: in a transaction it snapshots the
 scope before (the trip's fields, the affected itineraries with their stop
-rows, and the affected places with their ideas and comments), runs the
+and connection rows, and the affected places with their ideas and comments), runs the
 change, snapshots after, writes a `Change` row with actor, action and a
 one-sentence summary, and then emits a trip event. Snapshots carry a version
-(`v: 2` since places). A place whose stops change (a stop starts or stops
-pointing at it) is in scope even when its own row does not change; the
-helper fails a mutation that forgets to declare one.
+(`v: 2` since places; an itinerary snapshot without `connections`, from
+before decision 58, means it had none). A place whose stops or connections
+change (a stop or connection end starts or stops pointing at it) is in
+scope even when its own row does not change; the helper fails a mutation
+that forgets to declare one.
 
 Undo restores the `before` snapshot of a change: itineraries and places
 absent before are deleted (a place only once no stop uses it), the others
@@ -450,7 +551,8 @@ them as prompts; the in-app chat as starting actions (decision 42).
     `undoneAt` next to the highest `seq`.
 13. **Severities.** Errors: `nights_total_mismatch`, `leg_too_long`,
     `leg_unroutable`, `no_stops`. Warnings: `origin_missing`,
-    `total_nights_missing`, `routing_unavailable`. "Valid" means no errors.
+    `total_nights_missing`, `routing_unavailable`,
+    `connection_duration_missing` (decision 58). "Valid" means no errors.
 14. **Mutations return the affected itinerary** in the `get_itinerary` shape
     (`{ changeId, itinerary }`), so a caller sees new legs and violations
     without a second call. An out-of-range position is refused, not clamped.
@@ -1469,3 +1571,115 @@ them as prompts; the in-app chat as starting actions (decision 42).
       larger; without pictures both look as before. A stop's page shows
       its place's cover; a stop's box on the map shows it too, at a fixed
       size.
+58. **Chosen connections: a ferry, car train, flight, train or coach the
+    people pick** (the owner's request). The owner wants to go from Antwerp
+    to Newcastle on the overnight DFDS ferry IJmuiden – Newcastle and come
+    home on the P&O ferry Hull – Rotterdam. The routing service always
+    sends that drive through the Channel Tunnel (8 h 48 of driving on the
+    recorded route). A port cannot be a stop either, since every stop has a
+    night. So an itinerary can now hold **connections** next to its stops.
+    "Crossing" keeps its meaning from decision 47: what the routing service
+    finds inside a road leg. A chosen connection is never listed in
+    `crossings`. Taken on the owner's behalf:
+    - **Model.** A new `Connection` table: itinerary, position, departure
+      and arrival place (`fromPlaceId`, `toPlaceId`), `mode` (`ferry`,
+      `car_train`, `flight`, `train`, `coach`, `other`), name (operator and
+      route), `durationMinutes`, `nightsOnBoard`, `link` and `note`.
+      `carriesCar` is derived: true for `ferry` and `car_train`. The ends
+      are places of the trip, found or created like a stop's place
+      (decision 48), so a terminal shows in Places. While a connection uses
+      a place, the place cannot be deleted (`usedIn` lists it with
+      `as: "port"`; `usedAsPort` lets clients mark it quietly). The
+      migration only adds the table: no data moves and stops are untouched.
+    - **The duration is entered, not routed.** This is the one exception to
+      "distances and durations come from the routing service". No routing
+      service can route a ferry timetable or a flight. The duration comes
+      from the operator's or carrier's published timetable, with the page as
+      the link, and is never guessed. A connection without one, or with 0,
+      gets a `connection_duration_missing` warning. Its distance is the
+      great-circle distance between the two ends, marked approximate
+      (`distanceApproximate`, `distanceSource: "great-circle"`). A
+      connection from a place to the same place is refused at input
+      (`invalid_input`); no validator is needed for it.
+    - **One order for stops and connections.** Both tables keep their
+      `position`, and together the positions are one dense sequence
+      0..n-1. Every mutation rebuilds that sequence and writes it back
+      within its change, so no table holds the order for the other. That
+      kept the migration free of data changes and left stops and their ids
+      as they were. On a tie, which only a hand-edited database could have,
+      the stop comes first. `position` in `add_stop`, `move_stop`,
+      `add_connection` and `move_connection` counts both kinds.
+      `afterStopId` and `beforeStopId` place a connection next to a stop.
+      `add_stop` without a position goes right after the last stop, not at
+      the very end, so a new stop never lands after the ferry home. Items
+      keep their ids when moved.
+    - **Legs.** The route is origin → items → origin. A connection is one
+      leg (`type: "connection"`, no driving, no geometry, no crossings),
+      with a road leg to its departure point and one from its arrival
+      point. A road leg next to a connection is left out when its two ends
+      are the same place or the same coordinates: a stop at the terminal,
+      home at the port, or two connections in a row through one port. In
+      that case the connection's leg carries the stop's id, so the night
+      there still ends the day. Legs between two stops are never left out,
+      as before. Leg indexes count every leg in route order. Road legs that
+      follow each other are asked for in one call, as before. Without
+      connections, the legs, figures, violations and summary are exactly
+      what they were (pinned by `itinerary-baseline.sqlite.test.ts`); the
+      only changes are new fields.
+    - **Nights and dates.** Total nights = nights at stops + nights on
+      board. `nights_total_mismatch` counts both and, when there are nights
+      on board, names them (`details.nightsAtStops`,
+      `details.nightsOnBoard`). The message without them is as before.
+      Dates walk the sequence: a connection departs on the date it is
+      reached and arrives `nightsOnBoard` days later.
+    - **The driving limit is per travel day.** Days are built by walking
+      the legs in order:
+      - A leg that arrives at a stop ends the day, since the night is
+        spent there.
+      - A road leg that arrives home ends the day.
+      - An overnight connection (nightsOnBoard > 0) ends the day before it
+        and is not part of either day.
+      - A daytime connection joins the day it is on, with its time
+        recorded but not counted as driving.
+      The day's driving is the sum of its road legs' driving (a leg with
+      unknown crossings counts its whole duration, as in decision 47), and
+      `leg_too_long` compares that with the limit. A day with one road leg
+      gives exactly the old violation. A day of several road legs gives one
+      violation that names all its legs (`details.legIndexes`), with
+      `legIndex` = the day's first leg, the time of the connections in
+      between, and a hint to choose an overnight connection. Without
+      connections every road leg is a day of its own, so nothing changes.
+      `summary.drivingDays` and `summary.longestDrive` show the days.
+      `longestLeg` stays for one release as the longest day in the old
+      shape: index = its first road leg.
+    - **Flights, trains and coaches.** The car does not go with them; the
+      drives to the departure point and from the arrival point are still
+      driving, and no car hire is modelled. The tool description says so.
+      Getting around within a stop (tram, bus, taxi, metro) is not a
+      connection and is not modelled; tips for it go in a place's ideas.
+      The assistant's prompt says the same.
+    - **Elsewhere.** Validators: `leg_unroutable` looks at road legs only,
+      and a road leg to a port that cannot be routed is reported like any
+      other. `bookAhead` lists every connection (with its link and
+      departure date) between the ideas, in route order. Totals keep
+      driving, found crossings and chosen connections apart
+      (`totalConnectionMinutes`, `connectionsCount`, `nightsOnBoard`);
+      driving never includes a connection, while the door-to-door totals
+      include everything. Change snapshots carry connections (still
+      `v: 2`; a snapshot without them means none, so older changes still
+      undo). Connection ends follow the place-scope rule of decision 48.
+      `copy_itinerary` copies connections and `create_itinerary` takes
+      them. Access checks know `connectionId`, `afterStopId` and
+      `beforeStopId`. The flows (`generate_options`, `mix_options`) and
+      the prompt add a connection when the people want a particular one,
+      take the timetable's duration with its link, then read the
+      violations and the night total and say what changed.
+    - **Fixtures.** The UK fixture gained the terminals (IJmuiden, North
+      Shields, Hull, Rotterdam Europoort) and their drives, recorded with
+      `record-geo-fixtures.ts --add` from the public OSRM and Nominatim
+      servers, so tests never touch the network.
+    - **For the screens to come.** The web app compiles and shows a port
+      use on a place's page, but it does not show connections yet. Its
+      drag-to-reorder sends stop-only positions. That is right while an
+      itinerary has no connections; the screens task must switch it to
+      combined positions, or to `afterStopId`/`beforeStopId`.
