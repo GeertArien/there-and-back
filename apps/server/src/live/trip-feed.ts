@@ -1,4 +1,4 @@
-import type { Actor, ChangeMarkView, Services, TripEvent, TripRefresh } from "@there-and-back/core";
+import type { Actor, ChangeMarkView, ConversationEvent, Services, TripEvent, TripRefresh } from "@there-and-back/core";
 
 /**
  * One change to a trip as `/api/events` sends it. `action` is the tool's
@@ -26,7 +26,22 @@ export interface FeedRefresh {
   reason: TripRefresh["reason"];
 }
 
-export type FeedListener = (event: FeedEvent | FeedRefresh) => void;
+/**
+ * One of the trip's conversations with the assistant changed (decision 58):
+ * not a change to the trip, so no notice and no undo; clients refetch the
+ * conversation or the list.
+ */
+export interface FeedConversation {
+  type: "conversation";
+  tripId: string;
+  conversationId: string;
+  kind: ConversationEvent["kind"];
+  by: Actor;
+}
+
+export type FeedItem = FeedEvent | FeedRefresh | FeedConversation;
+
+export type FeedListener = (event: FeedItem) => void;
 
 export interface TripFeedOptions {
   /** How often each watched trip's change log is read. Default 2 s. */
@@ -85,6 +100,7 @@ export class TripFeed {
   private readonly graceMs: number;
   private unsubscribeEvents: (() => void) | null = null;
   private unsubscribeRefresh: (() => void) | null = null;
+  private unsubscribeConversations: (() => void) | null = null;
 
   constructor(
     private readonly services: Services,
@@ -129,6 +145,7 @@ export class TripFeed {
       this.watches.set(tripId, watch);
       this.unsubscribeEvents ??= this.services.events.subscribe((e) => this.onEvent(e));
       this.unsubscribeRefresh ??= this.services.events.subscribeRefresh((e) => this.onRefresh(e));
+      this.unsubscribeConversations ??= this.services.events.subscribeConversation((e) => this.onConversation(e));
     }
     watch.listeners.add(listener);
     const w = watch;
@@ -154,6 +171,8 @@ export class TripFeed {
       this.unsubscribeEvents = null;
       this.unsubscribeRefresh?.();
       this.unsubscribeRefresh = null;
+      this.unsubscribeConversations?.();
+      this.unsubscribeConversations = null;
     }
   }
 
@@ -162,7 +181,12 @@ export class TripFeed {
     if (w) this.emit(w, { type: "refresh", tripId: e.tripId, reason: e.reason });
   }
 
-  private emit(w: Watch, event: FeedEvent | FeedRefresh): void {
+  private onConversation(e: ConversationEvent): void {
+    const w = this.watches.get(e.tripId);
+    if (w) this.emit(w, { type: "conversation", tripId: e.tripId, conversationId: e.conversationId, kind: e.kind, by: e.by });
+  }
+
+  private emit(w: Watch, event: FeedItem): void {
     for (const listener of [...w.listeners]) {
       try {
         listener(event);

@@ -52,7 +52,12 @@ async function start(options: { env?: NodeJS.ProcessEnv; fetch?: FetchFn } = {})
     fetch: options.fetch ?? endpoint.fetch,
   });
   await aiSettings.start();
-  const app = await buildApp({ config: { ...loadConfig({}), authToken: TOKEN, isProduction: true }, services: t.services, aiSettings });
+  const app = await buildApp({
+    config: { ...loadConfig({}), authToken: TOKEN, isProduction: true },
+    services: t.services,
+    conversations: t.conversations,
+    aiSettings,
+  });
   apps.push(app);
   const call = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, body?: unknown, headers = auth) => {
     const res: LightMyRequestResponse = await app.inject({

@@ -4,23 +4,19 @@ import {
   ASSISTANT_ACTOR,
   FLOWS,
   ToolError,
-  assistantPrompt,
-  flowMessage,
-  runAssistant,
   type AssistantAi,
-  type AssistantEvent,
   type AssistantTools,
+  type ConversationRunEvent,
+  type ConversationService,
   type FlowName,
   type IssueRepo,
-  type Services,
 } from "@there-and-back/core";
-import { TurnRecorder, type ConversationStore } from "../chat/conversations.js";
 import { actorFor } from "../plugins/auth.js";
 import type { SseStreams } from "../sse.js";
-import { ACTOR_HEADER, actorFromHeader } from "./tools.js";
+import { personOf } from "./conversations.js";
+import { STATUS } from "./tools.js";
 
 export interface ChatRouteOptions {
-  services: Services;
   /**
    * The live snapshot of Settings → AI, read on every request, so a provider
    * chosen there applies to the next message without a restart. No current
@@ -33,7 +29,8 @@ export interface ChatRouteOptions {
    * None: the assistant has only the registry's tools.
    */
   tools?: AssistantTools;
-  conversations: ConversationStore;
+  /** The stored conversations (decision 58); null: the chat answers 503. */
+  conversations: ConversationService | null;
   streams: SseStreams;
   /**
    * FEATURE_REQUESTS_REPO (decision 54). Set, the assistant may file a
@@ -58,6 +55,8 @@ const ChatBody = z
     message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH).optional(),
     flow: z.enum(CHAT_FLOWS).optional(),
     request: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
+    // Checked against the trip in core; a bad shape is dropped there, not refused.
+    context: z.record(z.unknown()).optional(),
   })
   .strict()
   .refine((b) => (b.message === undefined) !== (b.flow === undefined), {
@@ -67,12 +66,13 @@ const ChatBody = z
     message: "Send request only with a flow that takes one (mix_options).",
   });
 
-/** What a person sees when the provider fails; the real error goes to the log. */
-const PROVIDER_FAILED = "The assistant could not answer: the AI provider failed. Please try again in a moment.";
-
-/** The SSE event for one assistant event; null for those the browser does not need. */
-function toSse(event: AssistantEvent): [string, unknown] | null {
+/** The SSE event for one run event. */
+function toSse(event: ConversationRunEvent): [string, unknown] {
   switch (event.type) {
+    case "conversation":
+      return ["conversation", { conversationId: event.conversationId, created: event.created }];
+    case "compaction":
+      return ["compaction", { ok: event.ok, message: event.message }];
     case "text":
       return ["text", { delta: event.delta }];
     case "tool-call":
@@ -84,8 +84,8 @@ function toSse(event: AssistantEvent): [string, unknown] | null {
       return ["change", { changeId: event.changeId, summary: event.summary }];
     case "done":
       return ["done", { reason: event.reason }];
-    case "message":
-      return null;
+    case "error":
+      return ["error", { message: event.message }];
   }
 }
 
@@ -94,15 +94,14 @@ const errorBody = (code: string, message: string, details?: unknown) => ({
 });
 
 /**
- * The in-app assistant over HTTP. Thin: core's `runAssistant` does the work;
- * this keeps the conversation in memory and turns its events into SSE.
+ * The in-app assistant over HTTP. Thin: core's ConversationService stores
+ * the conversation and runs the assistant; this turns its events into SSE.
  *
  * - `GET /assistant`: whether the chat can run, and the flows it can start.
- * - `POST /trips/:tripId/chat`: one run, answered as server-sent events.
- * - `DELETE /chat/:conversationId`: forgets a conversation.
+ * - `POST /trips/:tripId/chat`: one run in a stored conversation, answered as server-sent events.
  */
 export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOptions): Promise<void> {
-  const { services, ai, tools, conversations, streams } = options;
+  const { ai, tools, conversations, streams } = options;
   const today = options.today ?? (() => new Date().toISOString().slice(0, 10));
   const security = [{ bearerAuth: [] }];
   const flows = FLOWS.filter((f) => (CHAT_FLOWS as readonly string[]).includes(f.name)).map((f) => ({
@@ -119,7 +118,8 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         operationId: "assistant_status",
         summary: "Whether the assistant is available",
         description:
-          "Whether the assistant has an AI provider (chosen in Settings → AI, or the scripted demo) and of which kind, and the flows the chat can start.",
+          "Whether the assistant has an AI provider (chosen in Settings → AI, or the scripted demo) and of which kind, the flows the chat can start, " +
+          "and whether conversations can be compacted (which needs the provider).",
         tags: ["assistant"],
         security,
         response: {
@@ -136,15 +136,16 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
                   required: ["name", "title", "description"],
                 },
               },
+              compaction: { type: "boolean", description: "POST /conversations/:id/compact can run (decision 58)." },
             },
-            required: ["available", "provider", "flows"],
+            required: ["available", "provider", "flows", "compaction"],
           },
         },
       },
     },
     async () => {
       const current = ai.current();
-      return { available: current !== null, provider: current?.kind ?? null, flows };
+      return { available: current !== null, provider: current?.kind ?? null, flows, compaction: current !== null && conversations !== null };
     },
   );
 
@@ -159,25 +160,30 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
         operationId: "chat",
         summary: "Ask the assistant (server-sent events)",
         description:
-          "Runs the assistant on one message, or starts a flow, in a conversation about this trip. Send exactly one of `message` and `flow` (with `mix_options`, optionally a `request` text); " +
-          "pass the `conversationId` from an earlier answer to carry on (an unknown one starts a new conversation). " +
-          "Answers with a text/event-stream: `conversation` {conversationId}, then `text` {delta}, `tool-call` {id, name}, " +
-          "`tool-result` {id, name, ok, error?}, `change` {changeId, summary}, and finally `done` {reason}, or `error` {message} when the AI provider fails. " +
-          "Errors before the stream: 400 invalid body, 404 unknown trip, 409 a run is already going in this conversation, 503 no AI provider. " +
-          "Conversations are kept in memory only (at most 50, two idle hours).",
+          "Runs the assistant on one message, or starts a flow, in a stored conversation about this trip (decision 58). Send exactly one of `message` and `flow` (with `mix_options`, optionally a `request` text); " +
+          "pass a `conversationId` to carry on in it (one that is unknown or of another trip starts a new conversation, titled after the message), " +
+          "and `context` for where the person is: `{view, itineraryId?, placeId?, stopId?, legIndex?}` (ids not of this trip are dropped). " +
+          "Answers with a text/event-stream: `conversation` {conversationId, created}, `compaction` {ok, message} when a long conversation was (or could not be) summarised first, " +
+          "then `text` {delta}, `tool-call` {id, name}, `tool-result` {id, name, ok, error?}, `change` {changeId, summary}, and finally `done` {reason}, or `error` {message} when the AI provider fails. " +
+          "Errors before the stream: 400 invalid body, 404 unknown trip, 409 a run is already going in this conversation (or it is full), 503 no AI provider. " +
+          "The person's message is stored as soon as the run starts; the answer as it goes. When the client leaves, the run stops and the answer is kept as interrupted.",
         tags: ["assistant"],
         security,
         params: { type: "object", properties: { tripId: { type: "string" } }, required: ["tripId"] },
         body: {
           type: "object",
           properties: {
-            conversationId: { type: "string", description: "From the `conversation` event of an earlier answer." },
+            conversationId: { type: "string", description: "A conversation of this trip." },
             message: { type: "string", maxLength: MAX_MESSAGE_LENGTH, description: "What the person said." },
             flow: { type: "string", enum: [...CHAT_FLOWS], description: "A flow to start instead of a message." },
             request: {
               type: "string",
               maxLength: MAX_MESSAGE_LENGTH,
               description: "Optional, with mix_options only: what to mix, in the person's words. Without it the assistant asks.",
+            },
+            context: {
+              type: "object",
+              description: "Where the person is: {view, itineraryId?, placeId?, stopId?, legIndex?}; view is e.g. brief, itineraries, itinerary, leg, places, place, stop.",
             },
           },
         },
@@ -186,7 +192,7 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
     async (req, reply) => {
       // Read once per run: a settings change mid-run applies to the next message.
       const provider = ai.current()?.provider;
-      if (!provider) {
+      if (!provider || !conversations) {
         return reply
           .code(503)
           .send(errorBody("unavailable", "The assistant is unavailable: no AI provider is set up. Add one in Settings → AI."));
@@ -199,104 +205,52 @@ export async function chatRoutes(fastify: FastifyInstance, options: ChatRouteOpt
       const body = parsed.data;
       const { tripId } = req.params as { tripId: string };
 
+      const person = personOf(req);
       // The assistant acts with the signed-in person's access (decision 51):
       // it sees and changes their trips only, under its own label.
-      const actor = actorFor(req, "ai", () => ASSISTANT_ACTOR.label);
-      let trip: { id: string; title: string };
-      try {
-        await services.access.requireTrip(actor, tripId);
-        trip = await services.trips.get(tripId, actor);
-      } catch (err) {
-        if (err instanceof ToolError && err.code === "not_found") return reply.code(404).send(errorBody(err.code, err.message));
-        throw err;
-      }
-
-      const userId = actor.userId ?? null;
-      const conversation = conversations.find(body.conversationId, trip.id, userId) ?? conversations.create(trip.id, userId);
-      if (conversation.run) {
-        return reply
-          .code(409)
-          .send(errorBody("conflict", "The assistant is still answering in this conversation. Wait for it, or stop it first."));
-      }
-      const abort = new AbortController();
-      conversation.run = abort;
-      conversation.lastUsed = Date.now();
-
-      const content = body.flow
-        ? flowMessage(body.flow, trip.id, body.request ? { request: body.request } : {})
-        : body.message!;
-      const turn = new TurnRecorder(conversation.history, { role: "user", content });
-      const { system, tail } = assistantPrompt({ today: today(), trip: { id: trip.id, title: trip.title } });
+      const assistant = actorFor(req, "ai", () => ASSISTANT_ACTOR.label);
       // Who asks, for a feature request's last line: the signed-in person, else the name this device sends.
-      const featureRequests = options.featureRequestsRepo
-        ? { repo: options.featureRequestsRepo, requester: req.user?.displayName ?? actorFromHeader(req.headers[ACTOR_HEADER]).label }
-        : null;
-
+      const featureRequests = options.featureRequestsRepo ? { repo: options.featureRequestsRepo, requester: person.label } : null;
+      const abort = new AbortController();
       // This run's tool servers: tools listed once at its start, connections
       // closed when it ends, whatever happens.
       const remote = tools?.session();
-      const stream = streams.start(reply);
-      // The client left (or the server is closing): stop the model.
-      stream.onClose(() => abort.abort());
-      stream.send("conversation", { conversationId: conversation.id });
-
+      const closeRemote = () => remote?.close().catch((err: unknown) => req.log.warn({ err }, "closing the tool servers failed"));
+      let run;
       try {
-        for await (const event of runAssistant(
-          { provider, services, actor, featureRequests, ...(remote ? { remote } : {}) },
-          { system, systemTail: tail, history: [...conversation.history], signal: abort.signal },
-        )) {
-          if (event.type === "message") turn.add(event.message);
-          const out = toSse(event);
-          if (out) stream.send(out[0], out[1]);
-        }
+        run = await conversations.send({
+          tripId,
+          ...(body.conversationId ? { conversationId: body.conversationId } : {}),
+          ...(body.flow ? { flow: { name: body.flow, ...(body.request ? { request: body.request } : {}) } } : { message: body.message! }),
+          ...(body.context ? { context: body.context } : {}),
+          person,
+          assistant,
+          provider,
+          ...(remote ? { remote } : {}),
+          featureRequests,
+          today: today(),
+          signal: abort.signal,
+          onError: (what, err) => req.log.error({ err }, what),
+        });
       } catch (err) {
-        // An abort surfaces as an error from the provider; nobody is listening then.
-        if (!abort.signal.aborted) {
-          req.log.error({ err }, "assistant run failed");
-          stream.send("error", { message: PROVIDER_FAILED });
+        await closeRemote();
+        if (err instanceof ToolError) return reply.code(STATUS[err.code]).send(errorBody(err.code, err.message, err.details));
+        throw err;
+      }
+
+      const stream = streams.start(reply);
+      // The client left (or the server is closing): stop the model. What
+      // finished is stored; the answer is kept as interrupted.
+      stream.onClose(() => abort.abort());
+      try {
+        for await (const event of run.events) {
+          const [name, data] = toSse(event);
+          stream.send(name, data);
         }
       } finally {
-        turn.finish();
-        await remote?.close().catch((err: unknown) => req.log.warn({ err }, "closing the tool servers failed"));
-        conversation.run = null;
-        conversation.lastUsed = Date.now();
+        await closeRemote();
         stream.end();
       }
-    },
-  );
-
-  fastify.delete(
-    "/chat/:conversationId",
-    {
-      preHandler: fastify.requireAuth,
-      schema: {
-        operationId: "delete_conversation",
-        summary: "Forget a conversation",
-        description: "Drops a conversation from memory, stopping its run if one is going. The trip's changes stay.",
-        tags: ["assistant"],
-        security,
-        params: { type: "object", properties: { conversationId: { type: "string" } }, required: ["conversationId"] },
-        response: {
-          204: { type: "null", description: "Forgotten." },
-          404: {
-            type: "object",
-            description: "No such conversation.",
-            properties: {
-              error: { type: "object", properties: { code: { type: "string" }, message: { type: "string" } }, required: ["code", "message"] },
-            },
-            required: ["error"],
-          },
-        },
-      },
-    },
-    async (req, reply) => {
-      const { conversationId } = req.params as { conversationId: string };
-      // Someone else's conversation reads as not there.
-      const userId = req.user?.id ?? null;
-      if (conversations.get(conversationId)?.userId !== userId || !conversations.delete(conversationId)) {
-        return reply.code(404).send(errorBody("not_found", "No such conversation; it may have ended already."));
-      }
-      return reply.code(204).send();
     },
   );
 }

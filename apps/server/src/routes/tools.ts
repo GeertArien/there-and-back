@@ -10,7 +10,7 @@ export interface ToolRouteOptions {
   services: Services;
 }
 
-const STATUS: Record<ToolErrorCode, number> = {
+export const STATUS: Record<ToolErrorCode, number> = {
   invalid_input: 400,
   not_found: 404,
   forbidden: 403,

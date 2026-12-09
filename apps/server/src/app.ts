@@ -14,6 +14,7 @@ import {
   TripEvents,
   createPrismaStore,
   createAiSettings,
+  createConversations,
   createGeo,
   createImages,
   createServices,
@@ -22,6 +23,7 @@ import {
   prisma,
   type AiProvider,
   type AiSettings,
+  type ConversationService,
   type FetchFn,
   type FetchLike,
   type Geo,
@@ -32,12 +34,12 @@ import {
   type ToolServerSettings,
 } from "@there-and-back/core";
 import type { PromptDef } from "@there-and-back/mcp";
-import { ConversationStore } from "./chat/conversations.js";
 import { TripFeed } from "./live/trip-feed.js";
 import { OidcClient } from "./auth/oidc.js";
 import { aiSettingsRoutes } from "./routes/ai-settings.js";
 import { authRoutes } from "./routes/auth.js";
 import { chatRoutes } from "./routes/chat.js";
+import { conversationRoutes } from "./routes/conversations.js";
 import { eventRoutes } from "./routes/events.js";
 import { healthRoutes } from "./routes/health.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -86,12 +88,18 @@ export interface BuildAppOptions {
    * the production wiring's; required with `services` in sign-in mode.
    */
   accounts?: AccountService;
+  /**
+   * The assistant's stored conversations (decision 58), on the same store
+   * as `services`. Default: the production wiring's when `services` is not
+   * given; otherwise none, and the chat and conversation routes answer 503.
+   */
+  conversations?: ConversationService;
 }
 
 declare module "fastify" {
   interface FastifyInstance {
     /** The in-memory state behind the streams, for tests and diagnostics. */
-    live: { feed: TripFeed; streams: SseStreams; conversations: ConversationStore };
+    live: { feed: TripFeed; streams: SseStreams; conversations: ConversationService | null };
   }
 }
 
@@ -108,6 +116,8 @@ export interface AppServices {
   services: Services;
   /** Users, sessions and personal tokens (sign-in mode). */
   accounts: AccountService;
+  /** The assistant's stored conversations (decision 58). */
+  conversations: ConversationService;
 }
 
 /**
@@ -149,7 +159,16 @@ export function createAppServices(
     // run after the start, so this goes to stderr like the tool servers'.
     log: (line) => console.warn(`warning: ${line}`),
   });
-  return { geo, images, ai, toolServers, events, services, accounts: new AccountService(store) };
+  return {
+    geo,
+    images,
+    ai,
+    toolServers,
+    events,
+    services,
+    accounts: new AccountService(store),
+    conversations: createConversations(store, services),
+  };
 }
 
 /**
@@ -231,23 +250,23 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   toolServers?.live.setLog((line) => app.log.warn(line));
   const prompts = options.prompts ?? FLOWS;
 
-  // The live streams: open SSE responses, the per-trip change feed and the
-  // chat's conversations. All end when the app closes; `preClose` runs before
-  // the server stops accepting, so open streams do not hold `close()` up.
+  // The live streams: open SSE responses and the per-trip change feed. Both
+  // end when the app closes; `preClose` runs before the server stops
+  // accepting, so open streams do not hold `close()` up. Closing a chat's
+  // stream stops its run, and the answer so far is stored as interrupted.
   const streams = new SseStreams({ pingMs: options.live?.pingMs });
   const feed = new TripFeed(services, {
     pollMs: options.live?.pollMs,
     graceMs: options.live?.graceMs,
     onError: (err) => app.log.error({ err }, "change feed poll failed"),
   });
-  const conversations = new ConversationStore();
+  const conversations = options.conversations ?? wiring?.conversations ?? null;
   app.decorate("live", { feed, streams, conversations });
   app.addHook("preClose", async () => {
     // The background lookups (decision 56) stop taking work; one running finishes on its own.
     // Optional chaining: tests hand in partial services without it.
     services.background?.stop();
     feed.close();
-    conversations.close();
     streams.closeAll();
   });
 
@@ -259,13 +278,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await mcpRoutes(api, { tools, services, prompts });
       await eventRoutes(api, { feed, streams, services });
       await chatRoutes(api, {
-        services,
         ai: assistant,
         ...(toolServers ? { tools: toolServers.live } : {}),
         conversations,
         streams,
         featureRequestsRepo: config.featureRequestsRepo,
       });
+      await conversationRoutes(api, { conversations, ai: assistant });
       // In scopes of their own: their error handlers answer bad bodies in the app's shape.
       if (aiSettings) await api.register(async (scope) => aiSettingsRoutes(scope, { service: aiSettings.service }));
       if (toolServers) await api.register(async (scope) => toolServerRoutes(scope, { service: toolServers.service }));
