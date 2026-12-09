@@ -358,6 +358,30 @@ describe("conversations: sending and the stored history", () => {
     expect((await rows(id)).length).toBe(2);
   });
 
+  it("is saved and free again by the time the end is streamed, so the next message can follow at once", async () => {
+    const { tripId } = await newTrip();
+    const provider = new ScriptedProvider(() => ({ text: "Quick." }));
+    for (const ending of ["done", "error"] as const) {
+      const failing: AiProvider = {
+        id: "failing",
+        // eslint-disable-next-line require-yield
+        async *assistantTurn() {
+          throw new Error("down");
+        },
+      };
+      const run = await t.conversations.send(sendInput(ending === "done" ? provider : failing, { tripId, message: "Hi" }));
+      for await (const event of run.events) {
+        if (event.type !== ending) continue;
+        // The reader has not asked for more yet: the run must already be over.
+        expect(t.conversations.isBusy(run.conversation.id)).toBe(false);
+        const stored = await rows(run.conversation.id);
+        expect(stored.at(-1)!.status).toBe(ending === "done" ? "done" : "failed");
+        const next = await t.conversations.send(sendInput(provider, { tripId, conversationId: run.conversation.id, message: "Next" }));
+        for await (const e of next.events) void e;
+      }
+    }
+  });
+
   it("emits busy, message and idle on the conversation channel, and no change events for chat", async () => {
     const { tripId } = await newTrip();
     conversationEvents.length = 0;

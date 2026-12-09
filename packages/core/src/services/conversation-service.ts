@@ -532,6 +532,32 @@ export class ConversationService {
     let status: MessageStatus = "running";
     let doneReason: DoneReason | null = null;
     let error: string | null = null;
+    let done: Extract<ConversationRunEvent, { type: "done" }> | null = null;
+    let finished = false;
+
+    /** Saves how the answer ended and frees the conversation; once, whichever way the run ends. */
+    const finish = async (): Promise<void> => {
+      if (finished) return;
+      finished = true;
+      input.signal?.removeEventListener("abort", stop);
+      if (status === "running") {
+        status = "interrupted";
+        doneReason ??= "aborted";
+      }
+      try {
+        if (answerId) {
+          if (status !== "done") recorder.close();
+          await this.saveAnswer(answerId, recorder, status, doneReason, error);
+          await this.store.transaction((repos) => repos.conversations.update(id, { lastMessageAt: new Date() }));
+          this.emit(conversation, "message", { kind: "ai", label: answerAuthor.label, ...(person.userId ? { userId: person.userId } : {}) });
+        }
+      } catch (err) {
+        input.onError?.("saving the answer failed", err);
+      } finally {
+        this.busy.delete(id);
+        this.emit(conversation, "idle", person);
+      }
+    };
 
     try {
       this.emit(conversation, "busy", person);
@@ -605,40 +631,29 @@ export class ConversationService {
         if (event.type === "done") {
           doneReason = event.reason;
           status = event.reason === "aborted" ? "interrupted" : "done";
-        }
-        if (event.type !== "message") yield event;
+          done = event;
+        } else if (event.type !== "message") yield event;
       }
       if (status === "running") status = "done";
+      // Saved and released before the client hears the end, so a message
+      // sent the moment it does finds the conversation free.
+      await finish();
+      if (done) yield done;
     } catch (err) {
-      if (signal.aborted) {
-        status = "interrupted";
-        doneReason = "aborted";
-      } else {
+      const failed = !signal.aborted;
+      if (failed) {
         status = "failed";
         error = PROVIDER_FAILED;
         input.onError?.("assistant run failed", err);
-        yield { type: "error", message: PROVIDER_FAILED };
-      }
-    } finally {
-      input.signal?.removeEventListener("abort", stop);
-      // Reading stopped early (the client left): the run is over all the same.
-      if (status === "running") {
+      } else {
         status = "interrupted";
-        doneReason ??= "aborted";
+        doneReason = "aborted";
       }
-      try {
-        if (answerId) {
-          if (status !== "done") recorder.close();
-          await this.saveAnswer(answerId, recorder, status, doneReason, error);
-          await this.store.transaction((repos) => repos.conversations.update(id, { lastMessageAt: new Date() }));
-          this.emit(conversation, "message", { kind: "ai", label: answerAuthor.label, ...(person.userId ? { userId: person.userId } : {}) });
-        }
-      } catch (err) {
-        input.onError?.("saving the answer failed", err);
-      } finally {
-        this.busy.delete(id);
-        this.emit(conversation, "idle", person);
-      }
+      await finish();
+      if (failed) yield { type: "error", message: PROVIDER_FAILED };
+    } finally {
+      // Reading stopped early (the client left): the run is over all the same.
+      await finish();
     }
   }
 
