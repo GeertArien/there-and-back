@@ -44,10 +44,11 @@ model Trip {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  itineraries Itinerary[]
-  places      Place[]
-  changes     Change[]
-  members     TripMember[]
+  itineraries   Itinerary[]
+  places        Place[]
+  changes       Change[]
+  members       TripMember[]
+  conversations Conversation[]
 }
 
 model Itinerary {
@@ -170,6 +171,9 @@ model Idea {
   position  Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // "see" | "eat" | "do" | "transport" | "other" (decision 58). Ideas from
+  // before kinds existed are "other".
+  kind      String   @default("other")
 
   place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
@@ -375,4 +379,82 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// --- The assistant's conversations (decision 58) -----------------------------
+// Chat is not trip data: these rows never go through the change log and are
+// not undoable. They are shared with everyone the trip is shared with.
+
+// One conversation with the assistant about a trip, optionally labelled with
+// an itinerary or a place it is about (its subject).
+model Conversation {
+  id              String   @id @default(cuid())
+  tripId          String
+  title           String
+  // "trip" | "itinerary" | "place"
+  subjectType     String   @default("trip")
+  // The itinerary or place; null for the trip. No foreign key on purpose:
+  // the subject can be deleted and brought back by undo with the same id, so
+  // the label is kept (with its last known name) rather than cleared.
+  subjectId       String?
+  subjectName     String   @default("")
+  // Who started it: "person" | "ai", a label, and the user in sign-in mode.
+  createdByKind   String
+  createdByLabel  String
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  lastMessageAt   DateTime @default(now())
+
+  trip     Trip                  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  messages ConversationMessage[]
+
+  @@index([tripId, lastMessageAt])
+}
+
+// One message of a conversation: what a person sent, one answer of the
+// assistant (everything of one run), or a summary that stands in for the
+// messages before it when the model reads the conversation (compaction).
+// The JSON columns are text, as Place.hiddenImageUrls is, so the schema
+// moves to Postgres unchanged.
+model ConversationMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  // 1, 2, 3… within the conversation: the order of the thread.
+  seq            Int
+  // "user" | "assistant" | "summary"
+  role           String
+  // "done" | "running" | "interrupted" | "failed". Only an answer is ever
+  // anything but done; "running" left behind by a restart reads as
+  // interrupted.
+  status         String   @default("done")
+  authorKind     String
+  authorLabel    String
+  authorUserId   String?
+  // What people see: their words (or a flow's title), the answer's text,
+  // the summary.
+  text           String   @default("")
+  // The flow a person started instead of typing (its name).
+  flow           String?
+  // Where the person was when they sent it (validated), as JSON; null when
+  // nothing was given.
+  context        String?
+  // AgentMessage[] as JSON: exactly what the model was given for this row
+  // (the person's message with its context note; the answer's turns and the
+  // tool results as they went back to the model, already capped). The
+  // model's history is rebuilt from these.
+  model          String   @default("[]")
+  // The answer as it is shown again (text, tools used, changes, in order), as JSON.
+  parts          String   @default("[]")
+  // Why the run ended (a DoneReason) and, when it failed, the sentence shown.
+  doneReason     String?
+  error          String?
+  // The length of `model` in characters, for compaction's size estimate.
+  chars          Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, seq])
 }

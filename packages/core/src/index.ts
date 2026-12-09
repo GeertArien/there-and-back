@@ -118,3 +118,35 @@ export {
   type ToolServerRepository,
 } from "./repositories/tool-server-repository.js";
 export { placeNotFoundMessage } from "./services/geocoding.js";
+
+// The assistant's stored conversations (decision 58): REST routes only, not
+// in the tool registry and not in `Services`, so no tool reaches them.
+export {
+  ANSWER_MARKERS,
+  CONVERSATION_LIMITS,
+  ConversationService,
+  PROVIDER_FAILED,
+  createConversations,
+  rebuildHistory,
+  titleFrom,
+  type ChatRun,
+  type ConversationRunEvent,
+  type ConversationServiceDeps,
+  type ConversationView,
+  type MessagePart,
+  type MessagePartView,
+  type MessageView,
+  type MessagesPage,
+  type SendInput,
+  type SubjectView,
+} from "./services/conversation-service.js";
+export { CONTEXT_VIEWS, parseContext, resolveContext, type ChatContext, type ResolvedContext } from "./services/conversation-context.js";
+export type {
+  ConversationRecord,
+  ConversationRepository,
+  ConversationSubjectType,
+  MessageRecord,
+  MessageRole,
+  MessageStatus,
+} from "./repositories/conversation-repository.js";
+export { IDEA_KINDS, ideaKind, type IdeaKind } from "./services/idea-kinds.js";

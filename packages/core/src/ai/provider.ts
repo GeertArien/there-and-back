@@ -13,6 +13,13 @@ export interface ToolCall {
 export interface UserMessage {
   role: "user";
   content: string;
+  /**
+   * A note the app adds to this message (decision 58): where the person
+   * was when they sent it, built from fresh data and clearly delimited.
+   * Providers send it before `content`; it is kept apart so the person's
+   * own words stay exactly as typed.
+   */
+  context?: string;
 }
 
 export interface AssistantMessage {
@@ -58,6 +65,12 @@ export interface AssistantTurnRequest {
   /** Overrides the provider's own default for this turn. */
   maxTokens?: number;
   signal?: AbortSignal;
+  /**
+   * What the turn is for. "summary": compaction asks for a summary of a
+   * conversation, without tools (decision 58). Real providers treat it like
+   * any turn; the scripted provider answers it with a fixed summary.
+   */
+  purpose?: "assistant" | "summary";
 }
 
 /** Why a turn ended, normalised across providers. */

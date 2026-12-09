@@ -65,11 +65,16 @@ export class AnthropicProvider implements AiProvider {
           { type: "text", text: request.system, cache_control: { type: "ephemeral" } },
           ...(request.systemTail ? [{ type: "text" as const, text: request.systemTail }] : []),
         ],
-        tools: request.tools.map((tool) => ({
-          name: tool.name,
-          description: tool.description,
-          input_schema: tool.inputSchema as Anthropic.Tool.InputSchema,
-        })),
+        // A summary for compaction has no tools; leave the field out rather than send an empty list.
+        ...(request.tools.length
+          ? {
+              tools: request.tools.map((tool) => ({
+                name: tool.name,
+                description: tool.description,
+                input_schema: tool.inputSchema as Anthropic.Tool.InputSchema,
+              })),
+            }
+          : {}),
         messages: toAnthropicMessages(request.messages),
       },
       { signal: request.signal },
@@ -115,7 +120,16 @@ export function toAnthropicMessages(messages: AgentMessage[]): Anthropic.Message
   const out: Anthropic.MessageParam[] = [];
   for (const message of messages) {
     if (message.role === "user") {
-      out.push({ role: "user", content: message.content });
+      // The app's context note is a block of its own, before the person's words.
+      out.push({
+        role: "user",
+        content: message.context
+          ? [
+              { type: "text", text: message.context },
+              { type: "text", text: message.content },
+            ]
+          : message.content,
+      });
     } else if (message.role === "assistant") {
       const content = Array.isArray(message.providerData)
         ? (message.providerData as Anthropic.ContentBlockParam[])

@@ -1,6 +1,9 @@
 import type { Geocoder, LegService } from "../geo/types.js";
 import type { PlaceImageProvider } from "../images/types.js";
 import type { PlaceImageOptions } from "../services/place-images.js";
+import { createPrismaStore } from "../repositories/store.js";
+import type { Store } from "../repositories/types.js";
+import { createConversations, type ConversationService } from "../services/conversation-service.js";
 import { createServices } from "../services/create-services.js";
 import { TripEvents, type TripEvent } from "../services/events.js";
 import type { Services } from "../services/types.js";
@@ -13,6 +16,10 @@ import { createTestDb, type TestDb } from "./test-db.js";
 export interface TestServices {
   db: TestDb;
   services: Services;
+  /** The store behind the services. */
+  store: Store;
+  /** The assistant's stored conversations (decision 58), on the same store. */
+  conversations: ConversationService;
   /** The fake leg service; the services do not use it when `options.legs` is given. */
   legs: FakeLegService;
   geocoder: FakeGeocoder;
@@ -47,8 +54,10 @@ export async function createTestServices(
   const events = new TripEvents();
   const emitted: TripEvent[] = [];
   events.subscribe((e) => emitted.push(e));
+  // One store, shared with the conversations, so their writes queue with the services' own.
+  const store = createPrismaStore(db.prisma);
   const services = createServices({
-    prisma: db.prisma,
+    store,
     legs: options.legs ?? legs,
     geocoder: options.geocoder === undefined ? geocoder : options.geocoder,
     events,
@@ -60,6 +69,8 @@ export async function createTestServices(
   return {
     db,
     services,
+    store,
+    conversations: createConversations(store, services),
     legs,
     geocoder,
     events,

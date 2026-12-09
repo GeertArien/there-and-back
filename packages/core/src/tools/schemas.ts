@@ -3,6 +3,7 @@
 // their string forms. `z.coerce.boolean()` is not used on purpose: it turns
 // the string "false" into true.
 import { z } from "zod";
+import { IDEA_KINDS } from "../services/idea-kinds.js";
 
 /** A boolean, or "true"/"false" from a query string. */
 export function queryBoolean() {
@@ -91,8 +92,18 @@ export const ideaInput = () =>
     title: z.string().trim().min(1).describe("What to do or see, e.g. Roman Baths."),
     note: z.string().optional().describe("A short note: why, opening times, tips."),
     link: httpLink().optional(),
+    kind: ideaKindInput().optional(),
     bookAhead: z.boolean().optional().describe("True when it has to be booked before the trip."),
   });
+
+/** An idea's kind (decision 58), described once for every tool that takes it. */
+export const ideaKindInput = () =>
+  z
+    .enum(IDEA_KINDS)
+    .describe(
+      'What kind of idea: "see" (a sight, a view, a museum), "eat" (somewhere to eat or drink), "do" (an activity, a walk, a tour), ' +
+        '"transport" (getting there or getting around: lines, passes, stations, parking) or "other". Default "other".',
+    );
 
 /** The star scale, said once wherever stars can be read or set (decision 56). */
 export const STARS =

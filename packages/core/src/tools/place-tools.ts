@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
-import { IMAGES_NOTE, PLACE_SHAPE, SHARED, STARS, country, httpLink, id, lat, lon, stopPlaceId } from "./schemas.js";
+import { IMAGES_NOTE, PLACE_SHAPE, SHARED, STARS, country, httpLink, id, ideaKindInput, lat, lon, stopPlaceId } from "./schemas.js";
 
 const commentText = () => z.string().trim().min(1).max(4000).describe("The comment, in plain words.");
 
@@ -154,6 +154,7 @@ export const placeTools = [
     title: "Add an idea",
     description:
       `Adds something to do or see at a place (placeId), or at the place of a stop (stopId). ${SHARED} Set bookAhead when it must be booked before the trip; those are listed in each itinerary's summary. ` +
+      'Give it a kind: "see", "eat", "do", "transport" (public transport and getting around: lines, passes, stations; local transport is kept as ideas, not planned) or "other". ' +
       `Returns the changeId, the new ideaId and ${PLACE_SHAPE}.`,
     input: z.object({
       placeId: stopPlaceId().describe("The place; leave out when you give stopId."),
@@ -161,6 +162,7 @@ export const placeTools = [
       title: z.string().trim().min(1).describe("What to do or see, e.g. Roman Baths."),
       note: z.string().optional().describe("A short note: why, opening times, tips."),
       link: httpLink().optional(),
+      kind: ideaKindInput().optional(),
       bookAhead: z.boolean().optional().describe("True when it has to be booked before the trip."),
     }),
     mutates: true,
@@ -171,12 +173,13 @@ export const placeTools = [
   defineTool({
     name: "update_idea",
     title: "Change an idea",
-    description: `Changes an idea's title, note, link (null removes it) or bookAhead. ${SHARED} Returns the changeId and ${PLACE_SHAPE}.`,
+    description: `Changes an idea's title, note, link (null removes it), kind or bookAhead. ${SHARED} Returns the changeId and ${PLACE_SHAPE}.`,
     input: z.object({
       ideaId: id("idea"),
       title: z.string().trim().min(1).optional(),
       note: z.string().optional(),
       link: httpLink().nullable().optional(),
+      kind: ideaKindInput().optional(),
       bookAhead: z.boolean().optional(),
     }),
     mutates: true,

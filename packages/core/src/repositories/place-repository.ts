@@ -1,4 +1,5 @@
 import type { Idea, Place, PlaceComment, Prisma } from "@prisma/client";
+import { ideaKind, type IdeaKind } from "../services/idea-kinds.js";
 import type { Db } from "./db.js";
 import type {
   CommentRecord,
@@ -22,6 +23,7 @@ export function ideaRecord(row: Idea): IdeaRecord {
     title: row.title,
     note: row.note,
     link: row.link,
+    kind: ideaKind(row.kind),
     bookAhead: row.bookAhead,
     position: row.position,
     createdAt: row.createdAt,
@@ -93,6 +95,7 @@ function ideaCreate(idea: NewIdea, position: number) {
     title: idea.title,
     note: idea.note ?? "",
     link: idea.link ?? null,
+    kind: idea.kind ?? "other",
     bookAhead: idea.bookAhead ?? false,
     position,
   };
@@ -203,7 +206,7 @@ export class PrismaPlaceRepository implements PlaceRepository {
 
   async updateIdea(
     id: string,
-    data: { title?: string; note?: string; link?: string | null; bookAhead?: boolean },
+    data: { title?: string; note?: string; link?: string | null; kind?: IdeaKind; bookAhead?: boolean },
   ): Promise<void> {
     await this.db.idea.update({ where: { id }, data });
   }
@@ -274,6 +277,7 @@ export class PrismaPlaceRepository implements PlaceRepository {
             title: idea.title,
             note: idea.note,
             link: idea.link,
+            kind: idea.kind,
             bookAhead: idea.bookAhead,
             position: idea.position,
             createdAt: idea.createdAt,
