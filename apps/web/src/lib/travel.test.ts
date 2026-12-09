@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { itinerary } from "./testing/fixtures";
-import { crossingsInShort, legInShort, legLimit, legLimit as limitOf, legParts, legText, routeTotals, wholeKmParts } from "./travel";
-import type { Leg } from "./types";
+import { ferryItinerary, itinerary, roadLeg } from "./testing/fixtures";
+import {
+  connectionModeLabel,
+  crossingsInShort,
+  dayLimit,
+  enteredDuration,
+  legInShort,
+  legLimit,
+  legLimit as limitOf,
+  legNumbers,
+  legParts,
+  legText,
+  longestDriveText,
+  nightsOnBoardText,
+  nightsWithBoard,
+  routeTotals,
+  straightLineKm,
+  wholeKmParts,
+} from "./travel";
+import type { ConnectionMode, Leg } from "./types";
 
 // Antwerp → Rye through the tunnel, as the fixture routing has it.
-const tunnel: Leg = {
+const tunnel: Leg = roadLeg({
   index: 0,
   fromStopId: null,
   toStopId: "s1",
@@ -16,7 +33,7 @@ const tunnel: Leg = {
   drivingDistanceKm: 237.4,
   drivingMinutes: 178,
   geometry: null,
-};
+});
 const plain: Leg = { ...tunnel, crossings: [], drivingDistanceKm: 295.8, drivingMinutes: 213 };
 const unknown: Leg = { ...tunnel, crossings: null, drivingDistanceKm: null, drivingMinutes: null };
 const unrouted: Leg = { ...unknown, distanceKm: null, durationMinutes: null };
@@ -118,10 +135,89 @@ describe("the words for a route's totals", () => {
       totalCrossingMinutes: null,
       crossingsCount: null,
       longestLeg: { index: 2, durationMinutes: 420, drivingMinutes: null },
+      // The same day as the server gives it since decision 59: its crossings unknown, so no driving figure.
+      longestDrive: { ...itinerary().summary.longestDrive!, drivingMinutes: null, crossingMinutes: null, crossingsKnown: false },
     };
     const totals = routeTotals(summary, "car");
     expect(totals.rows).toEqual([{ label: "Door to door", figures: "14 h 30 · 1,090 km" }]);
     expect(totals.note).toContain("did not say which part is a ferry or car shuttle train");
     expect(totals.longest).toBe("Longest leg: Bath to Antwerp, 7 h door to door");
+  });
+});
+
+describe("the words for a chosen connection", () => {
+  const ferry = ferryItinerary();
+  const ferryLeg = ferry.summary.legs[1]!;
+  const plainSpaces = (r: { text: string } | null) => r?.text.replace(/\u00a0/g, " ");
+
+  it("names each mode in plain words", () => {
+    const modes: ConnectionMode[] = ["ferry", "car_train", "flight", "train", "coach"];
+    expect(modes.map(connectionModeLabel)).toEqual(["Ferry", "Car shuttle train", "Flight", "Train", "Coach"]);
+  });
+
+  it("marks the duration as entered, and says when there is none yet", () => {
+    expect(enteredDuration(975)).toBe("16 h 15, as entered");
+    expect(enteredDuration(null)).toBe("duration not known yet");
+    expect(nightsOnBoardText(1)).toBe("1 night on board");
+    expect(nightsOnBoardText(0)).toBe("");
+    expect(straightLineKm(487.3)).toBe("about 487 km in a straight line");
+  });
+
+  it("never calls a connection's leg driving", () => {
+    expect(legText(ferryLeg, "car")).toBe("Ferry · 16 h 15, as entered · 1 night on board");
+    expect(legLimit(ferryLeg, 4, "car", ferry.summary.drivingDays)).toEqual({
+      over: false,
+      text: "A connection is not driving, so it does not count towards the limit; the night on board ends the travel day before it.",
+    });
+  });
+
+  it("counts the nights on board in the nights", () => {
+    expect(nightsWithBoard(21, 2)).toBe("21 nights, 2 of them on board");
+    expect(nightsWithBoard(12, 0)).toBe("12 nights");
+  });
+
+  it("puts connections on their own row of the totals, apart from driving and crossings", () => {
+    expect(routeTotals(ferry.summary, "car")).toEqual({
+      rows: [
+        { label: "Driving", figures: "16 h 22 · 1,342 km" },
+        { label: "1 crossing", figures: "35 min · 50 km" },
+        { label: "1 connection", figures: "16 h 15 · about 487 km" },
+        { label: "Door to door", figures: "33 h 07 · about 1,879 km", quiet: true },
+      ],
+      note: null,
+      longest: "Longest driving day: Edinburgh to Antwerp, 11 h 05",
+    });
+  });
+
+  it("says the longest driving day over several legs, and as before without connections", () => {
+    const day = { ...ferry.summary.drivingDays[1]!, legIndexes: [2, 3, 4], roadLegIndexes: [2, 4], drivingMinutes: 194, measuredMinutes: 194 };
+    expect(longestDriveText({ longestDrive: day, connectionsCount: 1 }, "car")).toBe(
+      "Longest driving day: IJmuiden ferry terminal to Newcastle upon Tyne, 3 h 14 over 2 legs",
+    );
+    expect(longestDriveText(itinerary().summary, "car")).toBe("Longest drive: Bath to Antwerp, 7 h");
+  });
+
+  it("measures a travel day of several legs against the limit as one", () => {
+    const day = {
+      legIndexes: [3, 4, 5],
+      roadLegIndexes: [3, 5],
+      fromName: "Oban",
+      toName: "Tobermory",
+      drivingMinutes: 270,
+      measuredMinutes: 270,
+      durationMinutes: 320,
+      crossingMinutes: 0,
+      connectionMinutes: 50,
+      crossingsKnown: true,
+    };
+    const result = dayLimit(day, 4, "car");
+    expect(result.over).toBe(true);
+    expect(plainSpaces(result)).toBe(
+      "Oban to Tobermory is one travel day (legs 4 and 6): 4 h 30 of driving together. The limit is 4 h of driving per day: over it by 30 min. The connection in between does not count.",
+    );
+    // A road leg of that day is measured with the whole day, not on its own.
+    const toPort = roadLeg({ index: 3, fromStopId: "s3", toStopId: null, fromName: "Oban", toName: "Oban ferry port", distanceKm: 5, durationMinutes: 10, crossings: [], drivingDistanceKm: 5, drivingMinutes: 10, geometry: null });
+    expect(plainSpaces(legLimit(toPort, 4, "car", [day]))).toBe(plainSpaces(result));
+    expect(legNumbers([7, 9])).toBe("legs 8 and 10");
   });
 });

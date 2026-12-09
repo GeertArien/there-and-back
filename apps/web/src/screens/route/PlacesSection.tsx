@@ -11,12 +11,23 @@ import { Thumb } from "@/components/pictures/Picture";
 import { placesListQuery, starsMutation } from "@/lib/queries/places";
 import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { ASIDE_MAP_HEIGHT, SPLIT, SPLIT_ASIDE, SPLIT_MAIN } from "@/lib/layout";
-import { canGroup, groupPlaces, readPlacesView, writePlacesView, type PlaceGroup, type PlacesView } from "@/lib/place-groups";
+import { canGroupVisits, groupPlaces, isPortOnly, readPlacesView, writePlacesView, type PlaceGroup, type PlacesView } from "@/lib/place-groups";
 import { placesShape } from "@/lib/route-shape";
 import { placePath, type FromState } from "@/lib/stop-paths";
 import { toast } from "@/lib/stores/toast";
-import type { PlaceSummary } from "@/lib/types";
+import type { ConnectionMode, PlaceSummary, PlaceUseView } from "@/lib/types";
+import { portUseText } from "@/lib/travel";
+import { itinerariesQuery } from "@/lib/queries/itineraries";
 import { cn } from "@/lib/utils";
+
+/** A place that is only a connection's end: its first use, and how many more there are. */
+export function portsText(place: Pick<PlaceSummary, "usedIn">, modeOf: (connectionId: string) => ConnectionMode | undefined): string {
+  const ports = place.usedIn.filter((u): u is Extract<PlaceUseView, { as: "port" }> => u.as === "port");
+  const first = ports[0];
+  if (!first) return usedInText(place);
+  const more = new Set(ports.map((u) => u.connectionId)).size - 1;
+  return `${portUseText(first, modeOf(first.connectionId))}${more > 0 ? ` and ${more} more` : ""}`;
+}
 
 /** "In “Southern Coasts” and “Slow Heart”", "In “A”, “B” and 2 more", or that no itinerary uses it. */
 export function usedInText(place: Pick<PlaceSummary, "usedIn">): string {
@@ -57,6 +68,12 @@ export function PlacesSection() {
   const [hotGroup, setHotGroup] = useState<string[] | null>(null);
   const shape = useMemo(() => placesShape(places.data ?? [], (id) => placePath(tripId, id)), [places.data, tripId]);
   const groups = useMemo(() => groupPlaces(places.data ?? [], view), [places.data, view]);
+  // Only to name a port's kind ("Ferry port", "Airport"); without it the text says "Port or station".
+  const itineraries = useQuery({ ...itinerariesQuery(tripId), enabled: (places.data ?? []).some(isPortOnly) });
+  const modes = useMemo(
+    () => new Map((itineraries.data ?? []).flatMap((it) => it.connections.map((c) => [c.id, c.mode] as const))),
+    [itineraries.data],
+  );
 
   if (!places.data) return <LoadState query={places} what="the places" />;
   const list = places.data;
@@ -103,7 +120,7 @@ export function PlacesSection() {
             <div className="-mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               {/* What the stars mean, said once, here where they are set. */}
               <p className="text-sm text-muted-foreground">3 stars: must see · 2: want to · 1: maybe</p>
-              {canGroup(list) ? <ViewChoice view={view} onChange={choose} /> : null}
+              {canGroupVisits(list) ? <ViewChoice view={view} onChange={choose} /> : null}
             </div>
             <div role="group" aria-label="Places of the trip" className="flex flex-col gap-6">
               {groups.map((group) => (
@@ -135,7 +152,7 @@ export function PlacesSection() {
                           {place.name}
                         </Link>
                         <p className={cn("text-sm text-pretty text-muted-foreground", place.usedIn.length === 0 && "italic")}>
-                          {usedInText(place)}
+                          {isPortOnly(place) ? portsText(place, (id) => modes.get(id)) : usedInText(place)}
                         </p>
                         {countsText(place) ? <p className="text-sm text-muted-foreground">{countsText(place)}</p> : null}
                       </div>
@@ -143,7 +160,8 @@ export function PlacesSection() {
                         name={place.name}
                         stars={starsOf(place)}
                         onChange={(n) => stars.mutate({ tripId, placeId: place.id, name: place.name, stars: n })}
-                        className="-mr-2"
+                        // A port can be starred like any place, but its stars stay in the background until wanted.
+                        className={cn("-mr-2", isPortOnly(place) && "opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100")}
                       />
                     </li>
                   )}

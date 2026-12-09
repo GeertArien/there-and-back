@@ -5,7 +5,8 @@
 //
 // Things that are derived are deliberately absent: legs, distances, durations,
 // dates per stop, totals and violations are computed on read, so they can never
-// drift from the stops they come from.
+// drift from the stops they come from. The one stored duration is a chosen
+// connection's, which no routing service can compute (decision 59).
 //
 // SQLite has no enums, so the few fixed value sets are plain strings; the
 // allowed values are listed next to each field and checked by core's input
@@ -67,8 +68,9 @@ model Itinerary {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  trip  Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  stops Stop[]
+  trip        Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stops       Stop[]
+  connections Connection[]
 
   @@index([tripId, position])
 }
@@ -110,10 +112,13 @@ model Place {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  stops    Stop[]
-  ideas    Idea[]
-  comments PlaceComment[]
+  trip            Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stops           Stop[]
+  ideas           Idea[]
+  comments        PlaceComment[]
+  // As the departure or arrival point of a chosen connection (decision 59).
+  connectionsFrom Connection[]   @relation("ConnectionFrom")
+  connectionsTo   Connection[]   @relation("ConnectionTo")
 
   @@index([tripId, lat, lon])
 }
@@ -158,6 +163,48 @@ model Stop {
 
   @@index([itineraryId, position])
   @@index([placeId])
+}
+
+// A chosen long-distance connection between two points of the route
+// (decision 59): a ferry, a car train, a flight, a train or a coach that the
+// people picked, e.g. "DFDS IJmuiden – Newcastle". It sits in the
+// itinerary's sequence next to the stops: stops and connections share ONE
+// run of positions (0..n-1 over both tables), kept dense by the services, so
+// the route is origin → items in position order → origin. Its two ends are
+// places of the trip (the terminals, stations or airports). The duration is
+// entered by a person or by the assistant from the operator's timetable,
+// because the routing service cannot route these; it is the one duration in
+// the app that is not computed.
+model Connection {
+  id              String   @id @default(cuid())
+  itineraryId     String
+  position        Int
+  fromPlaceId     String
+  toPlaceId       String
+  // "ferry" | "car_train" | "flight" | "train" | "coach" | "other"
+  mode            String
+  // Operator and route, e.g. "DFDS IJmuiden – Newcastle".
+  name            String
+  // Door to door of the connection itself, from the timetable; null = not
+  // known yet (a warning asks for it).
+  durationMinutes Int?
+  // Nights spent on board (an overnight ferry or sleeper train); 0 for a
+  // daytime connection.
+  nightsOnBoard   Int      @default(0)
+  link            String?
+  note            String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  // NO ACTION, as for a stop's place: a place used by a connection cannot be
+  // deleted, while deleting the trip still cascades.
+  fromPlace Place     @relation("ConnectionFrom", fields: [fromPlaceId], references: [id], onDelete: NoAction)
+  toPlace   Place     @relation("ConnectionTo", fields: [toPlaceId], references: [id], onDelete: NoAction)
+
+  @@index([itineraryId, position])
+  @@index([fromPlaceId])
+  @@index([toPlaceId])
 }
 
 // Something to do or see at a place, shown in every itinerary that uses it.

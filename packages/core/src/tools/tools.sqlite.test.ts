@@ -50,6 +50,7 @@ describe("the registry", () => {
         "list_trips", "create_trip", "get_trip", "update_brief", "list_itineraries", "create_itinerary",
         "get_itinerary", "update_itinerary", "copy_itinerary", "choose_itinerary", "delete_itinerary",
         "add_stop", "update_stop", "move_stop", "remove_stop", "add_idea", "update_idea", "remove_idea",
+        "add_connection", "update_connection", "move_connection", "remove_connection",
         "list_places", "get_place", "create_place", "update_place", "delete_place", "refresh_place_images",
         "add_place_comment", "update_place_comment", "remove_place_comment",
         "list_changes", "undo_last_change", "find_place",
@@ -134,6 +135,7 @@ describe("trips", () => {
         createdBy: "person",
         totalNights: 2,
         stops: [{ stopId: expect.any(String), placeId: place.id, placeName: "Bath", nights: 2 }],
+        connections: [],
         images: [],
       },
     ]);
@@ -449,9 +451,10 @@ describe("places", () => {
       ideasCount: 0,
       commentsCount: 0,
       usedIn: [
-        { itineraryId: a.id, itineraryName: "A", stopId: a.stops[0].id, nights: 2 },
-        { itineraryId: b.id, itineraryName: "B", stopId: b.stops[0].id, nights: 3 },
+        { as: "stop", itineraryId: a.id, itineraryName: "A", stopId: a.stops[0].id, nights: 2 },
+        { as: "stop", itineraryId: b.id, itineraryName: "B", stopId: b.stops[0].id, nights: 3 },
       ],
+      usedAsPort: false,
       image: null,
       imagesPending: false,
       createdAt: expect.any(String),

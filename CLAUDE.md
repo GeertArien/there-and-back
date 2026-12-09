@@ -40,7 +40,9 @@ changing core.
   registry. Never add an endpoint or MCP tool with logic of its own.
 - **Derived, never stored:** legs, distances, durations, dates per stop,
   totals, violations. Distances and durations come from the routing service
-  (cached by coordinate pair), never from an LLM.
+  (cached by coordinate pair), never from an LLM. One exception: the duration of a
+  connection the people chose (a ferry, flight, train or coach) is entered
+  from the operator's timetable and always shown as entered.
 - **Every mutation goes through the change-log helper** (who, what,
   before/after) so it can be undone and so clients are notified.
 - Validation returns structured violations and is a list of validators; a new

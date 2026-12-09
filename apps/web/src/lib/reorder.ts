@@ -1,48 +1,69 @@
 // The order logic of an itinerary's page, without React or dnd-kit, so it
-// can be tested. The page shows the stops as a list of stop ids. While a stop
-// is dragged, and while a move is on its way to the server, the screen shows
-// a local order; the server's answer (and the refetch after it) is the truth
-// again as soon as it arrives.
-import type { ItineraryView, Leg, StopView } from "@/lib/types";
+// can be tested. The page shows the itinerary's items (stops and chosen
+// connections, decision 59) as one list of ids. While an item is dragged,
+// and while a move is on its way to the server, the screen shows a local
+// order; the server's answer (and the refetch after it) is the truth again
+// as soon as it arrives.
+//
+// A position is the 0-based index in that one list, stops and connections
+// counted together: what `move_stop` and `move_connection` take. The server
+// takes the item out and puts it back at that index, which is exactly what
+// `applyMove` does here, so the order shown is the order it will answer.
+import type { ItineraryView } from "@/lib/types";
 
-/** Stop ids in route order. */
+/** Item ids (stops and connections) in route order. */
 export type Order = string[];
 
-/** A move as `move_stop` takes it within one itinerary. */
-export interface StopMove {
-  stopId: string;
-  /** 0-based index after the move. */
+/** A move as `move_stop` and `move_connection` take it within one itinerary. */
+export interface ItemMove {
+  /** The stop's or connection's id. */
+  id: string;
+  /** 0-based index after the move, stops and connections counted together. */
   position: number;
 }
 
-export const orderOf = (itinerary: Pick<ItineraryView, "stops">): Order => itinerary.stops.map((s) => s.id);
+/** The ids in route order: the server's items, or the stops alone in an answer without items. */
+export const orderOf = (itinerary: Pick<ItineraryView, "stops"> & { items?: ItineraryView["items"] }): Order =>
+  itinerary.items ? itinerary.items.map((i) => i.id) : itinerary.stops.map((s) => s.id);
 
 /** The order after a move, for showing it before the server answers. A position past the end is the end. */
-export function applyMove(order: Order, move: StopMove): Order {
-  if (!order.includes(move.stopId)) return order;
-  const rest = order.filter((id) => id !== move.stopId);
+export function applyMove(order: Order, move: ItemMove): Order {
+  if (!order.includes(move.id)) return order;
+  const rest = order.filter((id) => id !== move.id);
   const at = Math.max(0, Math.min(move.position, rest.length));
-  return [...rest.slice(0, at), move.stopId, ...rest.slice(at)];
+  return [...rest.slice(0, at), move.id, ...rest.slice(at)];
 }
 
 /**
- * What a drop means for the server: the dragged stop takes the slot of the
+ * What a drop means for the server: the dragged item takes the slot of the
  * one it was let go over. Null when it ends where it began (or over nothing).
  */
-export function dropMove(order: Order, activeId: string, overId: string | null): StopMove | null {
+export function dropMove(order: Order, activeId: string, overId: string | null): ItemMove | null {
   if (overId === null) return null;
   const from = order.indexOf(activeId);
   const to = order.indexOf(overId);
   if (from === -1 || to === -1 || from === to) return null;
-  return { stopId: activeId, position: to };
+  return { id: activeId, position: to };
 }
 
-/** One place up or down, if there is room. */
-export function stepMove(order: Order, stopId: string, delta: -1 | 1): StopMove | null {
-  const index = order.indexOf(stopId);
+/** One place up or down, past a stop or a connection alike, if there is room. */
+export function stepMove(order: Order, id: string, delta: -1 | 1): ItemMove | null {
+  const index = order.indexOf(id);
   const position = index + delta;
   if (index === -1 || position < 0 || position >= order.length) return null;
-  return { stopId, position };
+  return { id, position };
+}
+
+/**
+ * A stop's number among the stops (1 is the first) in an order of items:
+ * what "Moved York to stop 4." says, since a position also counts the
+ * connections. Null for an id that is not a stop of the order.
+ */
+export function stopNumberIn(order: Order, stopIds: ReadonlySet<string>, id: string): number | null {
+  if (!stopIds.has(id)) return null;
+  const stops = order.filter((x) => stopIds.has(x));
+  const n = stops.indexOf(id);
+  return n === -1 ? null : n + 1;
 }
 
 /**
@@ -70,24 +91,9 @@ export function shownOrder(server: Order, pending: Order | null, drag: Order | n
 export const sameOrder = (a: Order, b: Order) => a.length === b.length && a.every((id, i) => b[i] === id);
 
 /**
- * The server's leg between two consecutive points (a stop id, or null for
- * the origin), looked up in every itinerary of the trip: after a local move
- * the pair often exists already in another one. Undefined when the server
- * has not routed this pair yet; the screen then shows a quiet placeholder.
+ * Arrival and departure per item from the start date and the nights shown
+ * (a connection's nights on board), so dates follow a change at once.
  */
-export function legBetween(
-  itineraries: Pick<ItineraryView, "summary">[],
-  fromStopId: string | null,
-  toStopId: string | null,
-): Leg | undefined {
-  for (const it of itineraries) {
-    const leg = it.summary.legs.find((l) => l.fromStopId === fromStopId && l.toStopId === toStopId);
-    if (leg) return leg;
-  }
-  return undefined;
-}
-
-/** Arrival and departure per stop from the start date and the nights shown, so dates follow a change at once. */
 export function stayDates(startDate: string | null, nights: number[]): Array<{ arrival: string; departure: string } | null> {
   const start = startDate ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate) : null;
   if (!start) return nights.map(() => null);
@@ -99,6 +105,3 @@ export function stayDates(startDate: string | null, nights: number[]): Array<{ a
     return { arrival: plain(arrival), departure: plain(day) };
   });
 }
-
-/** Stops by id, to show a local order. */
-export const stopsById = (stops: StopView[]) => new Map(stops.map((s) => [s.id, s] as const));

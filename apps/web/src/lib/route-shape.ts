@@ -2,7 +2,7 @@
 // the origin and the stops as markers, and one line per leg (origin → stops
 // → origin), from the leg's geometry or, without one, a straight dashed line.
 import { decodePolyline } from "@/lib/polyline";
-import type { ItineraryView, Leg } from "@/lib/types";
+import type { ConnectionMode, ItineraryView, Leg } from "@/lib/types";
 
 export type LatLng = [number, number];
 
@@ -16,8 +16,8 @@ export interface MapPopup {
 }
 
 export interface RouteMarker {
-  /** A stop of the route, its origin, or a place of the trip (the Places map). */
-  kind: "origin" | "stop" | "place";
+  /** A stop of the route, its origin, an end of a chosen connection, or a place of the trip (the Places map). */
+  kind: "origin" | "stop" | "port" | "place";
   /** Names the marker for highlighting and linking with a list: the stop's or place's id, "origin" for the origin. */
   key: string;
   name: string;
@@ -43,6 +43,38 @@ export interface RouteLine {
    */
   crossing: "yes" | "no" | "unknown";
   popup?: MapPopup;
+  /**
+   * A chosen connection (decision 59): drawn as a line of its own between
+   * its two ends, not along any route. Left out for a road leg.
+   */
+  kind?: "connection";
+  /** The connection's mode, for its look (a flight arcs). */
+  mode?: ConnectionMode;
+  /** Names the line for highlighting with its row: the connection's id. */
+  key?: string;
+}
+
+/** The marker key of one end of a connection: "<connection id>:from" or ":to". */
+export const portKey = (connectionId: string, end: "from" | "to") => `${connectionId}:${end}`;
+
+/**
+ * A flight drawn as a gentle arc between its two ends, so it reads as flown
+ * and not driven; points along a quadratic curve bent a little to one side.
+ */
+export function arcPoints(from: LatLng, to: LatLng, steps = 16): LatLng[] {
+  const [lat1, lon1] = from;
+  const [lat2, lon2] = to;
+  const bend = 0.15;
+  const control: LatLng = [(lat1 + lat2) / 2 - (lon2 - lon1) * bend, (lon1 + lon2) / 2 + (lat2 - lat1) * bend];
+  const out: LatLng[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = (1 - t) * (1 - t);
+    const b = 2 * (1 - t) * t;
+    const c = t * t;
+    out.push([a * lat1 + b * control[0] + c * lat2, a * lon1 + b * control[1] + c * lon2]);
+  }
+  return out;
 }
 
 export interface RouteShape {
@@ -83,14 +115,33 @@ export function boundsOf(points: LatLng[]): [LatLng, LatLng] | null {
   ];
 }
 
-export function routeShape(
-  itinerary: Pick<ItineraryView, "stops" | "summary">,
-  origin: OriginPoint | null,
-): RouteShape {
+/** What drawing a route needs of an itinerary; connections are left out by small test shapes. */
+type Drawable = Pick<ItineraryView, "stops" | "summary"> & { connections?: ItineraryView["connections"] };
+
+const samePlace = (a: LatLng, b: LatLng) => a[0] === b[0] && a[1] === b[1];
+
+/** Where each end of a leg is on the map; null where it cannot be placed (no origin). */
+function legEnds(itinerary: Drawable, home: LatLng | null, leg: Leg): { from: LatLng | null; to: LatLng | null } {
+  const stopAt = new Map(itinerary.stops.map((s) => [s.id, [s.lat, s.lon] as LatLng]));
+  const connection = new Map((itinerary.connections ?? []).map((c) => [c.id, c]));
+  // A connection's own leg goes from its departure to its arrival; a road leg
+  // next to one starts at its arrival or ends at its departure.
+  const end = (side: "from" | "to"): LatLng | null => {
+    const cId = side === "from" ? leg.fromConnectionId : leg.toConnectionId;
+    const c = cId ? connection.get(cId) : undefined;
+    if (c) {
+      const which = leg.type === "connection" ? side : side === "from" ? "to" : "from";
+      return which === "from" ? [c.fromLat, c.fromLon] : [c.toLat, c.toLon];
+    }
+    const stopId = side === "from" ? leg.fromStopId : leg.toStopId;
+    return stopId === null ? home : (stopAt.get(stopId) ?? null);
+  };
+  return { from: end("from"), to: end("to") };
+}
+
+export function routeShape(itinerary: Drawable, origin: OriginPoint | null): RouteShape {
   const home: LatLng | null =
     origin && origin.lat !== null && origin.lon !== null ? [origin.lat, origin.lon] : null;
-  const stopAt = new Map(itinerary.stops.map((s) => [s.id, [s.lat, s.lon] as LatLng]));
-  const at = (stopId: string | null): LatLng | null => (stopId === null ? home : (stopAt.get(stopId) ?? null));
 
   const markers: RouteMarker[] = itinerary.stops.map((s, i) => ({
     kind: "stop",
@@ -100,17 +151,45 @@ export function routeShape(
     number: i + 1,
   }));
   if (home && origin) markers.unshift({ kind: "origin", key: ORIGIN_KEY, name: origin.name, at: home, number: null });
+  // The ends of chosen connections: small markers of their own, never numbered.
+  // A stop at the terminal, the origin or an earlier end at the same spot is
+  // marked already, so no second marker sits on it.
+  for (const c of itinerary.connections ?? []) {
+    for (const [end, name, at] of [
+      ["from", c.fromName, [c.fromLat, c.fromLon]],
+      ["to", c.toName, [c.toLat, c.toLon]],
+    ] as const) {
+      const point: LatLng = [at[0], at[1]];
+      if (markers.some((m) => samePlace(m.at, point))) continue;
+      markers.push({ kind: "port", key: portKey(c.id, end), name, at: point, number: null });
+    }
+  }
+  const connectionOf = new Map((itinerary.connections ?? []).map((c) => [c.id, c]));
 
   const lines: RouteLine[] = [];
   for (const leg of itinerary.summary.legs) {
+    if (leg.type === "connection" && leg.connection) {
+      const { from, to } = legEnds(itinerary, home, leg);
+      if (!from || !to) continue;
+      const mode = leg.connection.mode ?? connectionOf.get(leg.connection.connectionId)?.mode;
+      lines.push({
+        points: mode === "flight" ? arcPoints(from, to) : [from, to],
+        straight: true,
+        legIndex: leg.index,
+        crossing: "no",
+        kind: "connection",
+        mode,
+        key: leg.connection.connectionId,
+      });
+      continue;
+    }
     const decoded = leg.geometry ? decodePolyline(leg.geometry) : [];
     const common = { legIndex: leg.index, crossing: crossingState(leg) };
     if (decoded.length >= 2) {
       lines.push({ points: decoded, straight: false, ...common });
       continue;
     }
-    const from = at(leg.fromStopId);
-    const to = at(leg.toStopId);
+    const { from, to } = legEnds(itinerary, home, leg);
     if (from && to) lines.push({ points: [from, to], straight: true, ...common });
   }
 
@@ -118,27 +197,25 @@ export function routeShape(
 }
 
 /**
- * One leg on its own: its two ends as markers (the origin hollow) and its
- * line; null when there is no such leg. The stops keep their numbers in the
- * whole route, so "3" on the leg's map is the same stop as on the itinerary's.
+ * One leg on its own: its two ends as markers (the origin hollow, a port as
+ * a port) and its line; null when there is no such leg. The stops keep their
+ * numbers in the whole route, so "3" on the leg's map is the same stop as on
+ * the itinerary's.
  */
-export function legShape(
-  itinerary: Pick<ItineraryView, "stops" | "summary">,
-  origin: OriginPoint | null,
-  legIndex: number,
-): RouteShape | null {
+export function legShape(itinerary: Drawable, origin: OriginPoint | null, legIndex: number): RouteShape | null {
   const leg = itinerary.summary.legs[legIndex];
   if (!leg) return null;
-  const ends = new Set([leg.fromStopId, leg.toStopId]);
-  const shape = routeShape(
-    { stops: itinerary.stops.filter((s) => ends.has(s.id)), summary: { ...itinerary.summary, legs: [leg] } },
-    ends.has(null) ? origin : null,
-  );
-  const numberOf = new Map(itinerary.stops.map((s, i) => [s.id, i + 1]));
-  return {
-    ...shape,
-    markers: shape.markers.map((m) => (m.kind === "stop" ? { ...m, number: numberOf.get(m.key) ?? m.number } : m)),
-  };
+  const whole = routeShape(itinerary, origin);
+  const home: LatLng | null = origin && origin.lat !== null && origin.lon !== null ? [origin.lat, origin.lon] : null;
+  const { from, to } = legEnds(itinerary, home, leg);
+  // The marker drawn at each end: the first at that spot, as the whole route has it.
+  const at = (point: LatLng | null) => (point ? whole.markers.find((m) => samePlace(m.at, point)) : undefined);
+  const markers = [at(from), at(to)].filter((m): m is RouteMarker => m !== undefined);
+  const unique = markers.filter((m, i) => markers.indexOf(m) === i);
+  // The origin first, as it always was drawn.
+  unique.sort((a, b) => (a.kind === "origin" ? -1 : b.kind === "origin" ? 1 : 0));
+  const lines = whole.lines.filter((l) => l.legIndex === legIndex);
+  return { markers: unique, lines, bounds: boundsOf([...unique.map((m) => m.at), ...lines.flatMap((l) => l.points)]) };
 }
 
 /** The trip's places as dots, each leading to its page (the Places map). */

@@ -24,7 +24,7 @@ const north: Subject = { type: "itinerary", id: "i1", name: "Scotland & the Nort
 // Oldest to newest: a (1st), b about Bath (2nd), c about Bath (3rd), d about the itinerary (4th), e (5th).
 const LIST = [conv("e", "5"), conv("d", "4", north), conv("c", "3", bath), conv("b", "2", bath), conv("a", "1")];
 
-describe("which conversation opens (decision 59)", () => {
+describe("which conversation opens (decision 61)", () => {
   it("is the one this device last had open, while it exists", () => {
     expect(chooseConversation({ conversations: LIST, remembered: "a", subject: null })).toBe("a");
   });

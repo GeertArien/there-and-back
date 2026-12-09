@@ -37,7 +37,7 @@ export function newestFirst<T extends Pick<ConversationView, "lastMessageAt">>(l
 }
 
 /**
- * Which conversation the panel opens (decision 59):
+ * Which conversation the panel opens (decision 61):
  * 1. on a place's or an itinerary's page with conversations about it, the
  *    one this device last had open if it is one of them, else the newest of
  *    them, unless the person picked a conversation themselves during this

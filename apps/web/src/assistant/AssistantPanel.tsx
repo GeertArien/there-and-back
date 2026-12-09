@@ -41,7 +41,7 @@ const ChatThread = lazy(() => import("./ChatThread").then((m) => ({ default: m.C
  * Closing it keeps the conversation (it lives in the trip's ChatSession),
  * and a run goes on while it is closed.
  *
- * Two views in the same frame (decision 59): the open conversation, with
+ * Two views in the same frame (decision 61): the open conversation, with
  * its title and what it is about in the header, and the trip's list of
  * conversations, one tap away from the header.
  */

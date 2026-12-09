@@ -127,13 +127,41 @@ export interface Place {
   usedIn: Array<{ itineraryId: string; itineraryName: string; stopId: string; nights: number }>;
   comments: Array<{ author: { kind: string; label: string }; text: string }>;
 }
+/** A chosen connection (decision 59), the parts the tests read. */
+export interface Connection {
+  id: string;
+  mode: string;
+  name: string;
+  fromName: string;
+  toName: string;
+  durationMinutes: number | null;
+  nightsOnBoard: number;
+  link: string | null;
+  departureDate: string | null;
+  arrivalDate: string | null;
+  legIndex: number;
+}
 export interface Itinerary {
   id: string;
   name: string;
   chosen: boolean;
   stops: Stop[];
-  summary: { totalNights: number; legs: Array<{ fromName: string; toName: string; durationMinutes: number | null }> };
+  connections: Connection[];
+  /** Stops and connections in route order. */
+  items: Array<{ type: "stop" | "connection"; id: string; position: number }>;
+  summary: {
+    totalNights: number;
+    nightsOnBoard: number;
+    legs: Array<{ type: "road" | "connection"; fromName: string; toName: string; durationMinutes: number | null }>;
+  };
   violations: Array<{ code: string; severity: "error" | "warning" }>;
+}
+
+/** One end of a connection as add_connection takes it: a name with its coordinates. */
+export interface ConnectionEnd {
+  placeName: string;
+  lat: number;
+  lon: number;
 }
 
 /** The REST API as `actor` (the X-Actor header: who the change log names). */
@@ -204,6 +232,43 @@ export class Api {
     expect(conversationId, stream).toBeTruthy();
     await this.call("DELETE", `conversations/${conversationId}`);
     return tripId;
+  }
+
+  /**
+   * The owner's "Scotland & the North" (decision 59): from Antwerp on
+   * 26 June 2027, 12 nights, at most 4 h of driving a day, with "By car":
+   * Newcastle (2), Edinburgh (3), Pitlochry (2), Alnwick (1) and York (2),
+   * all on the recorded fixture routes.
+   */
+  async scotlandTrip(title: string): Promise<string> {
+    const { trip } = await this.call<{ trip: { id: string } }>("POST", "trips", {
+      title,
+      origin: { name: "Antwerp", country: "BE" },
+      startDate: "2027-06-26",
+      totalNights: 12,
+      maxDriveHoursPerLeg: 4,
+    });
+    await this.call("POST", `trips/${trip.id}/itineraries`, {
+      name: "By car",
+      theme: "Through the tunnel",
+      stops: [
+        { placeName: "Newcastle upon Tyne", nights: 2 },
+        { placeName: "Edinburgh", nights: 3 },
+        { placeName: "Pitlochry", nights: 2 },
+        { placeName: "Alnwick", nights: 1 },
+        { placeName: "York", nights: 2 },
+      ],
+    });
+    return trip.id;
+  }
+
+  /** add_connection, at the end unless `placement` says otherwise; returns its id. */
+  async addConnection(
+    itineraryId: string,
+    input: { from: ConnectionEnd; to: ConnectionEnd; mode: string; name: string; durationMinutes?: number | null; nightsOnBoard?: number; position?: number },
+  ): Promise<string> {
+    const { itinerary } = await this.call<{ itinerary: Itinerary }>("POST", `itineraries/${itineraryId}/connections`, input);
+    return itinerary.connections.find((c) => c.name === input.name)!.id;
   }
 
   async itineraries(tripId: string): Promise<Itinerary[]> {

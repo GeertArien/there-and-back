@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { defineTool } from "./define.js";
+import { CONNECTION_MODES } from "../repositories/types.js";
 import {
+  CONNECTION_RULES,
   LEG_FIGURES,
   SHAPE,
+  connectionEnd,
+  httpLink,
   copyFromStopId,
   country,
   id,
@@ -29,6 +33,24 @@ const stopInput = z.object({
     .array(ideaInput())
     .optional()
     .describe("Things to do there, added to the place (shared by every itinerary that uses it); ideas the place already has (same title and link) are left out."),
+});
+
+// A chosen connection inside create_itinerary (decision 59).
+const connectionInput = z.object({
+  beforeStopIndex: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe("The 0-based index in stops of the stop it comes right before; 0 = straight from the origin, stops.length (the default) = after the last stop, on the way home."),
+  from: connectionEnd("The departure point: the terminal, station or airport"),
+  to: connectionEnd("The arrival point"),
+  mode: z.enum(CONNECTION_MODES as [string, ...string[]]).describe('"ferry", "car_train", "flight", "train", "coach" or "other".'),
+  name: z.string().trim().min(1).describe('Operator and route, e.g. "DFDS IJmuiden – Newcastle".'),
+  durationMinutes: z.number().int().min(0).nullable().optional().describe("Whole minutes from the operator's published timetable; null when not found. Never guessed."),
+  nightsOnBoard: z.number().int().min(0).max(14).optional().describe("1 for an overnight sailing or sleeper, 0 (default) for a daytime one."),
+  link: httpLink().nullable().optional().describe("The operator's page for it."),
+  note: z.string().optional(),
 });
 
 export const itineraryTools = [
@@ -71,16 +93,27 @@ export const itineraryTools = [
       "Creates one complete itinerary for a trip: a name, a one-sentence theme and the overnight stops in route order (the route starts and ends at the trip's origin, which is not a stop). " +
       "Each stop is a place with a number of nights. Give its place as placeId (one of the trip's places, see list_places), placeName (the trip's place of that name is reused, otherwise a new place is added; without lat and lon it is looked up by name, add country to help) or copyFromStopId (the place, and by default the nights, of an existing stop of this trip). " +
       "Places are shared between itineraries: their description, ideas and comments show in every itinerary that uses them. Reuse the trip's places where they fit, those with most stars first; to mix parts of existing itineraries, give their stops as copyFromStopId (the originals stay unchanged). " +
+      "connections (optional) are chosen ferries, car trains, flights, trains or coaches between stops, each placed before a stop by beforeStopIndex; see add_connection for the rules. " +
       `Returns the changeId, ${SHAPE}, and notices when an existing place was reused in a way worth knowing. Fix any violations before presenting it.`,
     input: z.object({
       tripId: id("trip"),
       name: z.string().trim().min(1).describe("A short name, e.g. Slow North."),
       theme: z.string().describe("One sentence on the character of this option."),
       stops: z.array(stopInput).describe("The overnight stops in order."),
+      connections: z
+        .array(connectionInput)
+        .optional()
+        .describe(`Chosen connections in the route, e.g. an overnight ferry out and another home. ${CONNECTION_RULES}`),
     }),
     mutates: true,
     rest: { method: "POST", path: "/trips/:tripId/itineraries" },
-    run: ({ services, actor }, input) => services.itineraries.create(actor, input),
+    run: ({ services, actor }, { connections, ...input }) =>
+      services.itineraries.create(actor, {
+        ...input,
+        ...(connections
+          ? { connections: connections.map((c) => ({ ...c, mode: c.mode as (typeof CONNECTION_MODES)[number] })) }
+          : {}),
+      }),
   }),
 
   defineTool({
@@ -100,7 +133,7 @@ export const itineraryTools = [
   defineTool({
     name: "copy_itinerary",
     title: "Copy an itinerary",
-    description: `Copies an itinerary with all its stops (new stops with new ids, at the same shared places) so you can change the copy and keep the original. The copy is not chosen. Returns the changeId and the copy as ${SHAPE}.`,
+    description: `Copies an itinerary with all its stops and connections (new ones with new ids, at the same shared places) so you can change the copy and keep the original. The copy is not chosen. Returns the changeId and the copy as ${SHAPE}.`,
     input: z.object({
       itineraryId: id("itinerary"),
       name: z.string().trim().min(1).optional().describe('The copy\'s name; default "Copy of <name>".'),
@@ -127,7 +160,7 @@ export const itineraryTools = [
   defineTool({
     name: "delete_itinerary",
     title: "Delete an itinerary",
-    description: "Deletes an itinerary with its stops; their places stay among the trip's places. It can be brought back with undo_last_change. Returns the changeId.",
+    description: "Deletes an itinerary with its stops and connections; their places stay among the trip's places. It can be brought back with undo_last_change. Returns the changeId.",
     input: z.object({ itineraryId: id("itinerary") }),
     mutates: true,
     rest: { method: "DELETE", path: "/itineraries/:itineraryId" },

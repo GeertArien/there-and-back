@@ -13,7 +13,12 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 function colours() {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-  return { tint: read("--tint", "#2f6b63"), ink: read("--map-ink", "#1c1e1c"), card: read("--card", "#ffffff") };
+  return {
+    tint: read("--tint", "#2f6b63"),
+    ink: read("--map-ink", "#1c1e1c"),
+    card: read("--card", "#ffffff"),
+    connection: read("--connection", "#2f5f8a"),
+  };
 }
 
 /** A device whose main pointer is a finger. */
@@ -72,6 +77,7 @@ export default function RouteMap({
   const mapRef = useRef<L.Map | null>(null);
   const layersRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef(new Map<string, L.Marker | L.CircleMarker>());
+  const linesRef = useRef(new Map<string, KeyedLine>());
   const fittedRef = useRef<string | null>(null);
   const fitRef = useRef<() => void>(() => {});
   const boundsRef = useRef(shape.bounds);
@@ -224,7 +230,14 @@ export default function RouteMap({
       const c = colours();
       layers.clearLayers();
       markersRef.current.clear();
-      for (const line of shape.lines) drawLine(line, layers, c, interactive, (href) => callbacks.current.onNavigate?.(href));
+      linesRef.current.clear();
+      for (const line of shape.lines) {
+        const drawn = drawLine(line, layers, c, interactive, {
+          onNavigate: (href) => callbacks.current.onNavigate?.(href),
+          onHighlight: (key) => callbacks.current.onHighlight?.(key),
+        });
+        if (line.key) linesRef.current.set(line.key, drawn);
+      }
       const stops = shape.markers.filter((m) => m.kind === "stop").length;
       for (const marker of shape.markers) {
         const layer = interactive
@@ -249,24 +262,39 @@ export default function RouteMap({
     return () => scheme?.removeEventListener("change", draw);
   }, [shape, interactive, labels]);
 
-  // The highlighted marker, linked with the list next to the map.
+  // The highlighted marker, linked with the list next to the map. A
+  // connection's key lights up its line and both its ends ("<id>:from", "<id>:to").
   useEffect(() => {
+    const keys = typeof highlight === "string" ? [highlight] : (highlight ?? []);
+    const isHot = (key: string) => keys.includes(key) || keys.includes(key.split(":")[0]!);
     for (const [key, layer] of markersRef.current) {
       if (!(layer instanceof L.Marker)) continue;
-      const hot = typeof highlight === "string" ? key === highlight : (highlight?.includes(key) ?? false);
+      const hot = isHot(key);
       layer.getElement()?.classList.toggle("is-hot", hot);
       layer.setZIndexOffset(hot ? 1000 : 0);
     }
+    for (const [key, line] of linesRef.current) {
+      line.drawn.setStyle({ weight: keys.includes(key) ? line.weight + 2 : line.weight });
+    }
   }, [highlight, shape]);
 
-  // "Show on map": open the marker's popup, which also pans it into view.
+  // "Show on map": open the marker's popup, which also pans it into view;
+  // for a connection, its line's popup at the middle of the line.
   useEffect(() => {
     if (!show) return;
-    const layer = markersRef.current.get(show.key);
     const map = mapRef.current;
-    if (!layer || !map) return;
-    if (layer.getPopup()) layer.openPopup();
-    else map.panTo(layer.getLatLng());
+    if (!map) return;
+    const layer = markersRef.current.get(show.key);
+    if (layer) {
+      if (layer.getPopup()) layer.openPopup();
+      else map.panTo(layer.getLatLng());
+      return;
+    }
+    const line = linesRef.current.get(show.key);
+    if (!line) return;
+    const middle = line.drawn.getCenter();
+    if (line.hit?.getPopup()) line.hit.openPopup(middle);
+    else map.panTo(middle);
   }, [show]);
 
   return (
@@ -369,32 +397,65 @@ function popupContent(popup: MapPopup, onNavigate: (href: string) => void): HTML
 
 const POPUP: L.PopupOptions = { maxWidth: 260, minWidth: 160, autoPanPadding: [24, 24], className: "map-popup-frame" };
 
+/** A drawn line that a row of the list can light up (a chosen connection's). */
+interface KeyedLine {
+  drawn: L.Polyline;
+  weight: number;
+  /** The wide invisible line that takes clicks and holds the popup, on interactive maps. */
+  hit?: L.Polyline;
+}
+
 function drawLine(
   line: RouteLine,
   layers: L.LayerGroup,
   c: ReturnType<typeof colours>,
   interactive: boolean,
-  onNavigate: (href: string) => void,
-) {
-  const base: L.PolylineOptions = line.straight
-    ? { color: c.ink, opacity: 0.55, weight: 2, dashArray: "4 6" }
-    : { color: c.tint, opacity: 0.9, weight: 3.5 };
+  on: { onNavigate: (href: string) => void; onHighlight: (key: string | null) => void },
+): KeyedLine {
+  // Three looks that never mix: a routed road (solid green), a leg without
+  // a route (thin ink dashes), a chosen connection (long blue dashes, a
+  // flight on an arc), which is drawn between its ends, not along a route.
+  const base: L.PolylineOptions =
+    line.kind === "connection"
+      ? { color: c.connection, opacity: 0.9, weight: 3, dashArray: line.mode === "flight" ? "2 7" : "12 8" }
+      : line.straight
+        ? { color: c.ink, opacity: 0.55, weight: 2, dashArray: "4 6" }
+        : { color: c.tint, opacity: 0.9, weight: 3.5 };
   const drawn = L.polyline(line.points, { ...base, interactive: false, lineCap: "round", lineJoin: "round" }).addTo(layers);
   // A leg with a ferry or car shuttle train: a dotted stripe along the whole leg (where on it is not known).
   if (line.crossing === "yes") {
     L.polyline(line.points, { color: c.card, weight: 1.5, opacity: 0.95, dashArray: "1 6", lineCap: "round", interactive: false }).addTo(layers);
   }
-  if (!interactive || !line.popup) return;
+  const keyed: KeyedLine = { drawn, weight: base.weight ?? 3 };
+  if (!interactive || !line.popup) return keyed;
   // A wide, invisible line over it: a thin line is hard to hit, above all with a finger.
-  const hit = L.polyline(line.points, { color: c.tint, opacity: 0, weight: 18, interactive: true, className: "map-leg-hit" }).addTo(layers);
-  hit.bindPopup(() => popupContent(line.popup!, onNavigate), POPUP);
-  hit.on("mouseover", () => drawn.setStyle({ weight: (base.weight ?? 3) + 2 }));
-  hit.on("mouseout", () => drawn.setStyle({ weight: base.weight ?? 3 }));
+  const hit = L.polyline(line.points, {
+    color: c.tint,
+    opacity: 0,
+    weight: 18,
+    interactive: true,
+    className: line.kind === "connection" ? "map-leg-hit map-connection-hit" : "map-leg-hit",
+  }).addTo(layers);
+  keyed.hit = hit;
+  hit.bindPopup(() => popupContent(line.popup!, on.onNavigate), POPUP);
+  hit.on("mouseover", () => {
+    drawn.setStyle({ weight: keyed.weight + 2 });
+    if (line.key) on.onHighlight(line.key);
+  });
+  hit.on("mouseout", () => {
+    drawn.setStyle({ weight: keyed.weight });
+    if (line.key) on.onHighlight(null);
+  });
+  return keyed;
 }
 
 /** The still maps' markers: small dots, the origin hollow. */
 function drawDot(marker: RouteMarker, layers: L.LayerGroup, c: ReturnType<typeof colours>) {
   const origin = marker.kind === "origin";
+  if (marker.kind === "port") {
+    // A connection's end: hollow, in the connection's colour, smaller than a stop.
+    return L.circleMarker(marker.at, { interactive: false, radius: 3.5, weight: 2, color: c.connection, fillColor: c.card, fillOpacity: 1 }).addTo(layers);
+  }
   return L.circleMarker(marker.at, {
     interactive: false,
     radius: origin ? 6 : 4.5,
@@ -413,8 +474,15 @@ function drawMarker(
   labels: boolean,
   on: { onHighlight: (key: string | null) => void; onSelect: (key: string) => void; onNavigate: (href: string) => void },
 ) {
-  const kind = marker.kind === "origin" ? "map-pin-origin" : marker.number !== null ? "map-pin-stop" : "map-pin-place";
-  const size = marker.number !== null ? 26 : marker.kind === "origin" ? 18 : 16;
+  const kind =
+    marker.kind === "origin"
+      ? "map-pin-origin"
+      : marker.kind === "port"
+        ? "map-pin-port"
+        : marker.number !== null
+          ? "map-pin-stop"
+          : "map-pin-place";
+  const size = marker.number !== null ? 26 : marker.kind === "origin" ? 18 : marker.kind === "port" ? 12 : 16;
   const icon = L.divIcon({
     className: "map-marker",
     html: `<span class="map-pin ${kind}">${marker.number ?? ""}</span>`,

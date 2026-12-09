@@ -7,7 +7,10 @@
 //
 // With `-- --regions-only` it only adds each place's region and country
 // name to the existing fixture (about 40 requests) and leaves the routes as
-// they are.
+// they are. With `-- --add` it only records the PORT_SPOTS and PORT_PAIRS
+// below that the fixture does not have yet (geocoding and routes), and keeps
+// every recorded answer as it is, so tests that read older routes do not
+// move when the live services change.
 //
 // Node's built-in fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set
 // (Node >= 22.21); the package script sets it.
@@ -85,6 +88,32 @@ const SPOTS: Spot[] = [
   { query: "Craignure", country: "gb", ferry: true },
   { query: "Portsmouth", country: "gb", ferry: true },
   { query: "Ryde, Isle of Wight", country: "gb", ferry: true },
+];
+
+// Ferry terminals and towns for chosen connections (decision 59): the
+// owner's ferries IJmuiden–Newcastle (DFDS) and Hull–Rotterdam (P&O). The
+// queries name the terminals so the first answer is the terminal itself.
+const PORT_SPOTS: Spot[] = [
+  { query: "Felison Terminal IJmuiden", country: "nl" },
+  { query: "International Passenger Terminal North Shields", country: "gb" },
+  { query: "Newcastle upon Tyne", country: "gb" },
+  { query: "Hull Ferry Terminal", country: "gb" },
+  { query: "Europoort", country: "nl" },
+];
+// Recorded both ways: the drives to and from the terminals, the towns the
+// tests use around them, and Antwerp → Newcastle as the routing service
+// picks it (through the Channel Tunnel).
+const PORT_PAIRS: Array<[string, string]> = [
+  ["Antwerp", "Felison Terminal IJmuiden"],
+  ["International Passenger Terminal North Shields", "Newcastle upon Tyne"],
+  ["Hull Ferry Terminal", "York"],
+  ["Europoort", "Antwerp"],
+  ["Newcastle upon Tyne", "Edinburgh"],
+  ["Newcastle upon Tyne", "York"],
+  ["Newcastle upon Tyne", "Alnwick"],
+  ["Newcastle upon Tyne", "Durham, County Durham"],
+  ["International Passenger Terminal North Shields", "Hull Ferry Terminal"],
+  ["Antwerp", "Newcastle upon Tyne"],
 ];
 
 interface Place {
@@ -232,7 +261,7 @@ function writeJson(path: string, value: unknown) {
 
 async function main() {
   mkdirSync(samplesDir, { recursive: true });
-  const spots = [ORIGIN, ...SPOTS];
+  const spots = [ORIGIN, ...SPOTS, ...PORT_SPOTS];
 
   // --- Geocoding --------------------------------------------------------------
   const places: Array<{ query: string; country: string; results: Place[] }> = [];
@@ -255,7 +284,7 @@ async function main() {
   // --- Routing ------------------------------------------------------------------
   const points = places.map((p) => ({ query: p.query, lat: p.results[0]!.lat, lon: p.results[0]!.lon }));
   const origin = points[0]!;
-  const uk = points.slice(1);
+  const uk = points.slice(1, 1 + SPOTS.length);
   const ferryPorts = new Set(uk.filter((_, i) => SPOTS[i]!.ferry));
   const pairs = new Map<string, [LatLon, LatLon]>();
   const addPair = (a: LatLon, b: LatLon) => pairs.set(`${a.lat},${a.lon};${b.lat},${b.lon}`, [a, b]);
@@ -269,6 +298,8 @@ async function main() {
   SPOTS.forEach((spot, i) => {
     if (spot.southEast) { addPair(origin, uk[i]!); addPair(uk[i]!, origin); }
   });
+  const atQuery = (query: string) => points.find((p) => p.query === query)!;
+  for (const [x, y] of PORT_PAIRS) { addPair(atQuery(x), atQuery(y)); addPair(atQuery(y), atQuery(x)); }
   console.log(`recording ${pairs.size} routes`);
 
   type Recorded = { distanceMeters: number; durationSeconds: number; geometry: string | null; crossings: ReturnType<typeof osrmCrossings> };
@@ -322,7 +353,54 @@ async function main() {
   console.log(`wrote ${places.length} places and ${routes.length} routes`);
 }
 
-(process.argv.includes("--regions-only") ? regionsOnly() : main()).catch((err) => {
+/**
+ * `--add`: geocodes the PORT_SPOTS the fixture lacks and records the
+ * PORT_PAIRS it lacks (both ways), appending them; nothing recorded before
+ * is asked again or changed.
+ */
+async function addPorts() {
+  const path = join(fixturesDir, "uk.json");
+  const fixture = JSON.parse(readFileSync(path, "utf8")) as {
+    recordedAt?: string;
+    places: Array<{ query: string; country: string; results: Place[] }>;
+    routes: Array<{ profile: "driving"; from: LatLon; to: LatLon; result: unknown }>;
+  };
+  for (const spot of PORT_SPOTS) {
+    if (fixture.places.some((p) => p.query === spot.query)) continue;
+    const { status, text } = await politeGet(nominatimUrl(spot.query, spot.country));
+    if (status !== 200) throw new Error(`Nominatim ${status} for ${spot.query}: ${text.slice(0, 200)}`);
+    const items = JSON.parse(text) as NominatimItem[];
+    if (items.length === 0) throw new Error(`Nominatim found nothing for ${spot.query}`);
+    console.log(`geocoded ${spot.query} -> ${items[0]!.display_name} (${items[0]!.category}/${items[0]!.type})`);
+    fixture.places.push({ query: spot.query, country: spot.country.toUpperCase(), results: items.map(toPlace) });
+  }
+  const at = (query: string) => {
+    const entry = fixture.places.find((p) => p.query === query);
+    if (!entry) throw new Error(`No recorded place for ${query}`);
+    return { lat: entry.results[0]!.lat, lon: entry.results[0]!.lon };
+  };
+  const has = (a: LatLon, b: LatLon) =>
+    fixture.routes.some((r) => r.from.lat === a.lat && r.from.lon === a.lon && r.to.lat === b.lat && r.to.lon === b.lon);
+  for (const [x, y] of PORT_PAIRS) {
+    for (const [from, to, label] of [[at(x), at(y), `${x} -> ${y}`], [at(y), at(x), `${y} -> ${x}`]] as const) {
+      if (has(from, to)) continue;
+      const { status, text } = await politeGet(osrmUrl(from, to));
+      const body = JSON.parse(text) as OsrmBody;
+      let result: unknown = null;
+      if (body.code === "Ok" && body.routes?.[0]) {
+        const r = body.routes[0];
+        result = { distanceMeters: r.distance, durationSeconds: r.duration, geometry: r.geometry ?? null, crossings: osrmCrossings(r.legs) };
+      } else if (body.code !== "NoRoute" && body.code !== "NoSegment") {
+        throw new Error(`OSRM ${status} ${body.code} for ${JSON.stringify([from, to])}`);
+      }
+      console.log(`routed ${label}`);
+      fixture.routes.push({ profile: "driving", from, to, result });
+    }
+  }
+  writeJson(path, fixture);
+}
+
+(process.argv.includes("--regions-only") ? regionsOnly() : process.argv.includes("--add") ? addPorts() : main()).catch((err) => {
   console.error(err);
   process.exit(1);
 });

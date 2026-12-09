@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { crossingState, legShape, placesShape, pointShape, routeShape } from "./route-shape";
-import { itinerary } from "./testing/fixtures";
+import { arcPoints, crossingState, legShape, placesShape, pointShape, routeShape } from "./route-shape";
+import { connection, connectionLeg, ferryItinerary, itinerary, roadLeg } from "./testing/fixtures";
 
 const antwerp = { name: "Antwerp", lat: 51.22, lon: 4.4 };
 
@@ -43,7 +43,7 @@ describe("routeShape", () => {
 
   it("without an origin: only the stops, and no bounds when there is nothing", () => {
     const noOrigin = itinerary({
-      summary: { ...itinerary().summary, legs: [{ index: 0, fromStopId: "s1", toStopId: "s2", fromName: "Canterbury", toName: "Bath", distanceKm: null, durationMinutes: null, crossings: null, drivingDistanceKm: null, drivingMinutes: null, geometry: null }] },
+      summary: { ...itinerary().summary, legs: [roadLeg({ index: 0, fromStopId: "s1", toStopId: "s2", fromName: "Canterbury", toName: "Bath", distanceKm: null, durationMinutes: null, crossings: null, drivingDistanceKm: null, drivingMinutes: null, geometry: null })] },
     });
     const shape = routeShape(noOrigin, null);
     expect(shape.markers.map((m) => m.kind)).toEqual(["stop", "stop"]);
@@ -101,5 +101,79 @@ describe("places and points", () => {
         [51.38, -2.36],
       ],
     });
+  });
+});
+
+describe("chosen connections on the map", () => {
+  it("draws a connection as a line of its own between its ends, with small unnumbered end markers", () => {
+    const shape = routeShape(ferryItinerary(), antwerp);
+    expect(shape.markers.map((m) => `${m.kind}:${m.key}:${m.number ?? "-"}`)).toEqual([
+      "origin:origin:-",
+      "stop:s1:1",
+      "stop:s2:2",
+      "port:c1:from:-",
+      "port:c1:to:-",
+    ]);
+    const line = shape.lines.find((l) => l.kind === "connection");
+    expect(line).toEqual({
+      points: [
+        [52.4631, 4.58587],
+        [54.99227, -1.45347],
+      ],
+      straight: true,
+      legIndex: 1,
+      crossing: "no",
+      kind: "connection",
+      mode: "ferry",
+      key: "c1",
+    });
+    // The road legs end at the ports, not at a stop or the origin.
+    expect(shape.lines[0]!.points.at(-1)).toEqual([52.4631, 4.58587]);
+    expect(shape.lines[2]!.points[0]).toEqual([54.99227, -1.45347]);
+    // Road legs are not connections.
+    expect(shape.lines.filter((l) => l.kind === "connection")).toHaveLength(1);
+  });
+
+  it("fits the ends of connections in the bounds", () => {
+    const far = connection("c1", { toLat: 60.39, toLon: 5.32, toName: "Bergen" });
+    const it = ferryItinerary({ connections: [far] });
+    const [, ne] = routeShape(it, antwerp).bounds!;
+    expect(ne[0]).toBe(60.39);
+  });
+
+  it("draws a flight as a gentle arc", () => {
+    const flight = connection("c1", { mode: "flight", carriesCar: false, name: "KLM Amsterdam – Edinburgh" });
+    const base = ferryItinerary();
+    const legs = base.summary.legs.map((l) => (l.index === 1 ? connectionLeg(flight, 1) : l));
+    const line = routeShape({ ...base, connections: [flight], summary: { ...base.summary, legs } }, antwerp).lines[1]!;
+    expect(line.mode).toBe("flight");
+    expect(line.points.length).toBeGreaterThan(2);
+    expect(line.points[0]).toEqual([52.4631, 4.58587]);
+    expect(line.points.at(-1)).toEqual([54.99227, -1.45347]);
+    // Bent to one side: the middle point is off the straight line.
+    const mid = line.points[8]!;
+    expect(mid).not.toEqual([(52.4631 + 54.99227) / 2, (4.58587 - 1.45347) / 2]);
+    expect(arcPoints([0, 0], [0, 10], 4)).toHaveLength(5);
+  });
+
+  it("puts no port marker where a stop already stands", () => {
+    const c = connection("c1");
+    const base = ferryItinerary();
+    const atPort = base.stops.map((s, i) => (i === 0 ? { ...s, lat: c.toLat, lon: c.toLon } : s));
+    const shape = routeShape({ ...base, stops: atPort }, antwerp);
+    expect(shape.markers.map((m) => m.key)).toEqual(["origin", "s1", "s2", "c1:from"]);
+  });
+
+  it("shows a connection's leg with its two ports", () => {
+    const shape = legShape(ferryItinerary(), antwerp, 1)!;
+    expect(shape.markers.map((m) => `${m.kind}:${m.name}`)).toEqual(["port:IJmuiden ferry terminal", "port:North Shields ferry terminal"]);
+    expect(shape.lines.map((l) => l.kind)).toEqual(["connection"]);
+    // The drive to the port: the origin, then the port.
+    expect(legShape(ferryItinerary(), antwerp, 0)!.markers.map((m) => m.kind)).toEqual(["origin", "port"]);
+  });
+
+  it("draws an itinerary without connections exactly as before", () => {
+    expect(routeShape(itinerary(), antwerp).markers.map((m) => m.kind)).toEqual(["origin", "stop", "stop"]);
+    expect(routeShape(itinerary(), antwerp).lines.every((l) => l.kind === undefined)).toBe(true);
   });
 });

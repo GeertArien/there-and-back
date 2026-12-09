@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TOOLS } from "../tools/index.js";
 import { FLOWS, mixOptions } from "./index.js";
 
-const VIOLATION_CODES = ["leg_too_long", "nights_total_mismatch", "leg_unroutable"];
+const VIOLATION_CODES = ["leg_too_long", "nights_total_mismatch", "leg_unroutable", "connection_duration_missing"];
 
 describe("FLOWS", () => {
   it("has brief_interview, generate_options and mix_options, each with a required tripId first", () => {
@@ -29,11 +29,24 @@ describe("FLOWS", () => {
   it("keeps ferries and shuttle trains out of driving, and the drive limit on driving", () => {
     const generate = FLOWS.find((f) => f.name === "generate_options")!.render({ tripId: "t" });
     expect(generate).toMatch(/"X km of driving plus a Y km ferry", never count a ferry or shuttle train as driving/);
-    expect(generate).toMatch(/leg_too_long: .* The limit is on driving time; ferries and shuttle trains do not count\./);
+    expect(generate).toMatch(/leg_too_long: .* The limit is on driving time; ferries, shuttle trains and connections do not count, but drives either side of a daytime connection count as one day\./);
     const mix = mixOptions.render({ tripId: "t" });
     expect(mix).toMatch(/Report driving and crossings \(ferries, shuttle trains\) apart; a crossing is never driving/);
-    expect(mix).toMatch(/leg_too_long: .* The limit is on driving time; crossings do not count\./);
+    expect(mix).toMatch(/leg_too_long: .* The limit is on driving time; crossings and connections do not count/);
     expect(FLOWS[0]!.render({ tripId: "t" })).toMatch(/Time on a ferry or the Channel Tunnel shuttle does not count/);
+  });
+
+  it("adds a chosen ferry, flight, train or coach as a connection with a timetable duration, never a guessed one", () => {
+    const generate = FLOWS.find((f) => f.name === "generate_options")!.render({ tripId: "t" });
+    expect(generate).toMatch(/particular ferry, flight, train or coach .* add it as a connection/);
+    expect(generate).toMatch(/published timetable, with that page as the link; never guess a duration/);
+    expect(generate).toMatch(/nights_total_mismatch: .* counting nights on board/);
+    expect(generate).toMatch(/connection_duration_missing: look up the timetable/);
+    expect(generate).toMatch(/within a stop \(tram, bus, taxi\) is not a connection/);
+    const mix = mixOptions.render({ tripId: "t" });
+    expect(mix).toMatch(/its connections/);
+    expect(mix).toMatch(/connections: keep a source's connection .* beforeStopIndex/);
+    expect(mix).toMatch(/Do not invent a connection or a duration/);
   });
 
   it("reuses the trip's places, the most stars first, and names a place with stars left out", () => {

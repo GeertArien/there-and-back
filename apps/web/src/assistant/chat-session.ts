@@ -4,7 +4,7 @@
 // reload. Conversations are stored on the server and shared with the trip's
 // members (decision 58): the thread is read from there when the panel opens
 // and again when someone else writes in it. Which conversation opens, and
-// what the panel does with the others, is decision 59. It lives above the
+// what the panel does with the others, is decision 61. It lives above the
 // panel, so closing and reopening the panel loses nothing.
 import {
   ApiError,
@@ -122,7 +122,7 @@ export class ChatSession extends Store<ChatSessionState> {
   readonly #seen = new Set<string>();
   /** "New conversation" was pressed: do not bring the trip's latest one back. */
   #fresh = false;
-  /** The person chose a conversation (or a new one, id null) during this visit (decision 59). */
+  /** The person chose a conversation (or a new one, id null) during this visit (decision 61). */
   #picked: { id: string | null } | null = null;
   /** The page's subject at the last open, for opening again when a conversation appears. */
   #subject: PageSubject | null = null;
@@ -168,7 +168,7 @@ export class ChatSession extends Store<ChatSessionState> {
   }
 
   /**
-   * The panel opened: shows the conversation decision 59 picks for this page
+   * The panel opened: shows the conversation decision 61 picks for this page
    * (the device's last one, one about the page, the trip's latest, or a new
    * one), and reads it again from the server.
    */

@@ -142,7 +142,7 @@ describe("the places migration on an existing database", () => {
     expect(bath!.description).toBe("A spa town with hot springs, the Roman Baths and long Georgian crescents.");
     expect(canterbury!.description).toBe("Cathedral.");
     expect(york!.description).toBe("");
-    expect(bath!.usedIn.map((u) => [u.itineraryId, u.stopId, u.nights])).toEqual([["A", "sA2", 3], ["B", "sB2", 4], ["C", "sC1", 5]]);
+    expect(bath!.usedIn.map((u) => (u.as === "stop" ? [u.itineraryId, u.stopId, u.nights] : u))).toEqual([["A", "sA2", 3], ["B", "sB2", 4], ["C", "sC1", 5]]);
     expect(bath!.id).toMatch(/^c[0-9a-f]{24}$/);
     // The other trip has a Bath of its own.
     const [otherBath] = await services.places.list("t2");
@@ -189,7 +189,7 @@ describe("the places migration on an existing database", () => {
     expect(c.summary.legs.map((l) => l.distanceKm)).toEqual(
       points.slice(1).map((to, i) => Math.round(legs.route(points[i]!, to, "driving")!.distanceMeters / 100) / 10),
     );
-    expect(c.summary.bookAhead.map((b) => [b.stopId, b.ideaId])).toEqual([["sC1", "iA1"]]);
+    expect(c.summary.bookAhead.map((b) => (b.type === "idea" ? [b.stopId, b.ideaId] : b))).toEqual([["sC1", "iA1"]]);
     expect((await services.trips.get("t1")).itineraries.find((it) => it.id === "C")!.chosen).toBe(true);
   });
 

@@ -1,4 +1,4 @@
-// The chat session with several stored conversations (decision 59): which
+// The chat session with several stored conversations (decision 61): which
 // one opens, starting one about a place, rename, delete and compact, older
 // messages, and what someone else does in the same conversation.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

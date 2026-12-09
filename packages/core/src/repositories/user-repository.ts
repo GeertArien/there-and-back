@@ -132,6 +132,8 @@ export class PrismaMemberRepository implements MemberRepository {
         return (await this.db.itinerary.findUnique({ where: { id }, select: { tripId: true } }))?.tripId ?? null;
       case "stop":
         return (await this.db.stop.findUnique({ where: { id }, select: { itinerary: { select: { tripId: true } } } }))?.itinerary.tripId ?? null;
+      case "connection":
+        return (await this.db.connection.findUnique({ where: { id }, select: { itinerary: { select: { tripId: true } } } }))?.itinerary.tripId ?? null;
       case "place":
         return (await this.db.place.findUnique({ where: { id }, select: { tripId: true } }))?.tripId ?? null;
       case "idea":
