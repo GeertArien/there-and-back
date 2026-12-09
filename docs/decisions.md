@@ -1683,3 +1683,79 @@ them as prompts; the in-app chat as starting actions (decision 42).
       drag-to-reorder sends stop-only positions. That is right while an
       itinerary has no connections; the screens task must switch it to
       combined positions, or to `afterStopId`/`beforeStopId`.
+
+59. **Chosen connections in the web app** (on top of decision 58; core,
+    MCP and the server are unchanged). Taken on the owner's behalf:
+    - **One order to edit.** The itinerary page edits the `items` order:
+      stops and connections are both dragged, and both have Move up and
+      Move down. A position counts stops and connections together, as
+      `move_stop` and `move_connection` take it, and the page works out the
+      local order with the server's rule (take out, put back at that
+      index), so what shows while a move is on its way is what the server
+      answers. The notice still numbers stops among the stops ("Moved York
+      to stop 5."). An itinerary without connections behaves as before.
+      This settles "For the screens to come" in decision 58.
+    - **A connection is a row of its own.** Between the stops, in a quiet
+      band with a thin blue rule on its left: travelling, not staying. It
+      has the mode's icon and word ("Ferry", "Car shuttle train",
+      "Flight", "Train", "Coach"), the name (a link to its leg's page),
+      "IJmuiden ferry terminal → North Shields ferry terminal", the
+      duration always marked "as entered" (or "duration not known yet"),
+      the nights on board, the date (from and to when it arrives another
+      day) and the operator's link. No number and no stepper: nights on
+      board are changed with Edit. The road legs before and after it are
+      ordinary leg lines, and never include the connection. All its words
+      come from `lib/travel.ts`.
+    - **Totals.** "12 of 12 nights, 2 of them on board". Driving, found
+      crossings and chosen connections are separate rows ("2 connections
+      28 h 15 · about 847 km"); the total row leaves "as entered" to the
+      rows above it so the label fits on a phone. Door to door says
+      "about" when it includes a connection's straight-line distance.
+      With connections the longest is a "Longest driving day" from
+      `summary.longestDrive`, with "over 2 legs" when a day has several;
+      without them it reads as before ("Longest drive: …").
+    - **Adding and editing.** "Add a connection" sits next to "Add a
+      stop". The sheet asks how (ferry first), from and to, a name, the
+      duration in hours and minutes ("from the operator's timetable";
+      empty is allowed and gives the calm warning), nights on board (a
+      stepper from 0), link, note, and where in the route: at the end (the
+      way home) by default, at the start, or after a stop. An end is one of
+      the trip's places (suggested while typing; with nothing typed, the
+      ports it already has) or a typed name that is looked up, with the
+      same "which one?" step as adding a stop. Editing sends only what
+      changed and keeps the connection's place in the route. Remove asks
+      first; every change has Undo.
+    - **On the map.** A connection is drawn as a line between its two ends,
+      in its own blue with long dashes (a flight: a dotted, gently bent
+      arc), never like a road or a found crossing. Its ends get small
+      diamond markers, without numbers, left out where a stop or the
+      origin already stands. A click on the line opens a popup (mode,
+      name, from → to, duration, nights on board, "Open leg"). Pointing at
+      the row lights the line and its ends; pointing at the line lights
+      the row. The ends count for fitting the map, and the cards' still
+      maps draw the line too. A sentence under the itinerary's map says
+      what the blue dashed line is.
+    - **Its leg page** says the mode and name, the duration as entered,
+      "about 487 km in a straight line", the nights on board and dates,
+      the link and the note, and why it does not count towards the limit.
+      A road leg that is part of a travel day of several legs is measured
+      with the whole day, and its sentence says so.
+    - **Violations.** A day over the limit across several legs is one
+      sentence ("Antwerp to Newcastle is one travel day (legs 1 and 3,
+      with ferry … in between): 4 h 30 driving in all, longer than …"),
+      shown with the stop the day ends at. A road leg to a port shows on
+      the connection's row, as does "No duration yet: take it from the
+      operator's timetable and add it with Edit."
+    - **Ports and stations.** A place that is only a connection's end is
+      listed last on Places under "Ports and stations", in both views,
+      with "Ferry port for DFDS IJmuiden – Newcastle in “By ferry”"
+      instead of the itineraries it is in; its stars stay faint until
+      pointed at or focused. Its region does not add headings or a
+      country to the places to visit. A place's page lists the same uses,
+      each a link to the connection's leg, and a stop at a terminal says
+      it is also the port. A use does not carry the mode, so the pages
+      read it from the trip's itineraries and say "Port or station" until
+      they are loaded.
+    - **Book ahead** lists the connections between the stops' ideas, in
+      route order: mode and name (a link to the leg), from → to and the
+      date, and the operator's link.

@@ -119,8 +119,9 @@ stop, per leg and per place:
 - **Itineraries**: the itineraries one above the other (two or three across
   on a wide screen), each a read-only
   summary with its stops and dates, driving time and distance (ferries and
-  car shuttle trains on a line of their own, then door to door), the
-  longest drive, a small map and what is wrong with it in plain sentences.
+  car shuttle trains on a line of their own, chosen connections on another,
+  then door to door), the nights with those on board, the longest drive (or
+  driving day), a small map and what is wrong with it in plain sentences.
   Copy, rename, delete, or choose the one you will travel. The old
   addresses (`…/route/options`, `…/route/compare`, `…/route/mix`) lead here.
 - **Places**: every place of the trip, grouped under quiet headings by
@@ -130,15 +131,22 @@ stop, per leg and per place:
   has the place's picture, the itineraries it is used in, how many ideas
   and comments it has, and three stars to tap: 3 must see, 2 want to, 1
   maybe; tap the current number again to clear it. Places no itinerary
-  uses stay listed. **Add a place** adds one by name.
+  uses stay listed. Terminals, stations and airports used only by a
+  connection come last, under "Ports and stations". **Add a place** adds
+  one by name.
 - **An itinerary's page** (tap its name, or **Edit stops**): the detailed
   overview of one itinerary, with a larger map and its stops as one list from
   home and back, the drive between each pair, nights, dates and totals. Tap
   a stop for its page, a drive for the leg's page. **Edit stops** adds a
   handle to drag a stop up or down (its menu has Move up and Move down),
   − and + for nights, Remove, Edit name and description, and **Add a stop**.
-  Every change shows a notice with Undo. Mixing stops from two itineraries
-  is the assistant's job (**Mix options**), not a screen.
+  A chosen connection (a ferry, car shuttle train, flight, train or coach)
+  is a row of its own between the stops, with its time as entered from the
+  operator's timetable, its nights on board, dates and link; it moves like
+  a stop, and **Add a connection** (next to **Add a stop**) adds one at the
+  start, at the end or after a stop. Its menu has Edit connection and
+  Remove. Every change shows a notice with Undo. Mixing stops from two
+  itineraries is the assistant's job (**Mix options**), not a screen.
 - **A stop's page**: its position, nights and dates, the legs arriving and
   leaving, what in the itinerary has to be booked ahead, and its place to
   read (description, map, ideas, number of comments) with **Open place**.
@@ -152,10 +160,17 @@ stop, per leg and per place:
   again. The region can be typed (any name, e.g. "Cotswolds") or looked
   up again. It lists
   the itineraries that use it, with their nights; comments show who wrote
-  them and when. A place can be deleted once no itinerary uses it.
+  them and when. A place that is a connection's port or station says so,
+  with a link to the connection. A place can be deleted once no itinerary
+  uses it.
 - **A leg's page**: from where to where, the driving, each ferry or car
   shuttle train and the time door to door, the brief's limit measured on
-  the driving only, a map, and the previous and next legs.
+  the driving only (on the whole travel day when the drive to a port, a
+  daytime connection and the drive on share one), a map, and the previous
+  and next legs. A connection's leg shows its time as entered, its distance
+  in a straight line, nights on board, dates, link and note.
+- **To book ahead** (from an itinerary's page): the ideas marked to book,
+  per stop, with the connections between them in route order.
 
 **Pictures** (see [Pictures of places](#pictures-of-places)) show
 wherever they help recognise a place, and nowhere they get in the way: a
@@ -168,9 +183,11 @@ pictures simply has none.
 **Maps.** The maps on these pages can be moved and zoomed: + and −, a
 button that fits the whole route again, dragging and pinching. Stops are
 numbered pins in the order of the list, home is a ring, and a leg with a
-ferry or car shuttle train is dotted. A pin opens a box with the stop's
-nights and a link to its page; a line opens one with the leg's drive and a
-link to the leg. So that a map never traps the page's scrolling, the scroll
+ferry or car shuttle train is dotted. A chosen connection is a blue dashed
+line straight between its two ends (a flight a dotted arc), with small
+diamonds at the ends. A pin opens a box with the stop's nights and a link
+to its page; a line opens one with the leg's drive (or the connection's
+time and nights on board) and a link to the leg. So that a map never traps the page's scrolling, the scroll
 wheel (and one finger on a phone) scrolls the page until you click or tap
 the map; Ctrl with the wheel and pinching always zoom. With the keyboard,
 Tab reaches the map (arrows move it, + and − zoom) and each pin. The small
