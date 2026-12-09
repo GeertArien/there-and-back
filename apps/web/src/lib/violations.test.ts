@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itinerary } from "./testing/fixtures";
+import { ferryItinerary, itinerary } from "./testing/fixtures";
 import type { Violation } from "./types";
 import { placeViolations, violationText } from "./violations";
 
@@ -48,5 +48,45 @@ describe("violations as plain sentences", () => {
     expect(placed.byStop.get("s2")).toEqual([tooLong]);
     expect(placed.home).toEqual([home]);
     expect(placed.general).toEqual([general]);
+  });
+});
+
+describe("violations around a chosen connection", () => {
+  const ferry = ferryItinerary();
+  // A daytime crossing: the drive to the port, the ferry and the drive on are one travel day.
+  const day: Violation = {
+    code: "leg_too_long",
+    severity: "error",
+    message: "…",
+    legIndex: 0,
+    stopId: "s1",
+    details: {
+      leg: { index: 0, fromName: "Antwerp", toName: "Newcastle upon Tyne" },
+      legIndexes: [0, 1, 2],
+      actualMinutes: 270,
+      allowedMinutes: 240,
+      crossingsKnown: true,
+    },
+  };
+
+  it("says a travel day of several legs as one day, the connection in between named", () => {
+    expect(violationText(day, { legs: ferry.summary.legs })).toBe(
+      "Antwerp to Newcastle upon Tyne is one travel day (legs 1 and 3, with ferry DFDS IJmuiden – Newcastle in between): 4 h 30 driving in all, longer than the 4 h limit on driving.",
+    );
+  });
+
+  it("says a missing duration calmly, with what to do", () => {
+    const missing: Violation = { code: "connection_duration_missing", severity: "warning", message: "…", connectionId: "c1", legIndex: 1 };
+    expect(violationText(missing)).toBe("No duration yet: take it from the operator's timetable and add it with Edit.");
+  });
+
+  it("places them with the stop the day ends at, and with the connection", () => {
+    const missing: Violation = { code: "connection_duration_missing", severity: "warning", message: "…", connectionId: "c1", legIndex: 1 };
+    const toPort: Violation = { ...tooLong, stopId: undefined, legIndex: 0, details: { leg: { index: 0, fromName: "Antwerp", toName: "IJmuiden ferry terminal" }, actualMinutes: 300, allowedMinutes: 240 } };
+    const placed = placeViolations({ ...ferry, violations: [day, missing, toPort] });
+    expect(placed.byStop.get("s1")).toEqual([day]);
+    expect(placed.byConnection.get("c1")).toEqual([missing, toPort]);
+    expect(placed.home).toEqual([]);
+    expect(placed.general).toEqual([]);
   });
 });

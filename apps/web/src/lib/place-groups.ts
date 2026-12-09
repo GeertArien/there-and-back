@@ -13,6 +13,21 @@ export interface GroupablePlace {
   stars: number;
   region: string;
   country: string;
+  /** Used as a connection's port, station or airport (decision 58). */
+  usedAsPort?: boolean;
+  usedIn?: ReadonlyArray<{ as?: string }>;
+}
+
+/** The heading of the places that are only ever a connection's end. */
+export const PORTS = "Ports and stations";
+
+/**
+ * A place that is only a connection's terminal, station or airport, never a
+ * stop (decision 58): it is listed apart, after the places to visit, so the
+ * ferry terminals do not clutter them.
+ */
+export function isPortOnly(place: Pick<GroupablePlace, "usedAsPort" | "usedIn">): boolean {
+  return Boolean(place.usedAsPort) && (place.usedIn ?? []).every((u) => u.as === "port");
 }
 
 export interface PlaceGroup<T> {
@@ -53,7 +68,20 @@ export const ELSEWHERE = "Elsewhere";
  * country's name), regions in alphabetical order within their country, and
  * the places nobody could place last, under "Elsewhere".
  */
-export function groupPlaces<T extends GroupablePlace>(places: T[], view: PlacesView): PlaceGroup<T>[] {
+export function groupPlaces<T extends GroupablePlace>(all: T[], view: PlacesView): PlaceGroup<T>[] {
+  // Ports and stations last, under their own heading, in either view.
+  const ports = all.filter((p) => isPortOnly(p));
+  const places = ports.length ? all.filter((p) => !isPortOnly(p)) : all;
+  const groups = groupVisits(places, view);
+  return ports.length ? [...groups, { key: "ports", title: PORTS, country: null, places: [...ports].sort(byStarsThenName) }] : groups;
+}
+
+/** Whether "By region" says anything for the places to visit (ports and stations aside). */
+export function canGroupVisits(places: GroupablePlace[]): boolean {
+  return canGroup(places.filter((p) => !isPortOnly(p)));
+}
+
+function groupVisits<T extends GroupablePlace>(places: T[], view: PlacesView): PlaceGroup<T>[] {
   if (view === "stars" || !canGroup(places)) {
     return places.length ? [{ key: "all", title: null, country: null, places: [...places].sort(byStarsThenName) }] : [];
   }

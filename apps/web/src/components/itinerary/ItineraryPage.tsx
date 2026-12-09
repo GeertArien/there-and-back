@@ -12,7 +12,10 @@ import { EditPlaceSheet } from "@/components/place/EditPlaceSheet";
 import { NightsBatcher } from "@/lib/nights-batcher";
 import { chooseMutation, copyMutation, deleteMutation, renameMutation } from "@/lib/queries/itineraries";
 import { moveStopMutation, removeStopMutation, stopNightsMutation } from "@/lib/queries/stops";
-import { orderOf, sameOrder, shownOrder, stopsById, type Order, type StopMove } from "@/lib/reorder";
+import { moveConnectionMutation, removeConnectionMutation } from "@/lib/queries/connections";
+import { orderOf, sameOrder, shownOrder, stopNumberIn, type ItemMove, type Order } from "@/lib/reorder";
+import { itemsById, itemsOf, type RouteItem } from "@/lib/sequence";
+import { connectionModeLabel, theConnection } from "@/lib/travel";
 import { ASIDE_MAP_HEIGHT, SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
 import { withPopups } from "@/lib/map-popups";
 import { routeShape } from "@/lib/route-shape";
@@ -21,12 +24,14 @@ import type { ItineraryView, StopView, TripDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { placeViolations } from "@/lib/violations";
 import { ItineraryHeader } from "./ItineraryHeader";
+import { ConnectionSheet } from "./ConnectionSheet";
 import { ItineraryTotals } from "./ItineraryTotals";
 import { StopList } from "./StopList";
 
 type Dialog =
   | { kind: "edit-stop" | "remove-stop"; stopId: string }
-  | { kind: "add-stop" | "copy" | "rename" | "delete" }
+  | { kind: "edit-connection" | "remove-connection"; connectionId: string }
+  | { kind: "add-stop" | "add-connection" | "copy" | "rename" | "delete" }
   | null;
 
 /**
@@ -70,6 +75,8 @@ export function ItineraryPage({
   const remove = useMutation(deleteMutation);
   const move = useMutation(moveStopMutation);
   const removeStop = useMutation(removeStopMutation);
+  const moveConnection = useMutation(moveConnectionMutation);
+  const removeConnection = useMutation(removeConnectionMutation);
   const busy = [choose, copy, rename, remove].some((m) => m.isPending);
 
   // Nights: taps counted here, sent once they pause.
@@ -84,13 +91,16 @@ export function ItineraryPage({
   useEffect(() => () => batcher.dispose(), [batcher]);
   const nightsOf = (stop: StopView) => ({ value: batcher.value(stop.id, stop.nights), pending: batcher.busy(stop.id) });
 
-  // The order shown, and the moves on their way.
+  // The order shown, and the moves on their way: stops and connections in one list (decision 58).
   const [pending, setPending] = useState<Order | null>(null);
   const inFlight = useRef(0);
   const server = useMemo(() => orderOf(itinerary), [itinerary]);
-  const byId = useMemo(() => stopsById(itinerary.stops), [itinerary]);
+  const byId = useMemo(() => itemsById(itemsOf(itinerary)), [itinerary]);
   const order = shownOrder(server, pending, null);
-  const stops = order.map((id) => byId.get(id)).filter((s): s is StopView => s !== undefined);
+  const items = order.map((id) => byId.get(id)).filter((i): i is RouteItem => i !== undefined);
+  const stops = items.flatMap((i) => (i.type === "stop" ? [i.stop] : []));
+  const stopById = useMemo(() => new Map(itinerary.stops.map((s) => [s.id, s])), [itinerary]);
+  const connectionById = useMemo(() => new Map(itinerary.connections.map((c) => [c.id, c])), [itinerary]);
   const placed = useMemo(() => placeViolations(itinerary), [itinerary]);
   const current = sameOrder(order, server);
   const shape = useMemo(
@@ -103,6 +113,7 @@ export function ItineraryPage({
     [itinerary, trip.origin, trip.transportMode, tripId],
   );
   const hasCrossing = shape.lines.some((l) => l.crossing === "yes");
+  const hasConnection = shape.lines.some((l) => l.kind === "connection");
 
   // The list and the map point at each other: the stop under the pointer or
   // focus in one is highlighted in the other.
@@ -116,8 +127,10 @@ export function ItineraryPage({
   // the list is under the map, and jumping down would take the popup away.
   const onMarkerSelect = (key: string) => {
     if (!sideBySide()) return;
-    const rows = listHolder.current?.querySelectorAll<HTMLElement>("[data-stop-id]") ?? [];
-    const row = [...rows].find((r) => r.dataset.stopId === key);
+    const rows = listHolder.current?.querySelectorAll<HTMLElement>("[data-stop-id], [data-connection-id]") ?? [];
+    // A connection's two ends are keyed "<id>:from" and "<id>:to" on the map.
+    const id = key.split(":")[0];
+    const row = [...rows].find((r) => (r.dataset.stopId ?? r.dataset.connectionId) === id);
     row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
   // "Show on map" (a phone's row): up to the map, with the stop's popup open.
@@ -127,14 +140,27 @@ export function ItineraryPage({
     setMapRequest({ key: stopId });
   };
 
-  /** Shows the move at once, sends it, and lets the server's answer replace it. */
-  const commit = (m: StopMove, local: Order) => {
-    const stop = byId.get(m.stopId);
-    if (!stop) return;
+  /**
+   * Shows the move at once, sends it, and lets the server's answer replace
+   * it. The position counts stops and connections together, which is what
+   * both move_stop and move_connection take.
+   */
+  const commit = (m: ItemMove, local: Order) => {
+    const item = byId.get(m.id);
+    if (!item) return;
     setPending(local);
     inFlight.current += 1;
-    move
-      .mutateAsync({ tripId, stopId: m.stopId, placeName: stop.placeName, position: m.position })
+    const sent =
+      item.type === "stop"
+        ? move.mutateAsync({
+            tripId,
+            stopId: item.id,
+            placeName: item.stop.placeName,
+            position: m.position,
+            stopNumber: stopNumberIn(local, new Set(stopById.keys()), item.id) ?? undefined,
+          })
+        : moveConnection.mutateAsync({ tripId, connectionId: item.id, mode: item.connection.mode, name: item.connection.name, position: m.position });
+    sent
       .catch(() => {
         // The error is a toast; the server's order comes back below.
       })
@@ -153,13 +179,17 @@ export function ItineraryPage({
   const close = (next: boolean) => {
     if (!next) setOpen(false);
   };
-  const dialogStop = dialog && "stopId" in dialog ? (byId.get(dialog.stopId) ?? null) : null;
+  const dialogStop = dialog && "stopId" in dialog ? (stopById.get(dialog.stopId) ?? null) : null;
+  const dialogConnection = dialog && "connectionId" in dialog ? (connectionById.get(dialog.connectionId) ?? null) : null;
 
-  const nightsShown = stops.reduce((sum, s) => sum + nightsOf(s).value, 0);
+  // Nights at the stops as shown (a stepper tap counts at once) plus the nights on board.
+  const nightsShown = stops.reduce((sum, s) => sum + nightsOf(s).value, 0) + itinerary.summary.nightsOnBoard;
   const hasOrigin = Boolean(trip.origin && trip.origin.lat !== null && trip.origin.lon !== null);
   const mapLabel = `Map of the route: ${[
     ...(hasOrigin && trip.origin ? [trip.origin.name] : []),
-    ...itinerary.stops.map((s) => s.placeName),
+    ...itemsOf(itinerary).map((i) =>
+      i.type === "stop" ? i.stop.placeName : `${connectionModeLabel(i.connection.mode).toLowerCase()} from ${i.connection.fromName} to ${i.connection.toName}`,
+    ),
     ...(hasOrigin && trip.origin ? [trip.origin.name] : []),
   ].join(", ")}.`;
 
@@ -209,6 +239,11 @@ export function ItineraryPage({
               A dotted line is a leg that includes a ferry or car shuttle train.
             </p>
           ) : null}
+          {hasConnection ? (
+            <p className="text-sm text-muted-foreground">
+              A blue dashed line is a chosen connection, between its two ends; it is not drawn along the real route.
+            </p>
+          ) : null}
         </div>
 
         <section ref={listHolder} aria-labelledby={stopsHeading} className={cn(SPLIT_MAIN, "flex flex-col gap-1")}>
@@ -236,7 +271,9 @@ export function ItineraryPage({
 
           <StopList
             itineraryName={itinerary.name}
-            stops={stops}
+            items={items}
+            // Only this itinerary's own legs, as the server has them: not while a move is on its way.
+            serverLegs={current ? itinerary.summary.legs : null}
             itineraries={itineraries}
             origin={trip.origin}
             startDate={trip.startDate}
@@ -246,11 +283,7 @@ export function ItineraryPage({
             violationContext={{ legs: itinerary.summary.legs, mode: trip.transportMode }}
             nightsOf={nightsOf}
             stopHref={(stopId) => stopPath(tripId, stopId)}
-            legHref={(from, to) => {
-              // Only this itinerary's own legs, as the server has them: not while a move is on its way.
-              const leg = current ? itinerary.summary.legs.find((l) => l.fromStopId === from && l.toStopId === to) : undefined;
-              return leg ? legPath(tripId, itinerary.id, leg.index) : undefined;
-            }}
+            legHref={(index) => legPath(tripId, itinerary.id, index)}
             linkState={linkState}
             hotStopId={hot}
             onHotStop={setHot}
@@ -259,12 +292,19 @@ export function ItineraryPage({
             onMove={commit}
             onEdit={(stop) => show({ kind: "edit-stop", stopId: stop.id })}
             onRemove={(stop) => show({ kind: "remove-stop", stopId: stop.id })}
+            onEditConnection={(c) => show({ kind: "edit-connection", connectionId: c.id })}
+            onRemoveConnection={(c) => show({ kind: "remove-connection", connectionId: c.id })}
           />
 
           {editing ? (
-            <Button variant="ghost" className="mt-1 -ml-3 self-start text-muted-foreground" onClick={() => show({ kind: "add-stop" })}>
-              <Plus /> Add a stop
-            </Button>
+            <div className="mt-1 -ml-3 flex flex-wrap gap-x-2">
+              <Button variant="ghost" className="text-muted-foreground" onClick={() => show({ kind: "add-stop" })}>
+                <Plus /> Add a stop
+              </Button>
+              <Button variant="ghost" className="text-muted-foreground" onClick={() => show({ kind: "add-connection" })}>
+                <Plus /> Add a connection
+              </Button>
+            </div>
           ) : null}
         </section>
 
@@ -287,6 +327,25 @@ export function ItineraryPage({
         place={dialogStop ? { id: dialogStop.placeId, name: dialogStop.placeName, description: dialogStop.description } : null}
       />
       <AddStopSheet open={open && dialog?.kind === "add-stop"} onOpenChange={close} tripId={tripId} itinerary={itinerary} />
+      <ConnectionSheet
+        open={open && (dialog?.kind === "add-connection" || dialog?.kind === "edit-connection")}
+        onOpenChange={close}
+        tripId={tripId}
+        itinerary={itinerary}
+        connection={dialog?.kind === "edit-connection" ? dialogConnection : null}
+      />
+      <ConfirmDialog
+        open={open && dialog?.kind === "remove-connection"}
+        onOpenChange={close}
+        title={dialogConnection ? `Remove ${theConnection(dialogConnection)}?` : "Remove?"}
+        description="The route goes by road between its neighbours again. Its two places stay in Places. You can undo this right after."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={() =>
+          dialogConnection &&
+          removeConnection.mutate({ tripId, connectionId: dialogConnection.id, mode: dialogConnection.mode, name: dialogConnection.name })
+        }
+      />
       <ConfirmDialog
         open={open && dialog?.kind === "remove-stop"}
         onOpenChange={close}

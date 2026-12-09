@@ -9,8 +9,11 @@ import { itinerariesQuery } from "@/lib/queries/itineraries";
 import { tripQuery } from "@/lib/queries/trips";
 import { legShape } from "@/lib/route-shape";
 import { itinerariesPath, itineraryPath, legPath } from "@/lib/stop-paths";
-import { legLimit, legParts, travelWord, type LegParts } from "@/lib/travel";
-import type { ItineraryView, TripDetail } from "@/lib/types";
+import { connectionModeLabel, enteredDuration, legLimit, legParts, straightLineKm, travelWord, type LegParts } from "@/lib/travel";
+import type { ConnectionView, ItineraryView, TripDetail } from "@/lib/types";
+import { nights, shortDate } from "@/lib/format";
+import { ModeIcon } from "@/components/itinerary/ConnectionRow";
+import { IdeaLink } from "@/components/place/IdeaLink";
 import { ASIDE_MAP_HEIGHT, SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { BackLink } from "@/screens/stop/BackLink";
@@ -64,9 +67,13 @@ function LegDetail({ tripId, trip, itinerary, index }: { tripId: string; trip: T
   const legs = itinerary.summary.legs;
   const shape = useMemo(() => legShape(itinerary, trip.origin, index), [itinerary, trip.origin, index]);
   const parts = legParts(leg);
-  const limit = legLimit(leg, trip.maxDriveHoursPerLeg, trip.transportMode);
+  // Measured per travel day (decision 58): a leg that shares its day with others is said with them.
+  const limit = legLimit(leg, trip.maxDriveHoursPerLeg, trip.transportMode, itinerary.summary.drivingDays);
+  const connection = leg.type === "connection" ? itinerary.connections.find((c) => c.id === leg.connection?.connectionId) : undefined;
   // The limit has its own sentence below the breakdown; the rest is said as elsewhere.
-  const violations = itinerary.violations.filter((v) => v.legIndex === index && v.code !== "leg_too_long");
+  const violations = itinerary.violations.filter(
+    (v) => (v.legIndex === index || (connection !== undefined && v.connectionId === connection.id)) && v.code !== "leg_too_long",
+  );
   // Moving between legs keeps the way back to where the first one was opened from.
   const step = (to: number) => ({ to: legPath(tripId, itinerary.id, to), state: location.state, replace: true });
   const prev = legs[index - 1];
@@ -86,7 +93,7 @@ function LegDetail({ tripId, trip, itinerary, index }: { tripId: string; trip: T
       {/* Wide: the breakdown and the other legs on the left, the map beside them. */}
       <div className={SPLIT}>
         <section aria-label="What the leg consists of" className={cn(SPLIT_MAIN, "flex flex-col gap-3")}>
-          <Breakdown parts={parts} word={travelWord(trip.transportMode)} />
+          {connection ? <ConnectionBreakdown connection={connection} /> : <Breakdown parts={parts} word={travelWord(trip.transportMode)} />}
           {limit ? <p className={cn("text-[15px] leading-snug", limit.over ? "text-attention" : "text-muted-foreground")}>{limit.text}</p> : null}
           <Sentences violations={violations} context={{ legs, mode: trip.transportMode }} />
         </section>
@@ -128,6 +135,59 @@ function LegDetail({ tripId, trip, itinerary, index }: { tripId: string; trip: T
         </nav>
       </div>
     </article>
+  );
+}
+
+/**
+ * A chosen connection's leg (decision 58): what it is and its figures, each
+ * said for what it is: the duration as entered from the timetable, the
+ * distance as a straight line, never driving.
+ */
+function ConnectionBreakdown({ connection: c }: { connection: ConnectionView }) {
+  const row = "flex items-baseline justify-between gap-4 py-2.5";
+  const when =
+    c.departureDate && c.arrivalDate
+      ? c.departureDate === c.arrivalDate
+        ? shortDate(c.departureDate)
+        : `${shortDate(c.departureDate)} to ${shortDate(c.arrivalDate)}`
+      : null;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex items-center gap-2 text-[17px]">
+        <ModeIcon mode={c.mode} className="size-5 shrink-0 text-connection" />
+        <span>
+          {connectionModeLabel(c.mode)} · <span className="wrap-anywhere">{c.name}</span>
+        </span>
+      </p>
+      <dl className="flex flex-col divide-y divide-border border-y text-[17px]">
+        <div className={row}>
+          <dt>Duration</dt>
+          <dd className="text-right tabular-nums">{enteredDuration(c.durationMinutes)}</dd>
+        </div>
+        <div className={row}>
+          <dt>Distance</dt>
+          <dd className="text-right tabular-nums">{straightLineKm(c.distanceKm)}</dd>
+        </div>
+        {c.nightsOnBoard > 0 ? (
+          <div className={row}>
+            <dt>On board</dt>
+            <dd className="text-right tabular-nums">{nights(c.nightsOnBoard)}</dd>
+          </div>
+        ) : null}
+        {when ? (
+          <div className={row}>
+            <dt>{c.departureDate === c.arrivalDate ? "Date" : "Dates"}</dt>
+            <dd className="text-right">{when}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <p className="text-sm text-muted-foreground">
+        The duration was entered from the operator&rsquo;s timetable; the distance is only the straight line between the two ends.
+        {c.carriesCar ? " The car goes along." : " The car does not go along: the drives to and from it are still driving."}
+      </p>
+      {c.link ? <IdeaLink link={c.link} /> : null}
+      {c.note.trim() ? <p className="text-[15px] whitespace-pre-line">{c.note}</p> : null}
+    </div>
   );
 }
 

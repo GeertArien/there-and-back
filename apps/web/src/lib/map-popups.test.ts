@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { shortRange } from "./format";
-import { legPopup, markerLabel, originPopup, stopPopup, withPopups } from "./map-popups";
+import { connectionPopup, legPopup, markerLabel, originPopup, stopPopup, withPopups } from "./map-popups";
 import { routeShape } from "./route-shape";
-import { itinerary } from "./testing/fixtures";
+import { connection, ferryItinerary, itinerary } from "./testing/fixtures";
 import { legText } from "./travel";
 
 const antwerp = { name: "Antwerp", lat: 51.22, lon: 4.4 };
@@ -58,5 +58,29 @@ describe("the itinerary map's popups", () => {
     expect(markerLabel({ kind: "stop", name: "Bath", number: 2 }, 7, "3 nights")).toBe("Stop 2 of 7: Bath, 3 nights");
     expect(markerLabel({ kind: "origin", name: "Antwerp", number: null }, 7)).toBe("Antwerp, start and end of the route");
     expect(markerLabel({ kind: "place", name: "Rye", number: null }, 0)).toBe("Rye");
+  });
+});
+
+describe("a chosen connection's popups", () => {
+  it("the line: mode and name, from → to, entered duration and nights on board, and Open leg", () => {
+    expect(connectionPopup(connection("c1"), "/legs/1")).toEqual({
+      title: "Ferry: DFDS IJmuiden – Newcastle",
+      detail: ["IJmuiden ferry terminal → North Shields ferry terminal", "16 h 15, as entered · 1 night on board"],
+      link: { href: "/legs/1", label: "Open leg" },
+    });
+    // A daytime connection without a duration yet.
+    expect(connectionPopup(connection("c2", { durationMinutes: null, nightsOnBoard: 0 }), "/legs/3").detail[1]).toBe("duration not known yet");
+  });
+
+  it("on the itinerary's map: the connection's line and its ports get theirs, the roads keep the leg popup", () => {
+    const it = ferryItinerary();
+    const shape = withPopups(routeShape(it, antwerp), it, { mode: "car", stopHref: (id) => `/stops/${id}`, legHref: (i) => `/legs/${i}` });
+    const line = shape.lines.find((l) => l.kind === "connection")!;
+    expect(line.popup?.title).toBe("Ferry: DFDS IJmuiden – Newcastle");
+    expect(line.popup?.link?.href).toBe("/legs/1");
+    expect(shape.lines[0]!.popup?.title).toBe("Antwerp → IJmuiden ferry terminal");
+    const port = shape.markers.find((m) => m.key === "c1:to")!;
+    expect(port.popup).toEqual({ title: "North Shields ferry terminal", detail: ['Arrival of the ferry "DFDS IJmuiden – Newcastle"'] });
+    expect(markerLabel(port, 2)).toBe("North Shields ferry terminal");
   });
 });

@@ -7,7 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@/lib/query-client";
 import { queryKeys } from "@/lib/queries/keys";
 import { PLACES_VIEW_KEY } from "@/lib/place-groups";
-import { place } from "@/lib/testing/fixtures";
+import { ferryItinerary, place } from "@/lib/testing/fixtures";
 import type { PlaceSummary } from "@/lib/types";
 import { countsText, PlacesSection, usedInText } from "./PlacesSection";
 
@@ -31,6 +31,9 @@ function mount(places: PlaceSummary[]) {
   // As loaded: the list shows without a request.
   client.setQueryData(queryKeys.places("t1"), places);
   client.setQueryDefaults(queryKeys.places("t1"), { staleTime: Infinity });
+  // The itineraries say which mode a port's connection has.
+  client.setQueryData(queryKeys.itineraries("t1"), [ferryItinerary()]);
+  client.setQueryDefaults(queryKeys.itineraries("t1"), { staleTime: Infinity });
   act(() =>
     root.render(
       <QueryClientProvider client={client}>
@@ -137,5 +140,34 @@ describe("the Places list", () => {
     expect(usedInText({ usedIn: [use(1), use(2), use(3), use(4)] })).toBe("In “Route 1”, “Route 2” and 2 more");
     expect(countsText({ ideasCount: 2, commentsCount: 0 })).toBe("2 ideas");
     expect(countsText({ ideasCount: 0, commentsCount: 0 })).toBe("");
+  });
+});
+
+describe("ports and stations in the Places list", () => {
+  const port = (id: string, name: string, region: string) =>
+    summary({
+      id,
+      name,
+      region,
+      usedAsPort: true,
+      ideasCount: 0,
+      commentsCount: 0,
+      usedIn: [{ as: "port", itineraryId: "i1", itineraryName: "By ferry", connectionId: "c1", connectionName: "DFDS IJmuiden – Newcastle", end: "from" }],
+    });
+
+  it("lists places that are only a connection's end last, under their own heading, said as a port", () => {
+    mount([port("p-ijmuiden", "IJmuiden ferry terminal", "North Holland"), summary({ id: "p1", name: "York", region: "England", stars: 2 })]);
+    expect(headings()).toEqual(["England", "Ports and stations"]);
+    expect(names()).toEqual(["York", "IJmuiden ferry terminal"]);
+    expect(rows()[1]!.textContent).toContain("Ferry port for DFDS IJmuiden – Newcastle in “By ferry”");
+    // Its stars can still be given.
+    expect(rows()[1]!.querySelectorAll('[role="radio"]')).toHaveLength(3);
+  });
+
+  it("keeps them last in the stars view too", () => {
+    mount([port("p-ijmuiden", "IJmuiden ferry terminal", "North Holland"), summary({ id: "p1", name: "York", region: "England" })]);
+    act(() => button("By stars").click());
+    expect(names()).toEqual(["York", "IJmuiden ferry terminal"]);
+    expect(headings()).toEqual(["Ports and stations"]);
   });
 });

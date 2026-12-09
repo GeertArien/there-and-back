@@ -1,5 +1,5 @@
 // Ideas as the stop detail and the "To book ahead" list show them.
-import type { ItineraryView } from "@/lib/types";
+import type { BookAheadItem, ItineraryView } from "@/lib/types";
 
 /**
  * A link's host, as people recognise a site: "visitbath.co.uk" for
@@ -33,8 +33,7 @@ export function groupBookAhead(itinerary: Pick<ItineraryView, "stops" | "summary
   const order = new Map(itinerary.stops.map((s, i) => [s.id, i]));
   const groups = new Map<string, BookAheadGroup>();
   for (const item of itinerary.summary.bookAhead) {
-    // Chosen connections to book (decision 58) are not grouped by stop; the
-    // screens for them come later.
+    // Chosen connections to book (decision 58) are not grouped by stop: see bookAheadEntries.
     if (item.type !== "idea") continue;
     let group = groups.get(item.stopId);
     if (!group) {
@@ -45,4 +44,28 @@ export function groupBookAhead(itinerary: Pick<ItineraryView, "stops" | "summary
   }
   const rank = (id: string) => order.get(id) ?? Number.MAX_SAFE_INTEGER;
   return [...groups.values()].sort((a, b) => rank(a.stopId) - rank(b.stopId));
+}
+
+/** A chosen connection to book (decision 58), as the book-ahead list shows it. */
+export type BookAheadConnection = Extract<BookAheadItem, { type: "connection" }>;
+
+/** One entry of the book-ahead list: a stop with its ideas, or a connection. */
+export type BookAheadEntry = { kind: "stop"; group: BookAheadGroup } | { kind: "connection"; connection: BookAheadConnection };
+
+/**
+ * The whole book-ahead list in route order: the stops' groups of ideas
+ * (groupBookAhead) and, between them where they come in the route, every
+ * chosen connection, since a ferry or a flight is booked ahead too.
+ */
+export function bookAheadEntries(itinerary: Pick<ItineraryView, "stops" | "summary"> & { items?: ItineraryView["items"] }): BookAheadEntry[] {
+  const order = new Map((itinerary.items ?? itinerary.stops.map((s) => ({ id: s.id }))).map((item, i) => [item.id, i]));
+  const rank = (id: string) => order.get(id) ?? Number.MAX_SAFE_INTEGER;
+  const entries: Array<{ entry: BookAheadEntry; at: number }> = [
+    ...groupBookAhead(itinerary).map((group) => ({ entry: { kind: "stop" as const, group }, at: rank(group.stopId) })),
+    ...itinerary.summary.bookAhead
+      .filter((item): item is BookAheadConnection => item.type === "connection")
+      .map((connection) => ({ entry: { kind: "connection" as const, connection }, at: rank(connection.connectionId) })),
+  ];
+  // A stable sort: entries the order does not know keep the summary's order, at the end.
+  return entries.sort((a, b) => a.at - b.at).map((e) => e.entry);
 }

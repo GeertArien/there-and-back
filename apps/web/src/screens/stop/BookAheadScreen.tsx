@@ -30,7 +30,9 @@ export function BookAheadScreen() {
             <h2 id="book-ahead-heading" className="font-display text-3xl leading-tight">
               To book ahead
             </h2>
-            <p className="text-muted-foreground">In &ldquo;{itinerary.name}&rdquo;, stop by stop.</p>
+            <p className="text-muted-foreground">
+              In &ldquo;{itinerary.name}&rdquo;, stop by stop{itinerary.connections.length > 0 ? ", with the connections to book" : ""}.
+            </p>
           </header>
           <BookAheadList tripId={tripId} itinerary={itinerary} linkState={linkState} />
         </section>

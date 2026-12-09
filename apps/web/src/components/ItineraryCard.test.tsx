@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { shortDate } from "@/lib/format";
-import { itinerary } from "@/lib/testing/fixtures";
+import { ferryItinerary, itinerary } from "@/lib/testing/fixtures";
 import type { ItineraryView } from "@/lib/types";
 import { ItineraryCard } from "./ItineraryCard";
 
@@ -77,6 +77,8 @@ describe("the itinerary card on Itineraries", () => {
       totalCrossingMinutes: null,
       crossingsCount: null,
       longestLeg: { index: 2, durationMinutes: 420, drivingMinutes: null },
+      // The same day as the server gives it since decision 58: its crossings unknown, so no driving figure.
+      longestDrive: { ...itinerary().summary.longestDrive!, drivingMinutes: null, crossingMinutes: null, crossingsKnown: false },
     };
     const { text } = render(it);
     expect(text).toContain("5 nights Door to door 14 h 30 · 1,090 km");
@@ -145,5 +147,14 @@ describe("the itinerary card on Itineraries", () => {
     const { html } = render(itinerary());
     expect(html).toContain('aria-label="Actions for Slow South"');
     expect(html).toContain('aria-label="Map of the route: Antwerp, Canterbury, Bath, Antwerp."');
+  });
+
+  it("shows a connection as a quiet row in the sequence, and in the totals", () => {
+    const { text } = render(ferryItinerary());
+    expect(text).toContain("Ferry · DFDS IJmuiden – Newcastle 1 night on board IJmuiden ferry terminal → North Shields ferry terminal");
+    expect(text).toMatch(/North Shields ferry terminal · \S+.* Newcastle upon Tyne 2 nights/);
+    expect(text).toContain("5 nights, 1 of them on board");
+    expect(text).toContain("1 connection 16 h 15 · about 487 km");
+    expect(text).not.toContain("Ferry driving");
   });
 });

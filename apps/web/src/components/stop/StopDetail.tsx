@@ -11,7 +11,7 @@ import { StarMark } from "@/components/place/Stars";
 import { Gallery } from "@/components/pictures/Gallery";
 import { nights, shortDate } from "@/lib/format";
 import { legPath, placePath, type FromState } from "@/lib/stop-paths";
-import type { TransportMode } from "@/lib/travel";
+import { portUseText, type TransportMode } from "@/lib/travel";
 import type { ItineraryView, StopView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BookAheadList } from "./BookAheadList";
@@ -50,6 +50,7 @@ export function StopDetail({
   const legs = itinerary.summary.legs;
   const arriving = legs.find((l) => l.toStopId === stop.id);
   const leaving = legs.find((l) => l.fromStopId === stop.id);
+  const ports = (itinerary.connections ?? []).filter((c) => c.fromPlaceId === stop.placeId || c.toPlaceId === stop.placeId);
 
   return (
     // Wide: the stop and its place on the left, the map beside them; on a phone the map comes before the place.
@@ -115,6 +116,12 @@ export function StopDetail({
             <p className="text-sm text-muted-foreground">
               Shared by every itinerary that goes to {stop.placeName}; changed on its own page.
             </p>
+            {/* A stop at a terminal itself (decision 58): said quietly, once per connection. */}
+            {ports.map((c) => (
+              <p key={c.id} className="text-sm text-muted-foreground">
+                Also the {portUseText({ connectionName: c.name, itineraryName: itinerary.name }, c.mode).replace(/^./, (s) => s.toLowerCase())}.
+              </p>
+            ))}
           </div>
           <section aria-label="Description">
             {stop.description.trim() ? (

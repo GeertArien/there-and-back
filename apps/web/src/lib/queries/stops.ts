@@ -38,7 +38,10 @@ export const placesQuery = (query: string, country?: string) =>
 export interface MoveVars extends Trip {
   stopId: string;
   placeName: string;
+  /** 0-based, stops and connections counted together (decision 58). */
   position: number;
+  /** Its number among the stops after the move, for the notice; the position when left out (no connections). */
+  stopNumber?: number;
 }
 
 /**
@@ -50,7 +53,7 @@ export const moveStopMutation = mutationOptions({
   mutationKey: ["move_stop"],
   mutationFn: ({ stopId, position }: MoveVars) => moveStop(stopId, { position }),
   onSuccess: (result, vars, _ctx, { client }) =>
-    done(client, vars.tripId, `Moved ${vars.placeName} to stop ${vars.position + 1}.`, result.changeId, result.notices),
+    done(client, vars.tripId, `Moved ${vars.placeName} to stop ${vars.stopNumber ?? vars.position + 1}.`, result.changeId, result.notices),
 });
 
 /** update_stop with only the nights: the stepper's requests. Errors are a toast. */
