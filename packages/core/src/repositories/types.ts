@@ -109,6 +109,58 @@ export interface StopRecord extends StopRow {
   place: StopPlace;
 }
 
+/**
+ * How a chosen connection travels (decision 58). `ferry` and `car_train`
+ * carry the car; the others do not.
+ */
+export type ConnectionMode = "ferry" | "car_train" | "flight" | "train" | "coach" | "other";
+
+export const CONNECTION_MODES: readonly ConnectionMode[] = ["ferry", "car_train", "flight", "train", "coach", "other"];
+
+/** A chosen connection's own row (decision 58). */
+export interface ConnectionRow {
+  id: string;
+  itineraryId: string;
+  /** In the itinerary's one sequence of stops and connections. */
+  position: number;
+  fromPlaceId: string;
+  toPlaceId: string;
+  mode: ConnectionMode;
+  name: string;
+  /** Entered from a timetable; null = not known yet. */
+  durationMinutes: number | null;
+  nightsOnBoard: number;
+  link: string | null;
+  note: string;
+  createdAt: Date;
+}
+
+export interface ConnectionRecord extends ConnectionRow {
+  fromPlace: PlaceRow;
+  toPlace: PlaceRow;
+}
+
+/** What a connection holds besides its ids, position and places. */
+export interface ConnectionFields {
+  mode: ConnectionMode;
+  name: string;
+  durationMinutes: number | null;
+  nightsOnBoard: number;
+  link: string | null;
+  note: string;
+}
+
+export interface NewConnection extends ConnectionFields {
+  fromPlaceId: string;
+  toPlaceId: string;
+}
+
+/** One item of an itinerary's sequence. */
+export interface ItemRef {
+  type: "stop" | "connection";
+  id: string;
+}
+
 /** An itinerary's own row. */
 export interface ItineraryRow {
   id: string;
@@ -125,11 +177,14 @@ export interface ItineraryRow {
 export interface ItineraryRecord extends ItineraryRow {
   /** Ordered by position. */
   stops: StopRecord[];
+  /** Ordered by position; the positions are shared with the stops (decision 58). */
+  connections: ConnectionRecord[];
 }
 
-/** An itinerary and its stop rows, as undo writes them back. */
+/** An itinerary with its stop and connection rows, as undo writes them back. */
 export interface ItineraryWithStopRows extends ItineraryRow {
   stops: StopRow[];
+  connections: ConnectionRow[];
 }
 
 /** One stop that uses a place, and the itinerary it is in. */
@@ -138,6 +193,19 @@ export interface PlaceUse {
   stopId: string;
   nights: number;
   stopPosition: number;
+  itineraryId: string;
+  itineraryName: string;
+  itineraryPosition: number;
+}
+
+/** One connection that starts or ends at a place, and the itinerary it is in. */
+export interface PortUse {
+  placeId: string;
+  connectionId: string;
+  connectionName: string;
+  /** "from": the place is where it departs; "to": where it arrives. */
+  end: "from" | "to";
+  position: number;
   itineraryId: string;
   itineraryName: string;
   itineraryPosition: number;
@@ -233,13 +301,19 @@ export interface ItineraryRepository {
 
   createStop(itineraryId: string, data: NewStop & { position: number }): Promise<StopRecord>;
   updateStop(id: string, data: { placeId?: string; nights?: number }): Promise<void>;
-  /**
-   * Puts exactly these stops, in this order, into the itinerary with
-   * positions 0..n-1. A stop from another itinerary moves here on its own
-   * row, so its id stays.
-   */
-  placeStops(itineraryId: string, orderedStopIds: string[]): Promise<void>;
   deleteStop(id: string): Promise<void>;
+
+  findConnection(id: string): Promise<ConnectionRecord | null>;
+  createConnection(itineraryId: string, data: NewConnection & { position: number }): Promise<ConnectionRecord>;
+  updateConnection(id: string, data: Partial<NewConnection>): Promise<void>;
+  deleteConnection(id: string): Promise<void>;
+
+  /**
+   * Puts exactly these stops and connections, in this order, into the
+   * itinerary with positions 0..n-1 over both (decision 58: one sequence). A
+   * stop from another itinerary moves here on its own row, so its id stays.
+   */
+  placeItems(itineraryId: string, ordered: ItemRef[]): Promise<void>;
 
   /**
    * Puts itineraries back exactly as given, with their original ids: a null
@@ -258,9 +332,11 @@ export interface PlaceRepository {
   findAt(tripId: string, lat: number, lon: number): Promise<PlaceRow[]>;
   /** The stops that use these places, with their itineraries. */
   uses(placeIds: string[]): Promise<PlaceUse[]>;
+  /** The connections that start or end at these places, with their itineraries (decision 58). */
+  portUses(placeIds: string[]): Promise<PortUse[]>;
   create(tripId: string, data: NewPlace): Promise<PlaceRecord>;
   update(id: string, data: Partial<PlaceFields>): Promise<void>;
-  /** Deletes the place with its ideas and comments. No stop may use it. */
+  /** Deletes the place with its ideas and comments. No stop or connection may use it. */
   delete(id: string): Promise<void>;
 
   findIdea(id: string): Promise<IdeaRecord | null>;
@@ -383,7 +459,7 @@ export interface MemberRecord {
 }
 
 /** What a trip-scoped id points at: the kinds of id a tool can be given. */
-export type TripRefKind = "trip" | "itinerary" | "stop" | "place" | "idea" | "comment" | "change";
+export type TripRefKind = "trip" | "itinerary" | "stop" | "connection" | "place" | "idea" | "comment" | "change";
 
 export interface MemberRepository {
   /** The owner first, then by when they joined. */
