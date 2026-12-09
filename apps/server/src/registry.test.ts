@@ -321,12 +321,13 @@ describe("the OpenAPI document of the real registry", () => {
     );
   const operation = (id: string) => operations().find((o) => o.op.operationId === id)!.op;
 
-  it("lists all 35 tools, one operation each", () => {
+  it("lists all 39 tools, one operation each", () => {
     const ids = operations().map((o) => o.op.operationId).filter(Boolean);
-    // 21 from stage 1, the eight place tools (decision 48) and the five
-    // sharing tools (decision 51), refresh_place_images (decision 56). Web search is no longer one of them: it
+    // 21 from stage 1, the eight place tools (decision 48), the five sharing
+    // tools (decision 51), refresh_place_images (decision 56) and the four
+    // connection tools (decision 59). Web search is no longer one of them: it
     // comes from tool servers, which are the assistant's only (decision 53).
-    expect(TOOLS).toHaveLength(35);
+    expect(TOOLS).toHaveLength(39);
     expect(ids).not.toContain("web_search");
     // Plus the live and assistant routes, which are not tools.
     expect(ids.sort()).toEqual([...TOOLS.map((t) => t.name), ...NON_TOOL_OPERATIONS].sort());

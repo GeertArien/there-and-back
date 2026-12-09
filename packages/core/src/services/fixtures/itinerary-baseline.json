@@ -1,0 +1,872 @@
+{
+  "uk": {
+    "stops": [
+      {
+        "id": "id0",
+        "itineraryId": "id1",
+        "placeId": "id2",
+        "placeName": "Canterbury",
+        "lat": 51.28003,
+        "lon": 1.08025,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 2,
+        "position": 0,
+        "arrivalDate": "2027-07-01",
+        "departureDate": "2027-07-03",
+        "ideas": []
+      },
+      {
+        "id": "id3",
+        "itineraryId": "id1",
+        "placeId": "id4",
+        "placeName": "Bath",
+        "lat": 51.38139,
+        "lon": -2.3597,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 3,
+        "position": 1,
+        "arrivalDate": "2027-07-03",
+        "departureDate": "2027-07-06",
+        "ideas": []
+      },
+      {
+        "id": "id5",
+        "itineraryId": "id1",
+        "placeId": "id6",
+        "placeName": "York",
+        "lat": 53.96566,
+        "lon": -1.07431,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 2,
+        "position": 2,
+        "arrivalDate": "2027-07-06",
+        "departureDate": "2027-07-08",
+        "ideas": []
+      },
+      {
+        "id": "id7",
+        "itineraryId": "id1",
+        "placeId": "id8",
+        "placeName": "Edinburgh",
+        "lat": 55.95335,
+        "lon": -3.18837,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "Scotland",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 3,
+        "position": 3,
+        "arrivalDate": "2027-07-08",
+        "departureDate": "2027-07-11",
+        "ideas": []
+      },
+      {
+        "id": "id9",
+        "itineraryId": "id1",
+        "placeId": "id10",
+        "placeName": "Oban",
+        "lat": 56.41202,
+        "lon": -5.47237,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "Scotland",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 4,
+        "arrivalDate": "2027-07-11",
+        "departureDate": "2027-07-12",
+        "ideas": []
+      },
+      {
+        "id": "id11",
+        "itineraryId": "id1",
+        "placeId": "id12",
+        "placeName": "Craignure",
+        "lat": 56.46841,
+        "lon": -5.70117,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "Scotland",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 5,
+        "arrivalDate": "2027-07-12",
+        "departureDate": "2027-07-13",
+        "ideas": []
+      }
+    ],
+    "summary": {
+      "totalNights": 12,
+      "endDate": "2027-07-13",
+      "legs": [
+        {
+          "index": 0,
+          "fromStopId": null,
+          "toStopId": "id0",
+          "fromName": "Antwerp",
+          "toName": "Canterbury",
+          "distanceKm": 295.8,
+          "durationMinutes": 213,
+          "crossings": [
+            {
+              "kind": "train",
+              "name": "Le Shuttle",
+              "distanceKm": 58.5,
+              "durationMinutes": 35
+            }
+          ],
+          "drivingDistanceKm": 237.3,
+          "drivingMinutes": 178,
+          "geometry": "_fswHwgzYj_Air@jfAj`DwsApjEpmLzo^lqBhnTplHz}MfcApyUf`EtoWxsCp~EmjKpjt@y~UflhAt{Jdpr@ftMl_Z{cAtdL`~CnmOKxkH`gDt~M~eD`p]hrDjxDhvC~}Zcf@`po@fiD|nB}tFx_OalI~cg@}vJlaSekFfpTij@p`Jf|BffZcpCl_A}nA~_Huo\\uqE"
+        },
+        {
+          "index": 1,
+          "fromStopId": "id0",
+          "toStopId": "id3",
+          "fromName": "Canterbury",
+          "toName": "Bath",
+          "distanceKm": 311,
+          "durationMinutes": 249,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": "es~wHq~qEoxRtz~S"
+        },
+        {
+          "index": 2,
+          "fromStopId": "id3",
+          "toStopId": "id5",
+          "fromName": "Bath",
+          "toName": "York",
+          "distanceKm": 390.2,
+          "durationMinutes": 312,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": "ulrxHb{kMuvwNu`zF"
+        },
+        {
+          "index": 3,
+          "fromStopId": "id5",
+          "toStopId": "id7",
+          "fromName": "York",
+          "toName": "Edinburgh",
+          "distanceKm": 336.6,
+          "durationMinutes": 269,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": "kdkhIlypEafcKz{{K"
+        },
+        {
+          "index": 4,
+          "fromStopId": "id7",
+          "toStopId": "id9",
+          "fromName": "Edinburgh",
+          "toName": "Oban",
+          "distanceKm": 200.1,
+          "durationMinutes": 177,
+          "crossings": [],
+          "drivingDistanceKm": 200.1,
+          "drivingMinutes": 177,
+          "geometry": "ukotIfwmRn\\oFfxDdzUoXns@jVjqCebAz|Cl`@ddF{rDvjBoaCvuIqwAdmRfn@d_Hwx@npNypAtxFsrF`wGiH`aGs`ChwGwbBrlLovIpwFesDbePahCmHwd@lyGkpBhtGow@hwHcyC`_B}l@zpKqtFr^ciA`bEuuAzmA}}E}F{uCudGyo@vAwvCrkC}rA|jD}|Ahk@iVbqAtzBh~LnCvzGdkAp{MdpB`kImZnpCcrGx{Oix@x`GztA`eLd|DfbInHfbVau@xaF~rCt}Hg}A|bMizDpxKr`@v|AucB|bH_FbwEgaBr`Fz}@lwNfzCtnFrmAtW"
+        },
+        {
+          "index": 5,
+          "fromStopId": "id9",
+          "toStopId": "id11",
+          "fromName": "Oban",
+          "toName": "Craignure",
+          "distanceKm": 121.1,
+          "durationMinutes": 131,
+          "crossings": [
+            {
+              "kind": "ferry",
+              "name": "Corran Ferry",
+              "distanceKm": 0.5,
+              "durationMinutes": 5
+            },
+            {
+              "kind": "ferry",
+              "name": "Lochaline - Fishnish",
+              "distanceKm": 3.6,
+              "durationMinutes": 20
+            }
+          ],
+          "drivingDistanceKm": 117,
+          "drivingMinutes": 106,
+          "geometry": "u}hwIpyk`@ig@rTysA{bCku@_f@sx@_~BkDkaDcTqeAu_E`xA}cCkeBqk@wyBsu@eeIitB}tAc^}kAwYpFaHd`D}j@h|Eyj@|a@ii@~}BqpA{t@mSjRiyA_{Ac|DuwI{RyaBge@u_A{`B}~B}xA_|@}nAinCyMueGdTgu@oMhr@qrApJwS`{GsbAyO}p@pb@w@jeArN`Br{@dnF_Lp~Bn|Af|BpkBbaHac@j`GgJdsOgSbgDrEjx@rb@dTtOzyKp\\jm@vJzyAfdB|bB`q@iNtlAihBbAvkBf]~jAx`FrmClh@f~@f@rtJvnAllA`aAi@huCpvCrfA_Ut|AxaF~Vwv@ji@rF|Qs}BxxAmnBfg@cmEfsAk`E"
+        },
+        {
+          "index": 6,
+          "fromStopId": "id11",
+          "toStopId": null,
+          "fromName": "Craignure",
+          "toName": "Antwerp",
+          "distanceKm": 1145.7,
+          "durationMinutes": 917,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": "q~swIhoxa@rz__@oys|@"
+        }
+      ],
+      "totalDistanceKm": 2800.5,
+      "totalDurationMinutes": 2268,
+      "totalDrivingDistanceKm": null,
+      "totalDrivingMinutes": null,
+      "totalCrossingDistanceKm": null,
+      "totalCrossingMinutes": null,
+      "crossingsCount": null,
+      "longestLeg": {
+        "index": 6,
+        "durationMinutes": 917,
+        "drivingMinutes": null
+      },
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "nights_total_mismatch",
+        "severity": "error",
+        "message": "The stops add up to 12 nights but the trip has 14; add 2 nights to stops or add a stop.",
+        "details": {
+          "expected": 14,
+          "actual": 12
+        }
+      },
+      {
+        "code": "leg_too_long",
+        "severity": "error",
+        "message": "The leg from Canterbury to Bath takes 4 h 09 in total, over the 4 h driving limit (whether a ferry or shuttle train is part of it is unknown); add a stop in between or replace one of the stops.",
+        "legIndex": 1,
+        "stopId": "id3",
+        "details": {
+          "leg": {
+            "index": 1,
+            "fromName": "Canterbury",
+            "toName": "Bath",
+            "fromStopId": "id0",
+            "toStopId": "id3"
+          },
+          "actualMinutes": 249,
+          "allowedMinutes": 240,
+          "drivingMinutes": null,
+          "crossingMinutes": null,
+          "durationMinutes": 249,
+          "crossingsKnown": false,
+          "note": "This leg's crossings are unknown, so its whole duration was compared with the driving limit."
+        }
+      },
+      {
+        "code": "leg_too_long",
+        "severity": "error",
+        "message": "The leg from Bath to York takes 5 h 12 in total, over the 4 h driving limit (whether a ferry or shuttle train is part of it is unknown); add a stop in between or replace one of the stops.",
+        "legIndex": 2,
+        "stopId": "id5",
+        "details": {
+          "leg": {
+            "index": 2,
+            "fromName": "Bath",
+            "toName": "York",
+            "fromStopId": "id3",
+            "toStopId": "id5"
+          },
+          "actualMinutes": 312,
+          "allowedMinutes": 240,
+          "drivingMinutes": null,
+          "crossingMinutes": null,
+          "durationMinutes": 312,
+          "crossingsKnown": false,
+          "note": "This leg's crossings are unknown, so its whole duration was compared with the driving limit."
+        }
+      },
+      {
+        "code": "leg_too_long",
+        "severity": "error",
+        "message": "The leg from York to Edinburgh takes 4 h 29 in total, over the 4 h driving limit (whether a ferry or shuttle train is part of it is unknown); add a stop in between or replace one of the stops.",
+        "legIndex": 3,
+        "stopId": "id7",
+        "details": {
+          "leg": {
+            "index": 3,
+            "fromName": "York",
+            "toName": "Edinburgh",
+            "fromStopId": "id5",
+            "toStopId": "id7"
+          },
+          "actualMinutes": 269,
+          "allowedMinutes": 240,
+          "drivingMinutes": null,
+          "crossingMinutes": null,
+          "durationMinutes": 269,
+          "crossingsKnown": false,
+          "note": "This leg's crossings are unknown, so its whole duration was compared with the driving limit."
+        }
+      },
+      {
+        "code": "leg_too_long",
+        "severity": "error",
+        "message": "The leg from Craignure to Antwerp takes 15 h 17 in total, over the 4 h driving limit (whether a ferry or shuttle train is part of it is unknown); add a stop in between or replace one of the stops.",
+        "legIndex": 6,
+        "details": {
+          "leg": {
+            "index": 6,
+            "fromName": "Craignure",
+            "toName": "Antwerp",
+            "fromStopId": "id11",
+            "toStopId": null
+          },
+          "actualMinutes": 917,
+          "allowedMinutes": 240,
+          "drivingMinutes": null,
+          "crossingMinutes": null,
+          "durationMinutes": 917,
+          "crossingsKnown": false,
+          "note": "This leg's crossings are unknown, so its whole duration was compared with the driving limit."
+        }
+      }
+    ]
+  },
+  "noOrigin": {
+    "stops": [
+      {
+        "id": "id0",
+        "itineraryId": "id1",
+        "placeId": "id2",
+        "placeName": "York",
+        "lat": 53.96566,
+        "lon": -1.07431,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 2,
+        "position": 0,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      },
+      {
+        "id": "id3",
+        "itineraryId": "id1",
+        "placeId": "id4",
+        "placeName": "Durham, County Durham",
+        "lat": 54.77701,
+        "lon": -1.57562,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 1,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      },
+      {
+        "id": "id5",
+        "itineraryId": "id1",
+        "placeId": "id6",
+        "placeName": "Alnwick",
+        "lat": 55.41334,
+        "lon": -1.70724,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 2,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      }
+    ],
+    "summary": {
+      "totalNights": 4,
+      "endDate": null,
+      "legs": [
+        {
+          "index": 0,
+          "fromStopId": "id0",
+          "toStopId": "id3",
+          "fromName": "York",
+          "toName": "Durham, County Durham",
+          "distanceKm": 115.6,
+          "durationMinutes": 90,
+          "crossings": [],
+          "drivingDistanceKm": 115.6,
+          "drivingMinutes": 90,
+          "geometry": "qekhI|wpErClw@cuI|~Aot@njEr^feDm~GhjF{nEpAk~EnwFefDrs@qjKfmOkuDf_Ce`X}yD}|Nnk@wvHiwGagHauAqgAba@ss@bbDu~CrbCsuDq|ByjI|k@e}DnyCi|AvoEfDxzJw|CdrMyBzhIewA~hC"
+        },
+        {
+          "index": 1,
+          "fromStopId": "id3",
+          "toStopId": "id5",
+          "fromName": "Durham, County Durham",
+          "toName": "Alnwick",
+          "distanceKm": 84.4,
+          "durationMinutes": 65,
+          "crossings": [],
+          "drivingDistanceKm": 84.4,
+          "drivingMinutes": 65,
+          "geometry": "_simIburH_lBy`HodAkd@wnF`TcbDr`GgjEmi@a{BzdKqpCblAogAbjIuu@j{@gyBg^a~H_tK{cRfvHq~DnbH{vO{nCcrEj~Cm|OoQccEwjEy_Ap_B"
+        }
+      ],
+      "totalDistanceKm": 200,
+      "totalDurationMinutes": 155,
+      "totalDrivingDistanceKm": 200,
+      "totalDrivingMinutes": 155,
+      "totalCrossingDistanceKm": 0,
+      "totalCrossingMinutes": 0,
+      "crossingsCount": 0,
+      "longestLeg": {
+        "index": 0,
+        "durationMinutes": 90,
+        "drivingMinutes": 90
+      },
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "origin_missing",
+        "severity": "warning",
+        "message": "The trip has no origin, so the drive out and back home is not counted; set it with update_brief."
+      }
+    ]
+  },
+  "oneStopNoOrigin": {
+    "stops": [
+      {
+        "id": "id0",
+        "itineraryId": "id1",
+        "placeId": "id2",
+        "placeName": "Bath",
+        "lat": 51.38139,
+        "lon": -2.3597,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 2,
+        "position": 0,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      }
+    ],
+    "summary": {
+      "totalNights": 2,
+      "endDate": null,
+      "legs": [],
+      "totalDistanceKm": 0,
+      "totalDurationMinutes": 0,
+      "totalDrivingDistanceKm": 0,
+      "totalDrivingMinutes": 0,
+      "totalCrossingDistanceKm": 0,
+      "totalCrossingMinutes": 0,
+      "crossingsCount": 0,
+      "longestLeg": null,
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "origin_missing",
+        "severity": "warning",
+        "message": "The trip has no origin, so the drive out and back home is not counted; set it with update_brief."
+      },
+      {
+        "code": "total_nights_missing",
+        "severity": "warning",
+        "message": "The trip has no total number of nights, so the nights cannot be checked; set totalNights with update_brief."
+      }
+    ]
+  },
+  "empty": {
+    "stops": [],
+    "summary": {
+      "totalNights": 0,
+      "endDate": null,
+      "legs": [],
+      "totalDistanceKm": 0,
+      "totalDurationMinutes": 0,
+      "totalDrivingDistanceKm": 0,
+      "totalDrivingMinutes": 0,
+      "totalCrossingDistanceKm": 0,
+      "totalCrossingMinutes": 0,
+      "crossingsCount": 0,
+      "longestLeg": null,
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "no_stops",
+        "severity": "error",
+        "message": "This itinerary has no stops yet; add overnight stops with add_stop."
+      },
+      {
+        "code": "total_nights_missing",
+        "severity": "warning",
+        "message": "The trip has no total number of nights, so the nights cannot be checked; set totalNights with update_brief."
+      }
+    ]
+  },
+  "cycling": {
+    "stops": [
+      {
+        "id": "id0",
+        "itineraryId": "id1",
+        "placeId": "id2",
+        "placeName": "Canterbury",
+        "lat": 51.28003,
+        "lon": 1.08025,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "England",
+        "country": "United Kingdom",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 0,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      }
+    ],
+    "summary": {
+      "totalNights": 1,
+      "endDate": null,
+      "legs": [
+        {
+          "index": 0,
+          "fromStopId": null,
+          "toStopId": "id0",
+          "fromName": "Antwerp",
+          "toName": "Canterbury",
+          "distanceKm": 300.4,
+          "durationMinutes": 1001,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": "}bswHeizYgoJrigS"
+        },
+        {
+          "index": 1,
+          "fromStopId": "id0",
+          "toStopId": null,
+          "fromName": "Canterbury",
+          "toName": "Antwerp",
+          "distanceKm": 300.4,
+          "durationMinutes": 1001,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": "es~wHq~qEfoJsigS"
+        }
+      ],
+      "totalDistanceKm": 600.8,
+      "totalDurationMinutes": 2002,
+      "totalDrivingDistanceKm": null,
+      "totalDrivingMinutes": null,
+      "totalCrossingDistanceKm": null,
+      "totalCrossingMinutes": null,
+      "crossingsCount": null,
+      "longestLeg": {
+        "index": 0,
+        "durationMinutes": 1001,
+        "drivingMinutes": null
+      },
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "total_nights_missing",
+        "severity": "warning",
+        "message": "The trip has no total number of nights, so the nights cannot be checked; set totalNights with update_brief."
+      },
+      {
+        "code": "leg_too_long",
+        "severity": "error",
+        "message": "The leg from Antwerp to Canterbury takes 16 h 41 in total, over the 6 h driving limit (whether a ferry or shuttle train is part of it is unknown); add a stop in between or replace one of the stops.",
+        "legIndex": 0,
+        "stopId": "id0",
+        "details": {
+          "leg": {
+            "index": 0,
+            "fromName": "Antwerp",
+            "toName": "Canterbury",
+            "fromStopId": null,
+            "toStopId": "id0"
+          },
+          "actualMinutes": 1001,
+          "allowedMinutes": 360,
+          "drivingMinutes": null,
+          "crossingMinutes": null,
+          "durationMinutes": 1001,
+          "crossingsKnown": false,
+          "note": "This leg's crossings are unknown, so its whole duration was compared with the driving limit."
+        }
+      },
+      {
+        "code": "leg_too_long",
+        "severity": "error",
+        "message": "The leg from Canterbury to Antwerp takes 16 h 41 in total, over the 6 h driving limit (whether a ferry or shuttle train is part of it is unknown); add a stop in between or replace one of the stops.",
+        "legIndex": 1,
+        "details": {
+          "leg": {
+            "index": 1,
+            "fromName": "Canterbury",
+            "toName": "Antwerp",
+            "fromStopId": "id0",
+            "toStopId": null
+          },
+          "actualMinutes": 1001,
+          "allowedMinutes": 360,
+          "drivingMinutes": null,
+          "crossingMinutes": null,
+          "durationMinutes": 1001,
+          "crossingsKnown": false,
+          "note": "This leg's crossings are unknown, so its whole duration was compared with the driving limit."
+        }
+      }
+    ]
+  },
+  "unroutable": {
+    "stops": [
+      {
+        "id": "id0",
+        "itineraryId": "id1",
+        "placeId": "id2",
+        "placeName": "Ghent",
+        "lat": 51.05434,
+        "lon": 3.71742,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "",
+        "country": "",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 0,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      },
+      {
+        "id": "id3",
+        "itineraryId": "id1",
+        "placeId": "id4",
+        "placeName": "Lille",
+        "lat": 50.62925,
+        "lon": 3.05726,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "",
+        "country": "",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 1,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      }
+    ],
+    "summary": {
+      "totalNights": 2,
+      "endDate": null,
+      "legs": [
+        {
+          "index": 0,
+          "fromStopId": "id0",
+          "toStopId": "id3",
+          "fromName": "Ghent",
+          "toName": "Lille",
+          "distanceKm": null,
+          "durationMinutes": null,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": null
+        }
+      ],
+      "totalDistanceKm": null,
+      "totalDurationMinutes": null,
+      "totalDrivingDistanceKm": null,
+      "totalDrivingMinutes": null,
+      "totalCrossingDistanceKm": null,
+      "totalCrossingMinutes": null,
+      "crossingsCount": null,
+      "longestLeg": null,
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "origin_missing",
+        "severity": "warning",
+        "message": "The trip has no origin, so the drive out and back home is not counted; set it with update_brief."
+      },
+      {
+        "code": "leg_unroutable",
+        "severity": "error",
+        "message": "No route was found from Ghent to Lille; check both places' coordinates or replace one of them.",
+        "legIndex": 0,
+        "stopId": "id3",
+        "details": {
+          "leg": {
+            "index": 0,
+            "fromName": "Ghent",
+            "toName": "Lille"
+          }
+        }
+      }
+    ]
+  },
+  "unavailable": {
+    "stops": [
+      {
+        "id": "id0",
+        "itineraryId": "id1",
+        "placeId": "id2",
+        "placeName": "Lille",
+        "lat": 50.62925,
+        "lon": 3.05726,
+        "description": "",
+        "reason": "",
+        "stars": 0,
+        "starred": false,
+        "region": "",
+        "country": "",
+        "commentsCount": 0,
+        "image": null,
+        "imagesPending": false,
+        "nights": 1,
+        "position": 0,
+        "arrivalDate": null,
+        "departureDate": null,
+        "ideas": []
+      }
+    ],
+    "summary": {
+      "totalNights": 1,
+      "endDate": null,
+      "legs": [
+        {
+          "index": 0,
+          "fromStopId": null,
+          "toStopId": "id0",
+          "fromName": "Brussels",
+          "toName": "Lille",
+          "distanceKm": null,
+          "durationMinutes": null,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": null
+        },
+        {
+          "index": 1,
+          "fromStopId": "id0",
+          "toStopId": null,
+          "fromName": "Lille",
+          "toName": "Brussels",
+          "distanceKm": null,
+          "durationMinutes": null,
+          "crossings": null,
+          "drivingDistanceKm": null,
+          "drivingMinutes": null,
+          "geometry": null
+        }
+      ],
+      "totalDistanceKm": null,
+      "totalDurationMinutes": null,
+      "totalDrivingDistanceKm": null,
+      "totalDrivingMinutes": null,
+      "totalCrossingDistanceKm": null,
+      "totalCrossingMinutes": null,
+      "crossingsCount": null,
+      "longestLeg": null,
+      "bookAhead": []
+    },
+    "violations": [
+      {
+        "code": "total_nights_missing",
+        "severity": "warning",
+        "message": "The trip has no total number of nights, so the nights cannot be checked; set totalNights with update_brief."
+      },
+      {
+        "code": "routing_unavailable",
+        "severity": "warning",
+        "message": "The routing service could not be reached, so distances and driving times are unknown for now; try get_itinerary again later and do not guess them."
+      }
+    ]
+  }
+}

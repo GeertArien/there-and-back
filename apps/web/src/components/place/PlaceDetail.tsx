@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -11,7 +11,9 @@ import { nights } from "@/lib/format";
 import { deletePlaceMutation, pictureMutation, refreshPicturesMutation, starsMutation } from "@/lib/queries/places";
 import { SPLIT, SPLIT_ASIDE, SPLIT_MAIN, SPLIT_REST } from "@/lib/layout";
 import { pointShape } from "@/lib/route-shape";
-import { itineraryPath, placesPath, stopPath, type FromState } from "@/lib/stop-paths";
+import { itineraryPath, legPath, placesPath, stopPath, type FromState } from "@/lib/stop-paths";
+import { itinerariesQuery } from "@/lib/queries/itineraries";
+import { portUseText } from "@/lib/travel";
 import type { PlaceDetail as Place } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CommentList } from "./CommentList";
@@ -66,6 +68,15 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
     onRefresh: () => refresh.mutate(base),
   };
   const hasGallery = place.images.length > 0 || place.imagesPending;
+  // A port's kind ("Ferry port", "Airport") and its connection's leg, from the itineraries when they are loaded.
+  const itineraries = useQuery({ ...itinerariesQuery(tripId), enabled: place.usedAsPort });
+  const { connectionModes, connectionLegs } = useMemo(() => {
+    const all = (itineraries.data ?? []).flatMap((it) => it.connections.map((c) => ({ it, c })));
+    return {
+      connectionModes: new Map(all.map(({ c }) => [c.id, c.mode])),
+      connectionLegs: new Map(all.map(({ it, c }) => [c.id, legPath(tripId, it.id, c.legIndex)])),
+    };
+  }, [itineraries.data, tripId]);
 
   return (
     // Wide: the pictures, text, ideas and comments on the left at a comfortable line length, the map beside them.
@@ -129,7 +140,19 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
             <p className="text-muted-foreground">No itinerary goes here at the moment. The place stays here, with its ideas and comments.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border border-y">
-              {place.usedIn.map((use) => (
+              {place.usedIn.map((use) =>
+                use.as === "port" ? (
+                  // A connection's terminal, station or airport (decision 59), said quietly; it opens the connection's leg.
+                  <li key={`${use.connectionId}-${use.end}`} className="flex items-center justify-between gap-3">
+                    <Link
+                      to={connectionLegs.get(use.connectionId) ?? itineraryPath(tripId, use.itineraryId)}
+                      state={linkState}
+                      className="flex min-h-11 min-w-0 items-center rounded-sm py-1 text-[15px] text-muted-foreground underline decoration-border underline-offset-4 outline-none wrap-anywhere hover:text-foreground hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {portUseText(use, connectionModes.get(use.connectionId))}
+                    </Link>
+                  </li>
+                ) : (
                 <li key={use.stopId} className="flex items-center justify-between gap-3">
                   <Link
                     to={itineraryPath(tripId, use.itineraryId)}
@@ -148,7 +171,8 @@ export function PlaceDetail({ tripId, place }: { tripId: string; place: Place })
                     <ChevronRight className="size-4 opacity-60" aria-hidden />
                   </Link>
                 </li>
-              ))}
+                ),
+              )}
             </ul>
           )}
         </section>

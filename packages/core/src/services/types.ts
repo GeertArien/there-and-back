@@ -1,5 +1,6 @@
 import type { AccessService } from "./access-service.js";
 import type { ChangeLog } from "./change-log.js";
+import type { ConnectionService } from "./connection-service.js";
 import type { TripEvents } from "./events.js";
 import type { GeocodingService } from "./geocoding.js";
 import type { ItineraryService } from "./itinerary-service.js";
@@ -19,6 +20,8 @@ export interface Services {
   trips: TripService;
   itineraries: ItineraryService;
   stops: StopService;
+  /** Chosen connections between stops: ferries, car trains, flights, trains, coaches (decision 59). */
+  connections: ConnectionService;
   /** The trip's places, with their comments (decision 48). */
   places: PlaceService;
   /** Ideas, which belong to places. */

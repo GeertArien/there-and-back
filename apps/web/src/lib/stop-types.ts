@@ -2,7 +2,7 @@
 // them (packages/core/src/tools/stop-tools.ts, place-tools.ts and
 // change-tools.ts). Kept next to lib/types.ts rather than in it, so work on
 // other parts of the app does not edit the same lines.
-import type { ItineraryMutationResult, ItineraryView, PlaceMutationResult } from "@/lib/types";
+import type { ConnectionEndInput, ConnectionMode, ItineraryMutationResult, ItineraryView, PlaceMutationResult } from "@/lib/types";
 
 /** `move_stop`: the target itinerary, and the one it left when it changed itinerary. */
 export interface MoveStopResult extends ItineraryMutationResult {
@@ -96,3 +96,30 @@ export interface IdeaInput {
 
 /** The `update_idea` input; `link: null` removes the link. */
 export type IdeaPatch = Partial<Omit<IdeaInput, "link">> & { link?: string | null };
+
+/**
+ * Where a connection goes in the itinerary's sequence (decision 59): a
+ * 0-based position counting stops and connections together, or right after
+ * or before a stop. None of them: at the end, on the way home.
+ */
+export interface ItemPlacement {
+  position?: number;
+  afterStopId?: string;
+  beforeStopId?: string;
+}
+
+/** The `add_connection` input, less the itinerary (it is in the path). Each end is `{ placeId }` or `{ placeName, lat?, lon?, country? }`. */
+export interface ConnectionInput extends ItemPlacement {
+  from: ConnectionEndInput;
+  to: ConnectionEndInput;
+  mode: ConnectionMode;
+  name: string;
+  /** From the operator's timetable; null = not known yet. */
+  durationMinutes?: number | null;
+  nightsOnBoard?: number;
+  link?: string | null;
+  note?: string;
+}
+
+/** The `update_connection` input: leave out what stays the same; `link: null` removes the link. */
+export type ConnectionPatch = Partial<Omit<ConnectionInput, keyof ItemPlacement>>;

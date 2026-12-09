@@ -7,6 +7,8 @@
 import type {
   ChangeRecord,
   CommentRecord,
+  ConnectionMode,
+  ConnectionRow,
   CreatedBy,
   IdeaRecord,
   ItineraryRecord,
@@ -42,9 +44,17 @@ interface TripSnapshot extends Omit<TripFields, "startDate"> {
 interface StopSnapshot extends Omit<StopRow, "createdAt"> {
   createdAt: string;
 }
+interface ConnectionSnapshot extends Omit<ConnectionRow, "createdAt"> {
+  createdAt: string;
+}
 interface ItinerarySnapshot extends Omit<ItineraryRow, "createdAt"> {
   createdAt: string;
   stops: StopSnapshot[];
+  /**
+   * Chosen connections (decision 59). Absent in snapshots written before
+   * they existed, which means the itinerary had none; the format stays v 2.
+   */
+  connections?: ConnectionSnapshot[];
 }
 interface IdeaSnapshot extends Omit<IdeaRecord, "createdAt"> {
   createdAt: string;
@@ -124,7 +134,7 @@ function tripFromSnapshot(s: TripSnapshot): TripFields {
   };
 }
 
-/** The itinerary's row and its stop rows; the places are snapshotted apart. */
+/** The itinerary's row, its stop rows and its connection rows; the places are snapshotted apart. */
 function itinerarySnapshot(it: ItineraryRecord): ItinerarySnapshot {
   return {
     id: it.id,
@@ -144,6 +154,20 @@ function itinerarySnapshot(it: ItineraryRecord): ItinerarySnapshot {
       position: s.position,
       createdAt: s.createdAt.toISOString(),
     })),
+    connections: it.connections.map((c) => ({
+      id: c.id,
+      itineraryId: c.itineraryId,
+      position: c.position,
+      fromPlaceId: c.fromPlaceId,
+      toPlaceId: c.toPlaceId,
+      mode: c.mode,
+      name: c.name,
+      durationMinutes: c.durationMinutes,
+      nightsOnBoard: c.nightsOnBoard,
+      link: c.link,
+      note: c.note,
+      createdAt: c.createdAt.toISOString(),
+    })),
   };
 }
 
@@ -153,6 +177,7 @@ function itineraryFromSnapshot(s: ItinerarySnapshot): ItineraryWithStopRows {
     createdBy: s.createdBy as CreatedBy,
     createdAt: new Date(s.createdAt),
     stops: s.stops.map((stop) => ({ ...stop, createdAt: new Date(stop.createdAt) })),
+    connections: (s.connections ?? []).map((c) => ({ ...c, mode: c.mode as ConnectionMode, createdAt: new Date(c.createdAt) })),
   };
 }
 
@@ -258,9 +283,14 @@ function touched(change: ChangeRecord): { trip: boolean; itineraryIds: Set<strin
 
 const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((id) => b.has(id));
 
-/** The places the stops of a snapshot's itineraries point at. */
+/** The places the stops and connections of a snapshot's itineraries point at. */
 function placesOf(s: ChangeSnapshot): Set<string> {
-  return new Set(Object.values(s.itineraries).flatMap((it) => it?.stops.map((st) => st.placeId) ?? []));
+  return new Set(
+    Object.values(s.itineraries).flatMap((it) => [
+      ...(it?.stops.map((st) => st.placeId) ?? []),
+      ...(it?.connections ?? []).flatMap((c) => [c.fromPlaceId, c.toPlaceId]),
+    ]),
+  );
 }
 
 function symmetricDifference(a: Set<string>, b: Set<string>): Set<string> {
@@ -273,8 +303,9 @@ function symmetricDifference(a: Set<string>, b: Set<string>): Set<string> {
  * How a mutation declares what it is about to change. Declare before
  * writing: the declaration takes the `before` snapshot.
  *
- * A place whose stops change (a stop starts or stops pointing at it: add,
- * remove, repoint, copy, delete an itinerary) must be declared too, even
+ * A place whose stops or connections change (a stop or a connection's end
+ * starts or stops pointing at it: add, remove, repoint, copy, delete an
+ * itinerary) must be declared too, even
  * though its own row does not change. Undo puts those stops back, so the
  * place has to be there; declaring it makes a later change that deletes it,
  * or that a place created here depends on, count as touching the same part
@@ -459,7 +490,7 @@ export class ChangeLog {
       }
       const undeclared = [...symmetricDifference(placesOf(before), placesOf(after))].find((p) => !(p in before.places));
       if (undeclared) {
-        throw new Error(`The ${action} mutation changed which stops use place "${undeclared}" without declaring it.`);
+        throw new Error(`The ${action} mutation changed which stops or connections use place "${undeclared}" without declaring it.`);
       }
       for (const id of Object.keys(before.places)) {
         const place = await repos.places.findById(id);
@@ -610,7 +641,7 @@ export class ChangeLog {
       }));
       await repos.itineraries.restore(itineraries);
       const created = places.filter((p) => !p.place).map((p) => p.id);
-      const stillUsed = await repos.places.uses(created);
+      const stillUsed = [...(await repos.places.uses(created)), ...(await repos.places.portUses(created))];
       if (stillUsed.length > 0) {
         // Only reachable if a change outside the scope uses the place; the
         // checks above should prevent that. Refusing rolls everything back.

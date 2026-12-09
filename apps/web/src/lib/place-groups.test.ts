@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ELSEWHERE, PLACES_VIEW_KEY, canGroup, groupPlaces, readPlacesView, writePlacesView, type GroupablePlace } from "./place-groups";
+import { ELSEWHERE, PLACES_VIEW_KEY, PORTS, canGroup, canGroupVisits, groupPlaces, isPortOnly, readPlacesView, writePlacesView, type GroupablePlace } from "./place-groups";
 
 const p = (name: string, region: string, country: string, stars = 0): GroupablePlace => ({ id: name, name, stars, region, country });
 const shape = (groups: ReturnType<typeof groupPlaces>) => groups.map((g) => [g.title, g.country, g.places.map((x) => x.name)]);
@@ -100,5 +100,43 @@ describe("the view, remembered per device", () => {
     expect(readPlacesView(blocked)).toBe("region");
     expect(() => writePlacesView("stars", blocked)).not.toThrow();
     expect(readPlacesView(null)).toBe("region");
+  });
+});
+
+describe("ports and stations in the Places list", () => {
+  const port = (name: string, region: string, country: string): GroupablePlace => ({
+    ...p(name, region, country),
+    usedAsPort: true,
+    usedIn: [{ as: "port" }],
+  });
+  const places = [
+    p("York", "England", "United Kingdom", 2),
+    port("IJmuiden ferry terminal", "North Holland", "Netherlands"),
+    p("Edinburgh", "Scotland", "United Kingdom", 3),
+    port("Hull ferry terminal", "England", "United Kingdom"),
+  ];
+
+  it("lists places that are only a connection's end under their own heading, last, in both views", () => {
+    expect(shape(groupPlaces(places, "region"))).toEqual([
+      ["England", null, ["York"]],
+      ["Scotland", null, ["Edinburgh"]],
+      [PORTS, null, ["Hull ferry terminal", "IJmuiden ferry terminal"]],
+    ]);
+    expect(shape(groupPlaces(places, "stars"))).toEqual([
+      [null, null, ["Edinburgh", "York"]],
+      [PORTS, null, ["Hull ferry terminal", "IJmuiden ferry terminal"]],
+    ]);
+  });
+
+  it("keeps a port that is also a stop among the places to visit", () => {
+    const both = { ...port("Newcastle upon Tyne", "England", "United Kingdom"), usedIn: [{ as: "port" }, { as: "stop" }] };
+    expect(isPortOnly(both)).toBe(false);
+    expect(groupPlaces([both], "region")[0]!.title).toBe("England");
+  });
+
+  it("does not let a port in another country add countries to the headings", () => {
+    // Only the ports are in the Netherlands: the regions stay without a country.
+    expect(canGroupVisits(places)).toBe(true);
+    expect(groupPlaces(places, "region")[0]!.country).toBeNull();
   });
 });

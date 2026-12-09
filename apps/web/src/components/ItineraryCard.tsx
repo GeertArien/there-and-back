@@ -13,8 +13,11 @@ import { LazyRouteMap } from "@/components/LazyRouteMap";
 import { StarMark } from "@/components/place/Stars";
 import { Picture, altText, creditLine } from "@/components/pictures/Picture";
 import { RouteTotals } from "@/components/RouteTotals";
+import { ModeIcon } from "@/components/itinerary/ConnectionRow";
 import { nights, shortDate } from "@/lib/format";
 import { routeShape, type OriginPoint, type RouteShape } from "@/lib/route-shape";
+import { itemsOf } from "@/lib/sequence";
+import { connectionModeLabel, nightsOnBoardText, nightsWithBoard } from "@/lib/travel";
 import type { ItineraryView, Violation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { placeViolations, violationText, type ViolationContext } from "@/lib/violations";
@@ -62,6 +65,7 @@ export function ItineraryCard({
 }) {
   const titleId = useId();
   const { summary, stops } = itinerary;
+  const items = useMemo(() => itemsOf(itinerary), [itinerary]);
   const shape = useMemo(() => routeShape(itinerary, origin), [itinerary, origin]);
   const placed = useMemo(() => placeViolations(itinerary), [itinerary]);
   const hasOrigin = Boolean(origin && origin.lat !== null && origin.lon !== null);
@@ -156,9 +160,33 @@ export function ItineraryCard({
       <section aria-label="Stops" className="flex flex-col">
         <ol className="flex flex-col divide-y divide-border">
           {hasOrigin && origin ? (
-            <RouteEnd label={`From ${origin.name}`} date={stops[0]?.arrivalDate ?? null} />
+            <RouteEnd label={`From ${origin.name}`} date={(items[0]?.type === "connection" ? items[0].connection.departureDate : items[0]?.stop.arrivalDate) ?? null} />
           ) : null}
-          {stops.map((stop) => (
+          {items.map((item) => {
+            if (item.type === "connection") {
+              const c = item.connection;
+              // A chosen connection: a quiet row of its own in the sequence (decision 59).
+              return (
+                <li key={c.id} aria-label={`${connectionModeLabel(c.mode)}: ${c.name}`} className="flex flex-col gap-0.5 py-2 text-muted-foreground">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="flex min-w-0 items-baseline gap-1.5 text-[15px]">
+                      <ModeIcon mode={c.mode} className="size-3.5 shrink-0 translate-y-0.5 text-connection" />
+                      <span className="min-w-0 wrap-anywhere">
+                        {connectionModeLabel(c.mode)} · {c.name}
+                      </span>
+                    </span>
+                    {c.nightsOnBoard > 0 ? <span className="shrink-0 text-sm">{nightsOnBoardText(c.nightsOnBoard)}</span> : null}
+                  </div>
+                  <p className="text-sm wrap-anywhere">
+                    {c.fromName} → {c.toName}
+                    {c.departureDate ? ` · ${shortDate(c.departureDate)}` : ""}
+                  </p>
+                  <Sentences violations={placed.byConnection.get(c.id)} context={context} />
+                </li>
+              );
+            }
+            const stop = item.stop;
+            return (
             <li key={stop.id} className="flex flex-col gap-1 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-baseline gap-1.5">
@@ -181,8 +209,9 @@ export function ItineraryCard({
               ) : null}
               <Sentences violations={placed.byStop.get(stop.id)} context={context} />
             </li>
-          ))}
-          {hasOrigin && origin && stops.length > 0 ? (
+            );
+          })}
+          {hasOrigin && origin && items.length > 0 ? (
             <RouteEnd label={`Back to ${origin.name}`} date={summary.endDate}>
               <Sentences violations={placed.home} context={context} />
             </RouteEnd>
@@ -193,7 +222,7 @@ export function ItineraryCard({
 
       {stops.length > 0 ? (
         <section aria-label="Totals" className="flex flex-col gap-1 text-[15px]">
-          <p>{nights(summary.totalNights)}</p>
+          <p>{nightsWithBoard(summary.totalNights, summary.nightsOnBoard ?? 0)}</p>
           <RouteTotals summary={summary} transportMode={transportMode} />
         </section>
       ) : null}

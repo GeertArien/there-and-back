@@ -13,6 +13,7 @@ import type {
   PlaceRecord,
   PlaceRow,
   PlaceUse,
+  PortUse,
   Repositories,
   Store,
 } from "../repositories/types.js";
@@ -60,12 +61,27 @@ function commentView(c: CommentRecord): CommentView {
 }
 
 /** One stop at a place. */
-export interface PlaceUseView {
+export interface PlaceStopUse {
+  /** A stop (decision 48). Older clients that read no `as` see the same fields as before. */
+  as: "stop";
   itineraryId: string;
   itineraryName: string;
   stopId: string;
   nights: number;
 }
+
+/** A place as the departure or arrival point of a chosen connection (decision 59). */
+export interface PlacePortUse {
+  as: "port";
+  itineraryId: string;
+  itineraryName: string;
+  connectionId: string;
+  connectionName: string;
+  /** "from": the connection departs here; "to": it arrives here. */
+  end: "from" | "to";
+}
+
+export type PlaceUseView = PlaceStopUse | PlacePortUse;
 
 /** A place as list_places gives it. */
 export interface PlaceSummary {
@@ -88,8 +104,16 @@ export interface PlaceSummary {
   country: string;
   ideasCount: number;
   commentsCount: number;
-  /** Every stop at this place, by itinerary then position; empty when no itinerary uses it. */
+  /**
+   * Every stop at this place and every connection that departs or arrives
+   * here, by itinerary then position; empty when no itinerary uses it.
+   */
   usedIn: PlaceUseView[];
+  /**
+   * Used as a connection's terminal, station or airport (decision 59), so a
+   * client can show it quietly in the places list. Derived, not stored.
+   */
+  usedAsPort: boolean;
   /** The cover picture (derived, decision 56); null when there is none (yet). */
   image: ImageRef | null;
   /** Pictures are still to be looked up; clients get a refresh event when they land. */
@@ -130,7 +154,50 @@ export interface PlaceMutationResult {
 
 const NO_IMAGES: PlaceImageSet = { images: [], hidden: [], pending: false };
 
-function summary(p: PlaceRecord, uses: PlaceUse[], images: PlaceImageSet): PlaceSummary {
+/** The two kinds of use of a place, by itinerary, then position in it. */
+interface Uses {
+  stops: PlaceUse[];
+  ports: PortUse[];
+}
+
+function usedIn(placeId: string, uses: Uses): PlaceUseView[] {
+  const all = [
+    ...uses.stops
+      .filter((u) => u.placeId === placeId)
+      .map((u) => ({
+        order: [u.itineraryPosition, u.stopPosition] as const,
+        itineraryId: u.itineraryId,
+        view: { as: "stop" as const, itineraryId: u.itineraryId, itineraryName: u.itineraryName, stopId: u.stopId, nights: u.nights },
+      })),
+    ...uses.ports
+      .filter((u) => u.placeId === placeId)
+      .map((u) => ({
+        order: [u.itineraryPosition, u.position] as const,
+        itineraryId: u.itineraryId,
+        view: {
+          as: "port" as const,
+          itineraryId: u.itineraryId,
+          itineraryName: u.itineraryName,
+          connectionId: u.connectionId,
+          connectionName: u.connectionName,
+          end: u.end,
+        },
+      })),
+  ];
+  // Itineraries in the order the stops came (the repositories sort them the
+  // same way), then by position in the itinerary.
+  const itineraryOrder = [...new Set([...uses.stops, ...uses.ports].map((u) => u.itineraryId))];
+  return all
+    .sort(
+      (a, b) =>
+        a.order[0] - b.order[0] ||
+        itineraryOrder.indexOf(a.itineraryId) - itineraryOrder.indexOf(b.itineraryId) ||
+        a.order[1] - b.order[1],
+    )
+    .map((x) => x.view);
+}
+
+function summary(p: PlaceRecord, uses: Uses, images: PlaceImageSet): PlaceSummary {
   const cover = images.images[0];
   return {
     id: p.id,
@@ -145,9 +212,8 @@ function summary(p: PlaceRecord, uses: PlaceUse[], images: PlaceImageSet): Place
     country: p.country,
     ideasCount: p.ideas.length,
     commentsCount: p.comments.length,
-    usedIn: uses
-      .filter((u) => u.placeId === p.id)
-      .map((u) => ({ itineraryId: u.itineraryId, itineraryName: u.itineraryName, stopId: u.stopId, nights: u.nights })),
+    usedIn: usedIn(p.id, uses),
+    usedAsPort: uses.ports.some((u) => u.placeId === p.id),
     image: cover ? imageRef(cover) : null,
     imagesPending: images.pending,
     createdAt: p.createdAt.toISOString(),
@@ -155,7 +221,7 @@ function summary(p: PlaceRecord, uses: PlaceUse[], images: PlaceImageSet): Place
   };
 }
 
-function detail(p: PlaceRecord, uses: PlaceUse[], images: PlaceImageSet): PlaceDetail {
+function detail(p: PlaceRecord, uses: Uses, images: PlaceImageSet): PlaceDetail {
   return {
     ...summary(p, uses, images),
     ideas: p.ideas.map(ideaView),
@@ -182,7 +248,8 @@ export async function listPlaces(
   tripId: string,
 ): Promise<PlaceSummary[]> {
   const places = await repos.places.listByTrip(tripId);
-  const uses = await repos.places.uses(places.map((p) => p.id));
+  const ids = places.map((p) => p.id);
+  const uses = { stops: await repos.places.uses(ids), ports: await repos.places.portUses(ids) };
   const pictures = await images.forPlaces(places);
   return places.map((p) => summary(p, uses, pictures.get(p.id) ?? NO_IMAGES)).sort(byStarsThenName);
 }
@@ -221,7 +288,7 @@ const SAME_NAME_RADIUS_M = 5_000;
 
 // --- Find or create ----------------------------------------------------------
 
-/** A stop's place as a caller gives it; exactly one of placeId, placeName and copyFromStopId. */
+/** A stop's (or a connection end's) place as a caller gives it; exactly one of placeId, placeName and copyFromStopId. */
 export interface PlaceRef {
   placeId?: string;
   placeName?: string;
@@ -581,13 +648,20 @@ export class PlaceService {
   async delete(actor: Actor, placeId: string): Promise<{ changeId: string; tripId: string; deletedPlaceId: string }> {
     const { value, change } = await this.changeLog.record(actor, "delete_place", async ({ repos, scope }) => {
       const place = await this.requirePlace(repos, placeId);
-      const uses = await repos.places.uses([place.id]);
-      if (uses.length > 0) {
-        const names = [...new Set(uses.map((u) => u.itineraryName))];
+      const stops = await repos.places.uses([place.id]);
+      const ports = await repos.places.portUses([place.id]);
+      if (stops.length > 0 || ports.length > 0) {
+        const names = [...new Set([...stops, ...ports].map((u) => u.itineraryName))];
+        const how =
+          ports.length === 0
+            ? "remove_stop, or update_stop to use another place"
+            : stops.length === 0
+              ? "it is a connection's departure or arrival point: remove_connection, or update_connection to use another place"
+              : "remove_stop or remove_connection, or update_stop or update_connection to use another place";
         throw new ToolError(
           "conflict",
-          `${place.name} is still used in ${quotedList(names)}; remove it from ${names.length === 1 ? "that itinerary" : "those itineraries"} first (remove_stop, or update_stop to use another place).`,
-          { itineraryIds: [...new Set(uses.map((u) => u.itineraryId))] },
+          `${place.name} is still used in ${quotedList(names)}; remove it from ${names.length === 1 ? "that itinerary" : "those itineraries"} first (${how}).`,
+          { itineraryIds: [...new Set([...stops, ...ports].map((u) => u.itineraryId))] },
         );
       }
       await scope.place(place.id);
@@ -652,7 +726,8 @@ export class PlaceService {
   private async detailOf(repos: Pick<Repositories, "places">, placeId: string): Promise<PlaceDetail> {
     const place = await this.requirePlace(repos, placeId);
     const pictures = await this.images.forPlaces([place]);
-    return detail(place, await repos.places.uses([place.id]), pictures.get(place.id) ?? NO_IMAGES);
+    const uses = { stops: await repos.places.uses([place.id]), ports: await repos.places.portUses([place.id]) };
+    return detail(place, uses, pictures.get(place.id) ?? NO_IMAGES);
   }
 
   private async requirePlace(repos: Pick<Repositories, "places">, placeId: string): Promise<PlaceRecord> {

@@ -43,6 +43,19 @@ describe("the assistant's prompt", () => {
     }
   });
 
+  it("adds a chosen ferry, flight, train or coach as a connection, with a timetable duration and its link", () => {
+    for (const rule of [
+      /particular ferry, flight, train or coach between two stops .* add it as a connection \(add_connection\)/,
+      /operator.s or carrier.s published timetable and save that page as the link; never guess a duration/,
+      /Set nightsOnBoard for an overnight one. Then read the violations and the night total .* tell the people what changed/,
+      /drives not separated by a night count as one day against the limit/,
+      /no car hire is planned/,
+      /Getting around within a stop \(tram, bus, taxi, metro\) is not a connection; tips for it can go in the place.s ideas/,
+    ]) {
+      expect(ASSISTANT_SYSTEM_PROMPT).toMatch(rule);
+    }
+  });
+
   it("keeps what changes in the tail, so the fixed part can be cached", () => {
     const a = assistantPrompt({ today: "2026-12-02", trip: { id: "trip_1", title: "UK\nsummer" } });
     const b = assistantPrompt({ today: "2026-12-03", trip: null });

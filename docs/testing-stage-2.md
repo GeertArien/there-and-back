@@ -200,6 +200,62 @@ page: reorder, add and remove stops, and change nights.
       Answer *"yes"*. Expect: one new issue in that repository, labelled
       `from-app`, ending with your name, and its link in the chat.
 
+**Ferries and other connections** (the "Scotland & the North" example)
+
+Make a trip from Antwerp starting on a Saturday, 12 nights, at most 4 h
+of driving a day, with a route of Newcastle upon Tyne (2 nights),
+Edinburgh (3), Pitlochry (2), Alnwick (1) and York (2). Copy that route
+(**Copy** in its menu) and call the copy "By ferry". Do this part on a
+phone first, then look at it on a laptop.
+
+- [ ] On the original route, expect a red line under Newcastle: the drive
+      from Antwerp through the Channel Tunnel is far over 4 h, and the
+      totals say 10 nights, 2 short.
+- [ ] On "By ferry" tap **Edit stops**, then **Add a connection**. Choose
+      **Ferry**, from *IJmuiden ferry terminal*, to *North Shields ferry
+      terminal*, name *DFDS IJmuiden – Newcastle*, duration 16 h 15 (from
+      DFDS's timetable), one night on board, the DFDS link, and **At the
+      start: on the way out**. Expect: a notice "Added the ferry …" with
+      Undo, and the ferry as its own quiet row at the top with a ship icon,
+      "16 h 15, as entered · 1 night on board" and the departure and
+      arrival dates. Above it the drive from Antwerp to IJmuiden, under it
+      the short drive from North Shields to Newcastle. Newcastle now starts
+      a day later.
+- [ ] Add the way home: **Ferry**, from *Hull ferry terminal* to
+      *Rotterdam Europoort*, *P&O Hull – Rotterdam*, 12 h, one night on
+      board, and leave **At the end: on the way home**. Expect: the ferry
+      last, then the drive from Europoort back to Antwerp.
+- [ ] Tap **Done**. Expect in the totals: "12 of 12 nights, 2 of them on
+      board", a Driving line, a "2 connections" line of its own with the
+      ferries' time, door to door, and "Longest driving day: Pitlochry to
+      Alnwick, 3 h 14". No red lines anywhere: no day is over 4 h.
+- [ ] On the map, expect each ferry as a blue dashed line between two small
+      diamonds, unlike the green roads. Tap a ferry's line. Expect: a box
+      with the ferry's name, from → to, its time and night on board, and
+      **Open leg**. Tap it. Expect: the ferry's own page with "16 h 15, as
+      entered", "about 487 km in a straight line", the night on board and
+      both dates.
+- [ ] Back in **Edit stops**, open York's menu and tap **Move down**.
+      Expect: York goes after the ferry home (a notice "Moved York to stop
+      5."); move it back up. Drag a ferry by its handle and drop it
+      elsewhere, then back: it moves like a stop.
+- [ ] Open the ferry home's menu, **Edit connection**, change the minutes
+      to 30, **Save**. Expect: "12 h 30, as entered" on its row. Then
+      **Remove…** it, confirm, and tap **Undo** in the notice. Expect: it
+      is back in the same place.
+- [ ] Open **Itineraries**. Expect: on the "By ferry" card each ferry as a
+      quiet row between the stops, the nights "12 nights, 2 of them on
+      board", the connections on their own line, and the blue dashed lines
+      on the small map.
+- [ ] Open **Places**. Expect: the four terminals last, under "Ports and
+      stations", each saying "Ferry port for … in “By ferry”", their stars
+      faint until you point at them. Open one: it says which ferry leaves
+      or arrives there, with a link to the ferry's page.
+- [ ] Tap **To book ahead** on the route. Expect: both ferries in route
+      order, with their dates and the operators' links.
+- [ ] On a laptop, point at a ferry's row: its line and both ends light up
+      on the map. Point at the line: the row lights up.
+
 **Together**
 
 - [ ] Both open the same route's page. One of you moves a stop or changes
@@ -265,6 +321,12 @@ page: reorder, add and remove stops, and change nights.
   pointing at each other, a pin's box opening its stop, the scroll-wheel
   rule, the assistant beside the page, the itineraries grid) runs as browser
   tests at 1280×800 too.
+- The two-ferry example above, built through the page on a copy of a route
+  (rows, dates, 12 nights with 2 on board, no day over the limit, the
+  ferry's line and its page), a stop moved past a ferry, a duration
+  changed, a ferry removed and undone, and the ports on Places, run as
+  browser tests on a phone and a laptop, with the terminals and drives
+  recorded beforehand.
 
 These checks used a scripted stand-in for the AI model and recorded routing
 and search answers, because no AI key or search service was available yet.

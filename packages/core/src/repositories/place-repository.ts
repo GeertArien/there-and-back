@@ -13,6 +13,7 @@ import type {
   PlaceRepository,
   PlaceRow,
   PlaceUse,
+  PortUse,
   RegionSource,
 } from "./types.js";
 
@@ -148,6 +149,36 @@ export class PrismaPlaceRepository implements PlaceRepository {
         itineraryName: r.itinerary.name,
         itineraryPosition: r.itinerary.position,
       }));
+  }
+
+  async portUses(placeIds: string[]): Promise<PortUse[]> {
+    if (placeIds.length === 0) return [];
+    const rows = await this.db.connection.findMany({
+      where: { OR: [{ fromPlaceId: { in: placeIds } }, { toPlaceId: { in: placeIds } }] },
+      include: { itinerary: { select: { id: true, name: true, position: true, createdAt: true } } },
+    });
+    const wanted = new Set(placeIds);
+    return rows
+      .sort(
+        (a, b) =>
+          a.itinerary.position - b.itinerary.position ||
+          a.itinerary.createdAt.getTime() - b.itinerary.createdAt.getTime() ||
+          a.position - b.position,
+      )
+      .flatMap((r) =>
+        (["from", "to"] as const)
+          .filter((end) => wanted.has(end === "from" ? r.fromPlaceId : r.toPlaceId))
+          .map((end) => ({
+            placeId: end === "from" ? r.fromPlaceId : r.toPlaceId,
+            connectionId: r.id,
+            connectionName: r.name,
+            end,
+            position: r.position,
+            itineraryId: r.itinerary.id,
+            itineraryName: r.itinerary.name,
+            itineraryPosition: r.itinerary.position,
+          })),
+      );
   }
 
   async create(tripId: string, data: NewPlace): Promise<PlaceRecord> {

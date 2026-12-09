@@ -19,7 +19,7 @@ export const stopTools = [
     name: "add_stop",
     title: "Add a stop",
     description:
-      "Adds an overnight stop to an itinerary, at the end or at a 0-based position. Give its place as placeId (a place of this trip), placeName (the trip's place of that name is reused, otherwise a new place is added) or copyFromStopId (the place of a stop in another itinerary of the same trip; that stop stays where it is). " +
+      "Adds an overnight stop to an itinerary, after its last stop or at a 0-based position in its sequence of stops and connections. Give its place as placeId (a place of this trip), placeName (the trip's place of that name is reused, otherwise a new place is added) or copyFromStopId (the place of a stop in another itinerary of the same trip; that stop stays where it is). " +
       "A new place without lat and lon is looked up by name; add country to help, or use find_place first when the name is ambiguous. " +
       `Returns the changeId, ${SHAPE}, and notices when an existing place was reused in a way worth knowing (e.g. a description that was not applied).`,
     input: z.object({
@@ -32,7 +32,12 @@ export const stopTools = [
       country: country().optional(),
       nights: stopNights(),
       description: placeDescription(),
-      position: z.number().int().min(0).optional().describe("0-based place in the route; default: at the end."),
+      position: z
+        .number()
+        .int()
+        .min(0)
+        .optional()
+        .describe("0-based place in the route, stops and connections counted together (see items in get_itinerary); default: right after the last stop."),
     }),
     mutates: true,
     rest: { method: "POST", path: "/itineraries/:itineraryId/stops" },
@@ -75,7 +80,7 @@ export const stopTools = [
     input: z.object({
       stopId: id("stop"),
       toItineraryId: id("target itinerary").optional().describe("Leave out to reorder within the same itinerary."),
-      position: z.number().int().min(0).describe("0-based place in the target itinerary."),
+      position: z.number().int().min(0).describe("0-based place in the target itinerary, stops and connections counted together (see items in get_itinerary)."),
     }),
     mutates: true,
     rest: { method: "POST", path: "/stops/:stopId/move" },

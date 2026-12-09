@@ -425,6 +425,9 @@ import type { PlaceDetail, PlaceMutationResult, PlaceSummary } from "@/lib/types
 import type {
   AddCommentResult,
   AddIdeaResult,
+  ConnectionInput,
+  ConnectionPatch,
+  ItemPlacement,
   DeletePlaceResult,
   IdeaInput,
   IdeaPatch,
@@ -444,12 +447,32 @@ export const addStop = (itineraryId: string, input: StopInput) =>
 export const updateStop = (stopId: string, patch: StopPatch) =>
   call<ItineraryMutationResult>("PATCH", `/stops/${seg(stopId)}`, { body: patch });
 
-/** move_stop within the stop's itinerary; position is 0-based. (Into another itinerary is the assistant's move.) */
+/**
+ * move_stop within the stop's itinerary; position is 0-based and counts
+ * stops and connections together (decision 59). (Into another itinerary is
+ * the assistant's move.)
+ */
 export const moveStop = (stopId: string, input: { position: number }) =>
   call<MoveStopResult>("POST", `/stops/${seg(stopId)}/move`, { body: input });
 
 /** remove_stop */
 export const removeStop = (stopId: string) => call<ItineraryMutationResult>("DELETE", `/stops/${seg(stopId)}`);
+
+/** add_connection (decision 59): at the end unless a position, afterStopId or beforeStopId is given. */
+export const addConnection = (itineraryId: string, input: ConnectionInput) =>
+  call<ItineraryMutationResult>("POST", `/itineraries/${seg(itineraryId)}/connections`, { body: input });
+
+/** update_connection: what is given changes; the connection keeps its id and its place in the route. */
+export const updateConnection = (connectionId: string, patch: ConnectionPatch) =>
+  call<ItineraryMutationResult>("PATCH", `/connections/${seg(connectionId)}`, { body: patch });
+
+/** move_connection within its itinerary; a position counts stops and connections together. */
+export const moveConnection = (connectionId: string, placement: ItemPlacement) =>
+  call<ItineraryMutationResult>("POST", `/connections/${seg(connectionId)}/move`, { body: placement });
+
+/** remove_connection: its two places stay among the trip's places. */
+export const removeConnection = (connectionId: string) =>
+  call<ItineraryMutationResult>("DELETE", `/connections/${seg(connectionId)}`);
 
 /** list_places: most stars first, then by name, each with where it is used and its cover picture. */
 export const listPlaces = (tripId: string, signal?: AbortSignal) =>

@@ -202,3 +202,45 @@ test("pictures and groups on a wide page: the strip over both columns, a group's
     await expect(gallery).toContainText(`2 / ${bath.images!.length}`);
   });
 });
+
+test("a chosen ferry on the wide page: its own line, lit with its row both ways, its popup and its leg", async ({ page }) => {
+  const tripId = await api.scotlandTrip("Ferry on the map");
+  const id = await api.copy((await api.itinerary(tripId, "By car")).id, "By ferry");
+  const out = "DFDS IJmuiden – Newcastle";
+  await api.addConnection(id, {
+    from: { placeName: "IJmuiden ferry terminal", lat: 52.4631, lon: 4.58587 },
+    to: { placeName: "North Shields ferry terminal", lat: 54.99227, lon: -1.45347 },
+    mode: "ferry",
+    name: out,
+    durationMinutes: 975,
+    nightsOnBoard: 1,
+    position: 0,
+  });
+  await openItinerary(page, api, tripId, "By ferry");
+  const row = page.getByRole("listitem", { name: `Ferry: ${out}`, exact: true });
+  const line = page.locator("path.map-connection-hit");
+  await expect(line).toHaveCount(1);
+
+  await test.step("the row under the pointer lights up both its ends on the map", async () => {
+    await row.getByRole("link", { name: out }).hover();
+    await expect(page.locator(".leaflet-marker-icon.is-hot")).toHaveCount(2);
+    await page.mouse.move(5, 400);
+    await expect(page.locator(".leaflet-marker-icon.is-hot")).toHaveCount(0);
+  });
+
+  await test.step("the line under the pointer lights up its row", async () => {
+    await line.hover();
+    await expect(row).toHaveAttribute("data-hot", "true");
+  });
+
+  await test.step("a click on the line: the popup, and Open leg", async () => {
+    await line.click();
+    const popup = page.locator(".leaflet-popup");
+    await expect(popup).toContainText(`Ferry: ${out}`);
+    await expect(popup).toContainText("IJmuiden ferry terminal → North Shields ferry terminal");
+    await popup.getByRole("link", { name: "Open leg" }).click();
+    await expect(page).toHaveURL(/\/legs\/1$/);
+    await expect(page.getByRole("heading", { level: 2, name: "IJmuiden ferry terminal to North Shields ferry terminal" })).toBeVisible();
+    await expect(page.getByText("16 h 15, as entered")).toBeVisible();
+  });
+});

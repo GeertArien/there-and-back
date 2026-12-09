@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { placeNotFoundMessage } from "@there-and-back/core";
 import { ApiError } from "@/lib/api";
-import { itinerary, stop } from "@/lib/testing/fixtures";
-import { groupBookAhead, linkHost } from "./ideas";
+import { ferryItinerary, itinerary, stop } from "@/lib/testing/fixtures";
+import { bookAheadEntries, groupBookAhead, linkHost } from "./ideas";
 import { fieldError, lookupResult, notFoundText, placeNotFound } from "./places";
 import { backTarget } from "./stop-paths";
 
@@ -24,9 +24,9 @@ describe("book-ahead grouping", () => {
     it.summary = {
       ...it.summary,
       bookAhead: [
-        { stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "a", title: "Thermae Spa", link: "https://thermaebathspa.com" },
-        { stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "b", title: "Cathedral tour", link: null },
-        { stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "c", title: "Roman Baths", link: null },
+        { type: "idea" as const, stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "a", title: "Thermae Spa", link: "https://thermaebathspa.com" },
+        { type: "idea" as const, stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "b", title: "Cathedral tour", link: null },
+        { type: "idea" as const, stopId: "s2", placeId: "p-s2", placeName: "Bath", ideaId: "c", title: "Roman Baths", link: null },
       ],
     };
     expect(groupBookAhead(it)).toEqual([
@@ -88,5 +88,37 @@ describe("the back link", () => {
     expect(backTarget("t1", { from: "/trips/t1/route/itineraries/i1" }).label).toBe("Itinerary");
     expect(backTarget("t1", { from: "/trips/t1/route/stops/s1" }).label).toBe("Back");
     expect(backTarget("t1", null)).toEqual({ to: "/trips/t1/route/itineraries", label: "Itineraries" });
+  });
+});
+
+describe("the book-ahead list with connections", () => {
+  it("lists each connection where it comes in the route, between the stops' ideas", () => {
+    const it = ferryItinerary();
+    it.summary = {
+      ...it.summary,
+      bookAhead: [
+        {
+          type: "connection" as const,
+          connectionId: "c1",
+          mode: "ferry" as const,
+          title: "DFDS IJmuiden – Newcastle",
+          fromName: "IJmuiden ferry terminal",
+          toName: "North Shields ferry terminal",
+          link: "https://www.dfds.com/en-gb",
+          departureDate: "2027-06-26",
+        },
+        { type: "idea" as const, stopId: "s2", placeId: "p-s2", placeName: "Edinburgh", ideaId: "a", title: "Castle tickets", link: null },
+      ],
+    };
+    expect(bookAheadEntries(it).map((e) => (e.kind === "stop" ? `stop:${e.group.placeName}` : `connection:${e.connection.title}`))).toEqual([
+      "connection:DFDS IJmuiden – Newcastle",
+      "stop:Edinburgh",
+    ]);
+  });
+
+  it("is the stops' groups alone without connections", () => {
+    const it = itinerary();
+    it.summary = { ...it.summary, bookAhead: [{ type: "idea" as const, stopId: "s1", placeId: "p-s1", placeName: "Canterbury", ideaId: "b", title: "Cathedral tour", link: null }] };
+    expect(bookAheadEntries(it)).toEqual([{ kind: "stop", group: groupBookAhead(it)[0] }]);
   });
 });

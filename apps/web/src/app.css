@@ -36,6 +36,9 @@
   --attention: #8f4420;
   /* The map's dashed fallback line and the origin marker. */
   --map-ink: #1c1e1c;
+  /* A chosen connection (ferry, train, flight): a sea blue, apart from the
+     road's green and the ink of a line without a route. */
+  --connection: #2f5f8a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -63,6 +66,7 @@
     --tint-soft: #22322e;
     --attention: #e6a47f;
     --map-ink: #e8e7e2;
+    --connection: #8fb5da;
   }
 }
 
@@ -92,6 +96,7 @@
   --color-tint: var(--tint);
   --color-tint-soft: var(--tint-soft);
   --color-attention: var(--attention);
+  --color-connection: var(--connection);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
@@ -179,6 +184,18 @@
   background: var(--tint);
   border: 2px solid var(--card);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+/* An end of a chosen connection (a port, station or airport): a small
+   diamond in the connection's blue, so it is never read as a numbered stop. */
+.map-pin-port {
+  border-radius: 2px;
+  background: var(--card);
+  border: 2.5px solid var(--connection);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  rotate: 45deg;
+}
+.map-marker.is-hot .map-pin.map-pin-port {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--connection) 30%, transparent);
 }
 .map-marker[role="button"] {
   cursor: pointer;
